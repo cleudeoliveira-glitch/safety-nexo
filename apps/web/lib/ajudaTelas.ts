@@ -89,7 +89,7 @@ export const GUIAS: GuiaTela[] = [
           'Tem um PGR antigo em PDF? Use "Traga para cá" para preencher mais rápido, de graça.',
         ],
       },
-      { titulo: '3. Médico do PCMSO', passos: ['Informe o nome e o CRM do médico responsável. Ele sai no PCMSO.'] },
+      { titulo: '3. Médico do PCMSO', passos: ['Informe o nome e o CRM do médico responsável. Ele sai no PCMSO.', 'Se você só faz o PGR e não conhece o médico, marque "Não mostrar o médico do PCMSO no PGR". O PCMSO continua pedindo o médico.'] },
       { titulo: '4. Documentos', aba: 'documentos', passos: ['Com os dados completos, clique para gerar o PGR, PCMSO, LTCAT, LIP, LPP e os outros.', 'O PDF sai com a logo da empresa no cabeçalho e a da consultoria no rodapé.', 'Cada documento gerado fica guardado com a versão e a data de vencimento.'] },
       { titulo: '5. Acesso da empresa', passos: ['Crie um login para a empresa cliente usar o sistema no dia a dia (DDS, EPI, inspeções).', 'Ela vê só os dados dela.'] },
     ],

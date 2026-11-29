@@ -72,6 +72,8 @@ export type Empresa = {
   esocialAmbiente?: string;
   trabalhadoresDigitados?: boolean; // true: funções e quantidades digitadas no GHE, sem cadastro de colaboradores
   mostrarNomesTrabalhadores?: boolean; // com o cadastro: põe os nomes na tabela do PGR
+  ocultarTrabalhadoresPgr?: boolean; // só no PGR: tira o quadro de trabalhadores por função
+  ocultarMedicoPgr?: boolean; // só no PGR: tira o médico do PCMSO da Identificação
 };
 export type AvaliacaoRisco = {
   tipoAvaliacao: 'QUALITATIVA' | 'QUANTITATIVA';

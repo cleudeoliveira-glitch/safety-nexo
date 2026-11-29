@@ -101,6 +101,8 @@ export class PgrService {
         mostrarNomes: !digitados && empresa.mostrarNomesTrabalhadores,
         digitados,
         terceiros,
+        ocultarMedico: empresa.ocultarMedicoPgr,
+        ocultarTrabalhadores: empresa.ocultarTrabalhadoresPgr,
         medicoPcmso: empresa.medicoPcmsoNome ? `${empresa.medicoPcmsoNome}${empresa.medicoPcmsoCrm ? ` · CRM ${empresa.medicoPcmsoCrm}` : ''}` : null,
         local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null,
       },

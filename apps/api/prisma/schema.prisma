@@ -68,6 +68,10 @@ model Empresa {
   trabalhadoresDigitados    Boolean @default(false)
   // Com o cadastro: true põe os nomes na tabela "Trabalhadores por função" do PGR. Padrão é sair só função e quantidade.
   mostrarNomesTrabalhadores Boolean @default(false)
+  // Só no PGR: true tira o quadro "Trabalhadores por função" do documento (a quantidade continua no GHE).
+  ocultarTrabalhadoresPgr   Boolean @default(false)
+  // Só no PGR: true tira o médico do PCMSO da Identificação (quem só faz o PGR e não conhece o médico).
+  ocultarMedicoPgr          Boolean @default(false)
   logoPath       String?       // logo da empresa cliente: vai no cabeçalho dos documentos
   medicoPcmsoNome String?      // médico responsável pelo PCMSO (NR-07)
   medicoPcmsoCrm  String?
