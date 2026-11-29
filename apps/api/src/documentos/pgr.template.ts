@@ -4,7 +4,7 @@ import * as tokens from '@safety-nexo/design-tokens';
 import { NOME_HIERARQUIA } from '../prevencao/hierarquia';
 import { documentoHtml, escape, Moldura } from './layout';
 import { CSS_CRONOGRAMA, ItemCronograma, TODO_MES, TRIMESTRAL, cronogramaHtml, mesDoCronograma } from './secoes';
-import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, lista, p, referenciasPelosRiscos, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
+import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, linhasEmpresa, lista, p, referenciasPelosRiscos, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
 import { FuncaoGhe } from '../empresas/ghe-ambiente';
 import { DECISAO_NIVEL, EXPLICA_SEVERIDADE, GRAUS, NOME_NIVEL, NOME_PROBABILIDADE, NOME_SEVERIDADE, Nivel, medidasPartes, nivelRisco, nomeProbabilidade, nomeSeveridade } from './nivel-risco';
 
@@ -29,7 +29,7 @@ export type ExtrasPgr = {
   representanteLegal: string | null;
   emitidoEm: Date;
   controle: Controle;
-  empresa: { razaoSocial: string; cnae: string | null; endereco: string | null; numFuncionarios: number };
+  empresa: { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null; numFuncionarios: number };
   funcoes: { funcao: string; ghe: string; quantidade: number }[]; // colaboradores ativos por função
   terceiros: { razaoSocial: string; servico: string }[];
   medicoPcmso: string | null;
@@ -251,8 +251,7 @@ export function renderPgrHtml(moldura: Moldura, ghes: GhePdf[], extras: ExtrasPg
     {
       titulo: 'Identificação',
       html: `${tabelaDuasColunas(['Dado', 'Informação'], [
-        ['Empresa', nomeEmpresa],
-        ['Endereço', e.endereco ? escape(e.endereco) : '<span class="falta">não informado</span>'],
+        ...linhasEmpresa(e, nomeEmpresa),
         ['Representante legal', extras.representanteLegal ? escape(extras.representanteLegal) : '<span class="falta">não informado</span>'],
         ['Responsável pela elaboração', extras.responsavel.nome ? `${escape(extras.responsavel.nome)}${extras.responsavel.registro ? ` · ${escape(extras.responsavel.registro)}` : ''}` : '<span class="falta">não informado</span>'],
         ['Médico do PCMSO', extras.medicoPcmso ? escape(extras.medicoPcmso) : '<span class="falta">não informado</span>'],

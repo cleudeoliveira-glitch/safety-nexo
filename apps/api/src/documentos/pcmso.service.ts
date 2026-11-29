@@ -99,8 +99,9 @@ export class PcmsoService {
         controle: {
           sigla: 'PCMSO', titulo: 'Programa de Controle Médico de Saúde Ocupacional (PCMSO)', versao, emitidoEm: geradoEm, proximaRevisao, historico,
           responsavel: empresa.medicoPcmsoNome ? `${empresa.medicoPcmsoNome}${empresa.medicoPcmsoCrm ? `, CRM ${empresa.medicoPcmsoCrm}` : ''}` : null,
+          local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null,
         },
-        empresa: { razaoSocial: empresa.razaoSocial, cnae: empresa.cnae, grauRisco: empresa.grauRisco, endereco: empresa.endereco, numFuncionarios: empresa.numFuncionarios },
+        empresa: { razaoSocial: empresa.razaoSocial, cnpj: empresa.cnpj, cnae: empresa.cnae, grauRisco: empresa.grauRisco, endereco: empresa.endereco, numFuncionarios: empresa.numFuncionarios },
         responsavelPgr: empresa.responsavelTecnicoNome,
         representanteLegal: empresa.representanteLegalNome,
         servicoSaude: divisao === 86 || divisao === 75,

@@ -158,25 +158,17 @@ export function configDe(moldura: Moldura): ConfigDocumento {
 // Vai dentro do HTML e é lido pelo PdfService. Quem não tem o bloco (certificados, cédulas) sai como antes.
 const blocoConfig = (c: ConfigDocumento) => `<script type="application/json" id="sn-doc">${JSON.stringify(c).replace(/</g, '\\u003c')}</script>`;
 
-const dataLonga = (d: Date) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
-const cidadeDe = (endereco: string | null) => {
-  if (!endereco) return null;
-  const parte = endereco.split(',').map((x) => x.trim()).reverse().find((x) => /[A-Za-zÀ-ú]{3,}\s*[-/]\s*[A-Z]{2}\b/.test(x));
-  return parte ? parte.replace(/\s*CEP.*$/i, '').trim() : null;
-};
-
-// Capa: nome do documento, empresa, cidade e data, responsável técnico. Ocupa a folha inteira.
+// Capa: empresa, nome do documento e responsável técnico. Ocupa a folha inteira.
 export function capaHtml(moldura: Pick<Moldura, 'titulo' | 'logoEmpresa' | 'consultoria'>, c: Capa): string {
   const e = c.empresa;
   const titulo = moldura.titulo.replace(/\s*\([A-ZÀ-Ú0-9/-]{2,8}\)\s*$/, '');
-  const cidade = cidadeDe(e.endereco);
   const resp = c.responsaveis;
   return `
   <section class="capa">
     <div class="capa-faixa"></div>
     <div class="capa-conteudo">
       <div class="capa-topo">
-        <div class="capa-logo">${moldura.logoEmpresa ? `<img src="${moldura.logoEmpresa}" alt="Logo da empresa" />` : `<span class="capa-logo-nome">${escape(e.razaoSocial)}</span>`}</div>
+        <div class="capa-logo">${moldura.logoEmpresa ? `<img src="${moldura.logoEmpresa}" alt="Logo da empresa" /><span class="capa-logo-sub">${escape(e.razaoSocial)}</span>` : `<span class="capa-logo-nome">${escape(e.razaoSocial)}</span>`}</div>
         <div class="capa-selo"><span>Documento técnico de</span><strong>Segurança e Saúde no Trabalho</strong></div>
       </div>
 
@@ -184,16 +176,9 @@ export function capaHtml(moldura: Pick<Moldura, 'titulo' | 'logoEmpresa' | 'cons
         <p class="capa-sigla">${escape(c.sigla)}<span class="capa-ponto"></span></p>
         <h1>${escape(titulo)}</h1>
         <div class="capa-traco"></div>
-        <p class="capa-empresa">${escape(e.razaoSocial)}</p>
-        <p class="capa-cnpj">CNPJ ${falta(e.cnpj, 'CNPJ')}${e.cnae ? ` · CNAE ${escape(e.cnae)}` : ''}${e.grauRisco ? ` · Grau de risco ${e.grauRisco}` : ''}</p>
       </div>
-
-      <div class="capa-dados">
-        <div><span>Local e data</span><strong>${cidade ? `${escape(cidade)}<br/>` : ''}${dataLonga(c.emitidoEm)}</strong></div>
-        <div><span>Versão</span><strong>${c.versao ? `Revisão ${String(c.versao - 1).padStart(2, '0')}` : 'Emissão única'}</strong></div>
-        <div><span>Vigência</span><strong>${c.vigencia ? escape(c.vigencia.charAt(0).toUpperCase() + c.vigencia.slice(1)) : 'Até a próxima revisão'}</strong></div>
-        ${e.numFuncionarios !== undefined ? `<div><span>Trabalhadores</span><strong>${e.numFuncionarios}</strong></div>` : ''}
-      </div>
+      <!-- Capa enxuta (pedido do Rodrigo, 2026-11-28): só a empresa no alto, o nome do documento e o responsável
+           técnico embaixo. CNPJ, CNAE e grau de risco ficam na Identificação; versão, local, data e vigência no Controle do documento. -->
 
       <div class="capa-resp">
         <p class="capa-rotulo">${resp.length > 1 ? 'Responsáveis técnicos' : 'Responsável técnico'}</p>
@@ -318,6 +303,7 @@ export const CSS_PADRAO = `
   .capa-dados div + div { padding-left: 12px; border-left: 1px solid ${COR.linha}; }
   .capa-dados span, .capa-rotulo, .capa-base span { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.8px; color: ${COR.suave}; }
   .capa-dados strong { font-size: 12.5px; color: ${COR.petroleo}; line-height: 1.35; }
+  .capa-logo-sub { display: block; margin-top: 6px; font-size: 12px; font-weight: 700; color: ${COR.petroleo}; }
   .capa-resp { margin-top: auto; margin-bottom: 12mm; } /* responsáveis perto do rodapé da capa (pedido do Rodrigo) */
   .capa-rotulo { margin: 0 0 6px; }
   .capa-pessoa { display: flex; flex-direction: column; padding: 8px 0 8px 12px; border-left: 3px solid ${COR.menta}; margin-bottom: 6px; }

@@ -48,8 +48,9 @@ export class LtcatService {
         controle: {
           sigla: 'LTCAT', titulo: 'Laudo Técnico das Condições Ambientais do Trabalho (LTCAT)', versao, emitidoEm: geradoEm, proximaRevisao, historico,
           responsavel: [empresa.responsavelTecnicoNome, empresa.responsavelTecnicoFormacao].filter(Boolean).join(', ') || null,
+          local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null,
         },
-        empresa: { razaoSocial: empresa.razaoSocial, cnae: empresa.cnae, endereco: empresa.endereco, numFuncionarios: empresa.numFuncionarios },
+        empresa: { razaoSocial: empresa.razaoSocial, cnpj: empresa.cnpj, cnae: empresa.cnae, grauRisco: empresa.grauRisco, endereco: empresa.endereco, numFuncionarios: empresa.numFuncionarios },
         formacao: empresa.responsavelTecnicoFormacao,
         representanteLegal: empresa.representanteLegalNome,
         local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null,

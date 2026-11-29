@@ -1,6 +1,6 @@
 import { documentoHtml, escape, Moldura } from './layout';
 import { ANEXOS_NR16, GRAUS, Grau, ehGrau } from '../laudos/conteudo';
-import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, lista, p, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
+import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, linhasEmpresa, lista, p, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
 
 export type AgenteLtcat = {
   tipo: string; agente: string; fonteGeradora: string; tipoAvaliacao: string | null; intensidade: string | null; limiteTolerancia: string | null;
@@ -10,7 +10,7 @@ export type AgenteLtcat = {
 export type GheLtcat = { nome: string; descricao: string | null; cargos: string[]; colaboradores: number; agentes: AgenteLtcat[]; ambiente?: string | null; periculosidadeAnexo?: string | null };
 export type ExtrasLtcat = {
   controle: Controle;
-  empresa: { razaoSocial: string; cnae: string | null; endereco: string | null; numFuncionarios: number };
+  empresa: { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null; numFuncionarios: number };
   formacao: string | null;
   representanteLegal: string | null;
   local: string | null;
@@ -92,9 +92,7 @@ export function renderLtcatHtml(moldura: Moldura, ghes: GheLtcat[], responsavel:
     {
       titulo: 'Identificação',
       html: tabelaDuasColunas(['Dado', 'Informação'], [
-        ['Empresa', nomeEmpresa],
-        ['Endereço', e.endereco ? escape(e.endereco) : '<span class="falta">não informado</span>'],
-        ['CNAE', e.cnae ? escape(e.cnae) : '<span class="falta">não informado</span>'],
+        ...linhasEmpresa(e, nomeEmpresa),
         ['Trabalhadores', String(total)],
         ['Responsável técnico', responsavel.nome ? `${escape(responsavel.nome)}${extras.formacao ? `, ${escape(extras.formacao)}` : ''}${responsavel.registro ? ` · ${escape(responsavel.registro)}` : ''}` : '<span class="falta">não informado</span>'],
       ]),
