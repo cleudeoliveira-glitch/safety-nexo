@@ -313,12 +313,12 @@ export const CSS_PADRAO = `
   .capa-traco { width: 34mm; height: 4px; border-radius: 4px; background: ${DEGRADE}; margin: 14px 0 14px; }
   .capa-empresa { font-size: 19px; font-weight: 700; margin: 0; color: ${COR.texto}; }
   .capa-cnpj { color: ${COR.suave}; margin: 4px 0 0; font-size: 12px; }
-  .capa-dados { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14mm; border-top: 1px solid ${COR.linha}; border-bottom: 1px solid ${COR.linha}; }
+  .capa-dados { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 32mm; border-top: 1px solid ${COR.linha}; border-bottom: 1px solid ${COR.linha}; }
   .capa-dados div { padding: 10px 12px 10px 0; display: flex; flex-direction: column; gap: 3px; }
   .capa-dados div + div { padding-left: 12px; border-left: 1px solid ${COR.linha}; }
   .capa-dados span, .capa-rotulo, .capa-base span { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.8px; color: ${COR.suave}; }
   .capa-dados strong { font-size: 12.5px; color: ${COR.petroleo}; line-height: 1.35; }
-  .capa-resp { margin-top: 9mm; }
+  .capa-resp { margin-top: auto; margin-bottom: 12mm; } /* responsáveis perto do rodapé da capa (pedido do Rodrigo) */
   .capa-rotulo { margin: 0 0 6px; }
   .capa-pessoa { display: flex; flex-direction: column; padding: 8px 0 8px 12px; border-left: 3px solid ${COR.menta}; margin-bottom: 6px; }
   .capa-pessoa strong { font-size: 14px; color: ${COR.texto}; }
