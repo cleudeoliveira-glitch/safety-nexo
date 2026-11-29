@@ -205,11 +205,8 @@ export function capaHtml(moldura: Pick<Moldura, 'titulo' | 'logoEmpresa' | 'cons
         </div>`).join('')}
       </div>
 
-      <div class="capa-sobre">
-        <p><strong>O que é.</strong> ${escape(c.escopo.oQueE)}</p>
-        <p><strong>Para que serve.</strong> ${escape(c.escopo.paraQue)}</p>
-        <p><strong>O que a norma pede.</strong> ${escape(c.escopo.norma)}</p>
-      </div>
+      <!-- Sem o quadro "O que é / Para que serve / O que a norma pede" (pedido do Rodrigo, 2026-11-28):
+           a introdução de cada documento já explica isso e cita a norma. -->
     </div>
 
     <div class="capa-base">
@@ -326,8 +323,6 @@ export const CSS_PADRAO = `
   .capa-pessoa { display: flex; flex-direction: column; padding: 8px 0 8px 12px; border-left: 3px solid ${COR.menta}; margin-bottom: 6px; }
   .capa-pessoa strong { font-size: 14px; color: ${COR.texto}; }
   .capa-pessoa span { font-size: 11px; color: ${COR.suave}; }
-  .capa-sobre { margin-top: auto; margin-bottom: 8mm; background: ${COR.claro}; border-radius: 10px; padding: 12px 14px; font-size: 10.5px; line-height: 1.5; }
-  .capa-sobre p { margin: 0 0 4px; } .capa-sobre p:last-child { margin: 0; } .capa-sobre strong { color: ${COR.petroleo}; }
   .capa-base { background: ${COR.petroleo}; color: #fff; padding: 9mm 16mm 9mm 30mm; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
   .capa-base span { color: rgba(255,255,255,.7); display: block; }
   .capa-base strong { font-size: 13px; display: block; }
