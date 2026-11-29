@@ -70,6 +70,8 @@ export type Empresa = {
   responsavelTecnicoConselho?: string | null;
   responsavelTecnicoUf?: string | null;
   esocialAmbiente?: string;
+  trabalhadoresDigitados?: boolean; // true: funções e quantidades digitadas no GHE, sem cadastro de colaboradores
+  mostrarNomesTrabalhadores?: boolean; // com o cadastro: põe os nomes na tabela do PGR
 };
 export type AvaliacaoRisco = {
   tipoAvaliacao: 'QUALITATIVA' | 'QUANTITATIVA';
@@ -103,7 +105,7 @@ export type Exame = {
   codigoEsocial?: string | null;
 };
 // GHE por setor e função (NR-01, 1.5.7.3.2), com a ficha do ambiente do setor.
-export type FuncaoGhe = { nome: string; cbo?: string | null; atividades?: string | null };
+export type FuncaoGhe = { nome: string; cbo?: string | null; atividades?: string | null; quantidade?: number | null };
 export type AmbienteGhe = {
   edificacao?: string; piso?: string; paredes?: string; cobertura?: string; peDireito?: string; iluminacao?: string; ventilacao?: string;
   ceuAberto?: boolean; confinado?: boolean; maquinas?: string; produtos?: string; ruidoFundo?: string; observacoes?: string;

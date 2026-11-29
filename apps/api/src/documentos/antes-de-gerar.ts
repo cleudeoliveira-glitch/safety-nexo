@@ -4,6 +4,7 @@ import { examesPelosRiscos } from '../empresas/exames-por-risco';
 import { lerFuncoes, nomeGhe } from '../empresas/ghe-ambiente';
 import { PrismaService } from '../prisma/prisma.service';
 import { nivelRisco } from './nivel-risco';
+import { aplicarTrabalhadoresDigitados } from './trabalhadores';
 import { ehAgenteLtcat } from './ltcat.template';
 import { compararRetratos, lerRetrato, tirarRetrato } from './retrato';
 
@@ -34,6 +35,7 @@ export class AntesDeGerarService {
       },
     });
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
+    aplicarTrabalhadoresDigitados(empresa);
     const avisos: AvisoAntes[] = [];
     const add = (tipo: AvisoAntes['tipo'], texto: string, corrigir: string) => avisos.push({ tipo, texto, corrigir });
     const ghes = empresa.ghes;
@@ -56,8 +58,13 @@ export class AntesDeGerarService {
       if (semSetor.length) add('ATENCAO', `${qt(semSetor.length, 'GHE', 'GHEs')} sem setor: ${lista(semSetor)}.`, `${CADASTRO}: informe o setor de cada grupo.`);
       const semMedida = ghes.flatMap((g) => g.riscos.filter((r) => nivelRisco(r.severidade, r.probabilidade) !== 'BAIXO' && ![r.medidasControle, r.medidasEpc, r.medidasEpi].some((m) => m?.trim())).map((r) => `${r.agente} (${nomeGhe(g)})`));
       if (semMedida.length) add('ATENCAO', `${qt(semMedida.length, 'risco moderado ou acima', 'riscos moderados ou acima')} sem nenhuma medida de controle: ${lista(semMedida)}.`, `${CADASTRO}: em cada risco, use "Classificar e editar medidas".`);
-      const vazios = ghes.filter((g) => !g._count.colaboradores).map(nomeGhe);
-      if (vazios.length) add('INFO', `${qt(vazios.length, 'GHE', 'GHEs')} sem colaborador ligado: ${lista(vazios)}. O PGR sai, mas o número de expostos fica zero.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
+      if (empresa.trabalhadoresDigitados) {
+        const semQtd = ghes.flatMap((g) => lerFuncoes(g.funcoes).filter((f) => f.quantidade == null).map((f) => `${f.nome} (${nomeGhe(g)})`));
+        if (semQtd.length) add('FALTA', `${qt(semQtd.length, 'função', 'funções')} sem a quantidade de trabalhadores: ${lista(semQtd)}. O PGR e o PCMSO precisam do número por função.`, `${CADASTRO}: na etapa 2. Equipe, informe quantos trabalham em cada função.`);
+      } else {
+        const vazios = ghes.filter((g) => !g._count.colaboradores).map(nomeGhe);
+        if (vazios.length) add('INFO', `${qt(vazios.length, 'GHE', 'GHEs')} sem colaborador ligado: ${lista(vazios)}. O PGR sai, mas o número de expostos fica zero.`, 'Colaboradores: ligue cada pessoa ao seu grupo, ou, se a empresa não tem cadastro, escolha "Digitar à mão" nos GHEs.');
+      }
       if (!empresa.descricaoProcessos?.trim()) add('INFO', 'Sem a descrição dos processos da empresa. O PGR usa um texto geral.', 'Cadastro da empresa, aba Dados e responsáveis.');
       // A NR-01 pede o inventário e o plano de ação juntos: PGR sem nenhuma ação fica incompleto.
       const temRiscoRelevante = ghes.some((g) => g.riscos.some((r) => nivelRisco(r.severidade, r.probabilidade) !== 'BAIXO'));
@@ -100,7 +107,7 @@ export class AntesDeGerarService {
       if (semEficacia.length) add('ATENCAO', `${qt(semEficacia.length, 'risco', 'riscos')} com EPI sem dizer se ele é eficaz: ${lista(semEficacia)}.`, 'O PPP e o S-2240 dependem dessa resposta.');
     }
 
-    if (empresa._count.colaboradores) add('ATENCAO', `${qt(empresa._count.colaboradores, 'colaborador sem GHE fica', 'colaboradores sem GHE ficam')} fora do documento.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
+    if (!empresa.trabalhadoresDigitados && empresa._count.colaboradores) add('ATENCAO', `${qt(empresa._count.colaboradores, 'colaborador sem GHE fica', 'colaboradores sem GHE ficam')} fora do documento.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
     const ordem = { FALTA: 0, ATENCAO: 1, INFO: 2 };
     return avisos.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
   }

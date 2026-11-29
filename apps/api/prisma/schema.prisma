@@ -64,6 +64,10 @@ model Empresa {
   cnae           String?
   grauRisco      Int?
   numFuncionarios Int          @default(0)
+  // Trabalhadores por função nos documentos: false = conta pelo cadastro de colaboradores; true = funções e quantidades digitadas no GHE.
+  trabalhadoresDigitados    Boolean @default(false)
+  // Com o cadastro: true põe os nomes na tabela "Trabalhadores por função" do PGR. Padrão é sair só função e quantidade.
+  mostrarNomesTrabalhadores Boolean @default(false)
   logoPath       String?       // logo da empresa cliente: vai no cabeçalho dos documentos
   medicoPcmsoNome String?      // médico responsável pelo PCMSO (NR-07)
   medicoPcmsoCrm  String?

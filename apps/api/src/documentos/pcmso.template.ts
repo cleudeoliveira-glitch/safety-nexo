@@ -29,7 +29,7 @@ const marca = (sim: boolean) => (sim ? '●' : '');
 function blocoGhe(ghe: GhePcmso): string {
   return `
     <section class="ghe">
-      <h3>${escape(ghe.nome)} <span class="meta">${ghe.colaboradores} colaborador(es)</span></h3>
+      <h3>${escape(ghe.nome)} <span class="meta">${ghe.colaboradores} trabalhador(es)</span></h3>
       ${ghe.funcoes?.length ? `<p class="riscos"><strong>Funções:</strong> ${ghe.funcoes.map(escape).join(', ')}</p>` : ''}
       <p class="riscos"><strong>Riscos do PGR:</strong> ${ghe.riscos.length ? ghe.riscos.map(escape).join(', ') : 'nenhum risco específico cadastrado no PGR'}</p>
       ${

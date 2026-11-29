@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { renderPgrHtml } from './pgr.template';
 import { lerAmbiente, lerFuncoes, nomeGhe, textoAmbiente } from '../empresas/ghe-ambiente';
 import { cidadeDoEndereco } from './secoes';
+import { LinhaFuncao, quantidadeDigitada } from './trabalhadores';
 import { compararRetratos, lerRetrato, resumoParaHistorico, tirarRetrato } from './retrato';
 
 @Injectable()
@@ -20,21 +21,32 @@ export class PgrService {
   async gerarPdf(consultoriaId: string, empresaId: string): Promise<{ pdf: Buffer; versao: number }> {
     const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm } = await this.contexto.carregar(consultoriaId, empresaId, 'PGR');
     const [colaboradores, terceiros] = await Promise.all([
-      this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { cargo: true, ghe: { select: { nome: true } } } }),
+      this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { nome: true, cargo: true, ghe: { select: { nome: true } } }, orderBy: { nome: 'asc' } }),
       this.prisma.terceiro.findMany({ where: { empresaId, OR: [{ fim: null }, { fim: { gte: geradoEm } }] }, select: { razaoSocial: true, servico: true }, orderBy: { razaoSocial: 'asc' } }),
     ]);
     // Trabalhadores por função e GHE, para a tabela de identificação.
-    const porFuncao = new Map<string, { funcao: string; ghe: string; quantidade: number }>();
-    for (const c of colaboradores) {
-      const ghe = c.ghe?.nome ?? 'Sem GHE';
-      const chave = `${c.cargo.trim().toLowerCase()}|${ghe}`;
-      const atual = porFuncao.get(chave) ?? { funcao: c.cargo.trim(), ghe, quantidade: 0 };
-      atual.quantidade += 1;
-      porFuncao.set(chave, atual);
+    // Pelo cadastro: conta os colaboradores ativos (e, se a consultora pediu, põe os nomes).
+    // Digitado: usa a quantidade que foi escrita em cada função do GHE, sem nome de ninguém.
+    const digitados = empresa.trabalhadoresDigitados;
+    const porFuncao = new Map<string, LinhaFuncao>();
+    if (digitados) {
+      for (const g of empresa.ghes) {
+        for (const f of lerFuncoes(g.funcoes)) porFuncao.set(`${f.nome.toLowerCase()}|${g.id}`, { funcao: f.nome, ghe: nomeGhe(g), quantidade: f.quantidade ?? null });
+      }
+    } else {
+      for (const c of colaboradores) {
+        const ghe = c.ghe?.nome ?? 'Sem GHE';
+        const chave = `${c.cargo.trim().toLowerCase()}|${ghe}`;
+        const atual = porFuncao.get(chave) ?? { funcao: c.cargo.trim(), ghe, quantidade: 0, nomes: [] };
+        atual.quantidade = (atual.quantidade ?? 0) + 1;
+        atual.nomes?.push(c.nome);
+        porFuncao.set(chave, atual);
+      }
     }
-    // Um número só no documento inteiro (capa, identificação e texto): quem está cadastrado e ativo.
-    // Sem ninguém cadastrado ainda, vale o número que a empresa informou.
-    const trabalhadores = colaboradores.length || empresa.numFuncionarios;
+    // Um número só no documento inteiro (capa, identificação e texto): o cadastrado e ativo, ou a soma digitada.
+    // Sem nada disso ainda, vale o número que a empresa informou.
+    const contados = digitados ? empresa.ghes.reduce((t, g) => t + quantidadeDigitada(g), 0) : colaboradores.length;
+    const trabalhadores = contados || empresa.numFuncionarios;
     const proximaRevisao = new Date(geradoEm);
     proximaRevisao.setMonth(proximaRevisao.getMonth() + 24);
     const elaborador = [empresa.responsavelTecnicoNome, empresa.responsavelTecnicoFormacao].filter(Boolean).join(', ') || null;
@@ -86,6 +98,8 @@ export class PgrService {
         controle: { sigla: 'PGR', titulo: 'Programa de Gerenciamento de Riscos (PGR)', versao, emitidoEm: geradoEm, proximaRevisao, responsavel: elaborador, historico, mudancas, baseDados: geradoEm, local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null },
         empresa: { razaoSocial: empresa.razaoSocial, cnpj: empresa.cnpj, cnae: empresa.cnae, grauRisco: empresa.grauRisco, endereco: empresa.endereco, numFuncionarios: trabalhadores },
         funcoes: [...porFuncao.values()].sort((a, b) => a.ghe.localeCompare(b.ghe) || a.funcao.localeCompare(b.funcao)),
+        mostrarNomes: !digitados && empresa.mostrarNomesTrabalhadores,
+        digitados,
         terceiros,
         medicoPcmso: empresa.medicoPcmsoNome ? `${empresa.medicoPcmsoNome}${empresa.medicoPcmsoCrm ? ` · CRM ${empresa.medicoPcmsoCrm}` : ''}` : null,
         local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null,
