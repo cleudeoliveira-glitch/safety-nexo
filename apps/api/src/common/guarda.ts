@@ -41,9 +41,12 @@ const BUCKET = process.env.SUPABASE_BUCKET ?? 'safety-nexo';
 export const guardaNaNuvem = !!(URL_SB && CHAVE);
 if (ENDERECO.aviso) console.warn(`[guarda] ${ENDERECO.aviso}`);
 
-// Chave antiga (JWT "eyJ..."): vai também no Authorization. Chave nova (sb_secret_...): só no apikey,
-// porque o Supabase recusa no Authorization o que não é JWT.
-const cabecalho = (): Record<string, string> => (CHAVE!.startsWith('eyJ') ? { Authorization: `Bearer ${CHAVE}`, apikey: CHAVE! } : { apikey: CHAVE! });
+// A chave vai sempre nos dois cabeçalhos, apikey e Authorization, do mesmo jeito que a biblioteca oficial do
+// Supabase faz. O Storage exige o Authorization: sem ele responde 400 "headers must have required property
+// 'authorization'". Com a chave nova (sb_secret_...) repetida no Authorization, o próprio Supabase troca por um
+// passe interno de serviço antes de chegar ao Storage; com a chave antiga (JWT "eyJ...") ela já é o passe.
+export const cabecalhoSupabase = (chave: string): Record<string, string> => ({ apikey: chave, Authorization: `Bearer ${chave}` });
+const cabecalho = () => cabecalhoSupabase(CHAVE!);
 const urlObjeto = (caminho: string) => `${URL_SB}/storage/v1/object/${BUCKET}/${caminho.split('/').map(encodeURIComponent).join('/')}`;
 
 let bucketPronto: Promise<void> | null = null;
@@ -65,6 +68,8 @@ export async function conferirGuarda(): Promise<{ ok: boolean; motivo: string }>
   try {
     const r = await fetch(`${URL_SB}/storage/v1/bucket/${BUCKET}`, { headers: cabecalho(), signal: AbortSignal.timeout(8000) });
     if (r.ok) return { ok: true, motivo: `Pasta "${BUCKET}" do Supabase Storage respondendo.${obs}` };
+    const corpo = r.status === 400 || r.status === 404 ? await r.text() : '';
+    if (/authorization|jwt|signature/i.test(corpo)) return { ok: false, motivo: `O Supabase Storage recusou o acesso: ${corpo.slice(0, 200)}` };
     if (r.status === 404 || r.status === 400) return { ok: true, motivo: `A pasta "${BUCKET}" ainda não existe; ela é criada sozinha no primeiro arquivo enviado.${obs}` };
     if (r.status === 401 || r.status === 403) return { ok: false, motivo: `O Supabase recusou a chave (${r.status}). Confira se o SUPABASE_SERVICE_ROLE_KEY no Render é a chave secreta (service_role ou sb_secret_...) do mesmo projeto de ${URL_SB}.` };
     return { ok: false, motivo: `O Supabase Storage respondeu ${r.status}: ${(await r.text()).slice(0, 200)}` };
