@@ -61,7 +61,21 @@ export type Controle = {
   historico: Revisao[]; // emissões anteriores do mesmo documento
   mudancas?: string | null; // o que mudou nesta versão (PGR: vem do retrato dos GHEs)
   baseDados?: Date | null; // quando o cadastro foi lido para montar o documento
+  local?: string | null; // cidade de emissão (saiu da capa e veio para cá, pedido do Rodrigo)
 };
+
+// Dados da empresa que saíram da capa (CNPJ, CNAE e grau de risco) e ficam na seção Identificação.
+export type EmpresaIdent = { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null };
+export function linhasEmpresa(e: EmpresaIdent, nome?: string): [string, string][] {
+  const falta = '<span class="falta">não informado</span>';
+  return [
+    ['Empresa', nome ?? escape(e.razaoSocial)],
+    ['CNPJ', e.cnpj ? escape(e.cnpj) : falta],
+    ['Endereço', e.endereco ? escape(e.endereco) : falta],
+    ['CNAE', e.cnae ? escape(e.cnae) : falta],
+    ['Grau de risco (NR-04)', e.grauRisco ? String(e.grauRisco) : falta],
+  ];
+}
 
 // Código fácil de citar: sigla, ano e versão (ex.: PGR-2026-03).
 export const codigoDocumento = (sigla: string, emitidoEm: Date, versao: number) => `${sigla}-${emitidoEm.getFullYear()}-${String(versao).padStart(2, '0')}`;
@@ -72,9 +86,9 @@ export function controleDocumento(c: Controle): string {
     <table class="ficha">
       <tr><th>Documento</th><td>${escape(c.titulo)}</td></tr>
       <tr><th>Código</th><td>${escape(codigoDocumento(c.sigla, c.emitidoEm, c.versao))}</td></tr>
-      <tr><th>Revisão</th><td>${String(c.versao - 1).padStart(2, '0')}${c.versao === 1 ? ' (primeira emissão)' : ''}</td></tr>
-      <tr><th>Data de emissão</th><td>${dataBr(c.emitidoEm)}</td></tr>
-      ${c.proximaRevisao ? `<tr><th>Próxima revisão</th><td>${dataBr(c.proximaRevisao)}, ou antes, se algo mudar</td></tr>` : ''}
+      <tr><th>Versão</th><td>Revisão ${String(c.versao - 1).padStart(2, '0')}${c.versao === 1 ? ' (primeira emissão)' : ''}</td></tr>
+      <tr><th>Local e data de emissão</th><td>${c.local ? `${escape(c.local)}, ` : ''}${dataBr(c.emitidoEm)}</td></tr>
+      <tr><th>Vigência</th><td>${c.proximaRevisao ? `De ${dataBr(c.emitidoEm)} até ${dataBr(c.proximaRevisao)}, ou até a próxima revisão, se algo mudar antes` : 'Até a próxima revisão'}</td></tr>
       <tr><th>Elaborado por</th><td>${c.responsavel ? escape(c.responsavel) : '<span class="falta">responsável não informado</span>'}</td></tr>
       ${c.baseDados ? `<tr><th>Base dos dados</th><td>Cadastro de GHEs e riscos como estava em ${dataBr(c.baseDados)}, às ${c.baseDados.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}. O que mudar depois entra na próxima revisão.</td></tr>` : ''}
     </table>
@@ -179,13 +193,13 @@ export const CSS_SECOES = `
 // Dados de cabeça que quase todo programa ou laudo usa, montados de uma vez a partir da empresa.
 export type ExtrasDoc = {
   controle: Controle;
-  empresa: { razaoSocial: string; cnae: string | null; endereco: string | null; numFuncionarios: number };
+  empresa: { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null; numFuncionarios: number };
   formacao: string | null;
   representanteLegal: string | null;
   local: string | null;
 };
 type EmpresaDoc = {
-  razaoSocial: string; cnae: string | null; endereco: string | null; numFuncionarios: number; representanteLegalNome: string | null;
+  razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null; numFuncionarios: number; representanteLegalNome: string | null;
   responsavelTecnicoNome: string | null; responsavelTecnicoFormacao: string | null; consultoria: { cidade: string | null };
 };
 export function extrasDe(sigla: string, titulo: string, e: EmpresaDoc, versao: number, historico: Revisao[], emitidoEm: Date, mesesRevisao: number | null, responsavel?: string | null): ExtrasDoc {
@@ -198,8 +212,9 @@ export function extrasDe(sigla: string, titulo: string, e: EmpresaDoc, versao: n
     controle: {
       sigla, titulo, versao, emitidoEm, proximaRevisao, historico,
       responsavel: responsavel !== undefined ? responsavel : [e.responsavelTecnicoNome, e.responsavelTecnicoFormacao].filter(Boolean).join(', ') || null,
+      local: cidadeDoEndereco(e.endereco) ?? e.consultoria.cidade ?? null,
     },
-    empresa: { razaoSocial: e.razaoSocial, cnae: e.cnae, endereco: e.endereco, numFuncionarios: e.numFuncionarios },
+    empresa: { razaoSocial: e.razaoSocial, cnpj: e.cnpj ?? null, cnae: e.cnae, grauRisco: e.grauRisco ?? null, endereco: e.endereco, numFuncionarios: e.numFuncionarios },
     formacao: e.responsavelTecnicoFormacao,
     representanteLegal: e.representanteLegalNome,
     local: cidadeDoEndereco(e.endereco) ?? e.consultoria.cidade ?? null,
@@ -211,9 +226,7 @@ export function identificacaoBasica(x: ExtrasDoc, total: number, responsavel: { 
   const e = x.empresa;
   const falta = '<span class="falta">não informado</span>';
   return tabelaDuasColunas(['Dado', 'Informação'], [
-    ['Empresa', escape(e.razaoSocial)],
-    ['Endereço', e.endereco ? escape(e.endereco) : falta],
-    ['CNAE', e.cnae ? escape(e.cnae) : falta],
+    ...linhasEmpresa(e),
     ['Trabalhadores', String(total)],
     [papel, responsavel.nome ? `${escape(responsavel.nome)}${x.formacao ? `, ${escape(x.formacao)}` : ''}${responsavel.registro ? ` · ${escape(responsavel.registro)}` : ''}` : falta],
     ['Representante legal', x.representanteLegal ? escape(x.representanteLegal) : falta],

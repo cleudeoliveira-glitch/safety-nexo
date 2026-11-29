@@ -1,6 +1,6 @@
 import { documentoHtml, escape, Moldura } from './layout';
 import { CSS_CRONOGRAMA, TODO_MES, TRIMESTRAL, cronogramaHtml } from './secoes';
-import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, lista, p, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
+import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, linhasEmpresa, lista, p, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
 
 export type ExamePdf = {
   nome: string;
@@ -17,7 +17,7 @@ export type GhePcmso = { nome: string; colaboradores: number; riscos: string[]; 
 export type Medico = { nome: string | null; crm: string | null };
 export type ExtrasPcmso = {
   controle: Controle;
-  empresa: { razaoSocial: string; cnae: string | null; grauRisco: number | null; endereco: string | null; numFuncionarios: number };
+  empresa: { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco: number | null; endereco: string | null; numFuncionarios: number };
   responsavelPgr: string | null;
   representanteLegal: string | null;
   servicoSaude: boolean; // empresa de serviço de saúde: entra a NR-32 e a vacinação obrigatória
@@ -72,9 +72,7 @@ export function renderPcmsoHtml(moldura: Moldura, medico: Medico, ghes: GhePcmso
     {
       titulo: 'Identificação',
       html: tabelaDuasColunas(['Dado', 'Informação'], [
-        ['Empresa', nomeEmpresa],
-        ['Endereço', e.endereco ? escape(e.endereco) : '<span class="falta">não informado</span>'],
-        ['Grau de risco (NR-04)', e.grauRisco ? String(e.grauRisco) : '<span class="falta">não informado</span>'],
+        ...linhasEmpresa(e, nomeEmpresa),
         ['Trabalhadores', String(total)],
         ['Médico responsável pelo PCMSO', medicoTexto],
         ['PGR usado como base', extras.responsavelPgr ? `elaborado por ${escape(extras.responsavelPgr)}` : 'PGR da empresa'],

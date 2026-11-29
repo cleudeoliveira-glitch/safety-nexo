@@ -1,5 +1,5 @@
 import { documentoHtml, escape, Moldura } from '../documentos/layout';
-import { CSS_SECOES, blocoAssinaturas, lista, p, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from '../documentos/secoes';
+import { CSS_SECOES, blocoAssinaturas, linhasEmpresa, lista, p, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from '../documentos/secoes';
 
 const data = (d: Date | null) => (d ? d.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—');
 const dataHora = (d: Date) => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
@@ -12,13 +12,13 @@ export type AetPdf = {
 };
 
 // Etapas na ordem do item 17.3.3 da NR-17, com introdução, objetivo e referências antes.
-export function aetHtml(moldura: Moldura, a: AetPdf, empresa?: { razaoSocial: string; local: string | null }) {
+export function aetHtml(moldura: Moldura, a: AetPdf, empresa?: { razaoSocial: string; local: string | null; cnpj?: string | null; cnae?: string | null; grauRisco?: number | null; endereco?: string | null }) {
   const nome = escape(empresa?.razaoSocial ?? 'empresa');
   const secoes = secoesNumeradas([
     {
       titulo: 'Identificação da análise',
       html: tabelaDuasColunas(['Dado', 'Informação'], [
-        ['Empresa', nome],
+        ...(empresa ? linhasEmpresa({ ...empresa, cnae: empresa.cnae ?? null, endereco: empresa.endereco ?? null }, nome) : [['Empresa', nome] as [string, string]]),
         ['Posto ou atividade analisada', escape(a.posto)],
         ['Data da análise', data(a.data)],
         ['Responsável pela AET', escape(a.responsavel)],

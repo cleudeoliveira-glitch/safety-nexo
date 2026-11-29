@@ -62,7 +62,7 @@ export class SaudeService {
     const empresa = await this.empresa(consultoriaId, empresaId);
     const mesmoRt = empresa.responsavelTecnicoNome?.trim().toLowerCase() === aet.responsavel.trim().toLowerCase();
     const capa = capaDe('AET', empresa, undefined, new Date(), [mesmoRt ? responsavelTecnico(empresa, 'Responsável pela AET') : { papel: 'Responsável pela AET', nome: aet.responsavel }]);
-    return this.pdf.render(aetHtml({ ...moldura, capa }, { ...aet, recomendacoes: aet.recomendacoes as AetPdf['recomendacoes'] }, { razaoSocial: empresa.razaoSocial, local: cidadeDoEndereco(empresa.endereco) }));
+    return this.pdf.render(aetHtml({ ...moldura, capa }, { ...aet, recomendacoes: aet.recomendacoes as AetPdf['recomendacoes'] }, { razaoSocial: empresa.razaoSocial, local: cidadeDoEndereco(empresa.endereco), cnpj: empresa.cnpj, cnae: empresa.cnae, grauRisco: empresa.grauRisco, endereco: empresa.endereco }));
   }
 
   // CAT
