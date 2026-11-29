@@ -33,7 +33,6 @@ export type ExtrasPgr = {
   empresa: { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null; numFuncionarios: number };
   funcoes: LinhaFuncao[]; // trabalhadores por função: do cadastro ou digitados no GHE
   mostrarNomes?: boolean; // com o cadastro, a consultora pode pôr os nomes na tabela
-  digitados?: boolean;
   terceiros: { razaoSocial: string; servico: string }[];
   medicoPcmso: string | null;
   // Só no PGR. A NR-01 (1.5.7.1) pede no mínimo o inventário de riscos e o plano de ação; o médico é exigência do PCMSO (NR-07).
@@ -245,9 +244,7 @@ export function renderPgrHtml(moldura: Moldura, ghes: GhePdf[], extras: ExtrasPg
     ? `<table><thead><tr><th>Função</th><th>GHE</th><th class="c">Trabalhadores</th>${comNomes ? '<th>Nomes</th>' : ''}</tr></thead>
         <tbody>${extras.funcoes.map((f) => `<tr><td>${escape(f.funcao)}</td><td>${escape(f.ghe)}</td><td class="c">${qtd(f.quantidade)}</td>${comNomes ? `<td>${escape((f.nomes ?? []).join(', '))}</td>` : ''}</tr>`).join('')}
         <tr><td colspan="2"><strong>Total</strong></td><td class="c"><strong>${extras.funcoes.reduce((t, f) => t + (f.quantidade ?? 0), 0)}</strong></td>${comNomes ? '<td></td>' : ''}</tr></tbody></table>`
-    : extras.digitados
-      ? `<p class="falta">As funções ainda não foram informadas nos GHEs. A empresa informou ${e.numFuncionarios} trabalhador(es).</p>`
-      : `<p class="falta">Os colaboradores ainda não foram cadastrados no sistema. A empresa informou ${e.numFuncionarios} trabalhador(es).</p>`;
+    : `<p class="falta">As funções e as quantidades ainda não foram informadas nos GHEs. A empresa informou ${e.numFuncionarios} trabalhador(es).</p>`;
 
   const referencias = tabelaReferencias([
     ['NR-01', 'Disposições gerais e gerenciamento de riscos ocupacionais (base deste programa)'],

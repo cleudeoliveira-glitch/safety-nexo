@@ -308,7 +308,7 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
         <details className="rounded-card border border-primary/30 bg-primary/5 p-4" open={ghes.length === 0}>
           <summary className="cursor-pointer font-semibold text-primary">+ Novo GHE (por setor e função)</summary>
           <div className="mt-4">
-            <FormGhe chave="novo" cargos={cargos} digitarQuantidade={!!empresa?.trabalhadoresDigitados} textoBotao="Salvar e ir para as exposições"
+            <FormGhe chave="novo" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!colaboradores.some((c) => !c.dataDesligamento)} textoBotao="Salvar e ir para as exposições"
               salvar={async (dados) => {
                 let novo: Ghe | null = null;
                 const ok = await salvarGhe(async () => { novo = await criarGhe(empresaId, dados); }, `GHE do setor ${dados.setor} cadastrado. Agora a etapa 3: os riscos a que o grupo fica exposto.`);
@@ -337,7 +337,7 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="font-semibold text-primary">
                   {ghe.codigo && !ghe.nome.includes(ghe.codigo) ? `${ghe.codigo} · ` : ''}{ghe.nome}
-                  <span className="block text-sm font-normal text-text/60 sm:inline"><span className="hidden sm:inline"> · </span>{empresa.trabalhadoresDigitados ? `${(ghe.funcoes ?? []).reduce((t, f) => t + (f.quantidade ?? 0), 0)} trabalhador(es)` : `${ghe._count.colaboradores} colaborador(es)`}{ghe.unidade ? ` · ${ghe.unidade}` : ''}</span>
+                  <span className="block text-sm font-normal text-text/60 sm:inline"><span className="hidden sm:inline"> · </span>{ghe._count.colaboradores ? `${ghe._count.colaboradores} colaborador(es)` : `${(ghe.funcoes ?? []).reduce((t, f) => t + (f.quantidade ?? 0), 0)} trabalhador(es)`}{ghe.unidade ? ` · ${ghe.unidade}` : ''}</span>
                 </h3>
                 {!cliente && (
                   <span className="flex gap-4 text-sm">
@@ -352,12 +352,12 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
 
               {etapa === 'grupo' && (
                 <div className="mt-3 rounded-card border border-border bg-background/60 p-4">
-                  <FormGhe chave={`${ghe.id}-grupo`} parte="grupo" cargos={cargos} digitarQuantidade={!!empresa?.trabalhadoresDigitados} inicial={inicial} textoBotao="Salvar e ir para a equipe" salvar={salvarParte('equipe')} />
+                  <FormGhe chave={`${ghe.id}-grupo`} parte="grupo" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!ghe._count.colaboradores} inicial={inicial} textoBotao="Salvar e ir para a equipe" salvar={salvarParte('equipe')} />
                 </div>
               )}
               {etapa === 'equipe' && (
                 <div className="mt-3 rounded-card border border-border bg-background/60 p-4">
-                  <FormGhe chave={`${ghe.id}-equipe`} parte="equipe" cargos={cargos} digitarQuantidade={!!empresa?.trabalhadoresDigitados} inicial={inicial} textoBotao="Salvar e ir para as exposições" salvar={salvarParte('exposicoes')} />
+                  <FormGhe chave={`${ghe.id}-equipe`} parte="equipe" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!ghe._count.colaboradores} inicial={inicial} textoBotao="Salvar e ir para as exposições" salvar={salvarParte('exposicoes')} />
                 </div>
               )}
               {etapa === 'conferir' && <ConferirGhe ghe={ghe} colaboradores={colaboradores} irPara={(e) => irPara(ghe.id, e)} />}
@@ -1004,44 +1004,34 @@ function ConferirGhe({ ghe, colaboradores, irPara }: { ghe: Ghe; colaboradores: 
 // Também é aqui que se escolhe de onde sai o número de trabalhadores por função nos documentos.
 function FuncoesDaEmpresa({ ghes, colaboradores, empresa, mudar }: {
   ghes: Ghe[]; colaboradores: Colaborador[]; empresa: Empresa;
-  mudar: (dados: { trabalhadoresDigitados?: boolean; mostrarNomesTrabalhadores?: boolean; ocultarTrabalhadoresPgr?: boolean }, texto: string) => void;
+  mudar: (dados: { mostrarNomesTrabalhadores?: boolean; ocultarTrabalhadoresPgr?: boolean }, texto: string) => void;
 }) {
   const chave = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   const ativos = colaboradores.filter((c) => !c.dataDesligamento);
-  const digitados = !!empresa.trabalhadoresDigitados;
-  const linhas = ghes.flatMap((g) => (g.funcoes ?? []).filter((f) => f.nome?.trim()).map((f) => ({
-    funcao: f.nome, cbo: f.cbo, ghe: g.nome,
-    pessoas: digitados ? f.quantidade ?? null : ativos.filter((c) => chave(c.cargo) === chave(f.nome)).length,
-  })));
-  const semQuantidade = digitados ? linhas.filter((l) => l.pessoas == null).length : 0;
-  const opcao = (ativa: boolean) => `min-h-[44px] flex-1 rounded-card border px-3 py-2 text-left text-sm ${ativa ? 'border-primary bg-primary text-white' : 'border-border bg-white hover:border-primary'}`;
+  // GHE por GHE: com colaborador cadastrado, conta pelo cadastro; sem ninguém, vale a quantidade escrita na etapa 2. Equipe.
+  const linhas = ghes.flatMap((g) => (g.funcoes ?? []).filter((f) => f.nome?.trim()).map((f) => {
+    const digitado = !g._count?.colaboradores;
+    return { funcao: f.nome, cbo: f.cbo, ghe: g.nome, digitado, pessoas: digitado ? f.quantidade ?? null : ativos.filter((c) => chave(c.cargo) === chave(f.nome)).length };
+  }));
+  const semQuantidade = linhas.filter((l) => l.digitado && l.pessoas == null).length;
   const conhecidas = new Set(linhas.map((l) => chave(l.funcao)));
   // A mesma função em dois GHEs conta uma vez só. GHE sem função aparece no aviso logo abaixo.
   const totalFuncoes = conhecidas.size;
   const semFuncao = ghes.filter((g) => !(g.funcoes ?? []).some((f) => f.nome?.trim()));
-  const soltas = digitados ? [] : [...new Set(ativos.map((c) => c.cargo).filter((c) => c && !conhecidas.has(chave(c))))].sort();
+  const soltas = [...new Set(ativos.map((c) => c.cargo).filter((c) => c && !conhecidas.has(chave(c))))].sort();
   return (
     <div className="mb-4 space-y-3">
       <fieldset className="rounded-card border border-border p-4">
         <legend className="px-1 text-sm font-semibold text-primary">Trabalhadores por função nos documentos</legend>
-        <p className="mb-3 text-xs text-text/60">O PGR e o PCMSO precisam saber quantas pessoas trabalham em cada função (NR-01 e NR-07). Escolha de onde vem esse número.</p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <button type="button" aria-pressed={!digitados} className={opcao(!digitados)}
-            onClick={() => digitados && mudar({ trabalhadoresDigitados: false }, 'Pronto. O número de trabalhadores agora sai do cadastro de colaboradores.')}>
-            <strong className="block">Usar o cadastro</strong>
-            <span className={digitados ? 'text-text/60' : 'text-white/80'}>Conta os colaboradores ativos de cada função. Para quem controla tudo da empresa no sistema.</span>
-          </button>
-          <button type="button" aria-pressed={digitados} className={opcao(digitados)}
-            onClick={() => !digitados && mudar({ trabalhadoresDigitados: true }, 'Pronto. Agora informe quantos trabalham em cada função na etapa 2. Equipe de cada GHE.')}>
-            <strong className="block">Digitar à mão</strong>
-            <span className={digitados ? 'text-white/80' : 'text-text/60'}>Você escreve a função e a quantidade no GHE, sem cadastrar ninguém. Para quando só vai elaborar o documento.</span>
-          </button>
-        </div>
-        {!digitados && (
+        <p className="text-sm text-text/80">O PGR e o PCMSO precisam saber quantas pessoas trabalham em cada função (NR-01 e NR-07). O sistema resolve sozinho: se o GHE tem colaboradores cadastrados, conta por eles. Se não tem ninguém cadastrado, usa a quantidade que você escreveu na etapa 2. Equipe.</p>
+        {semQuantidade > 0 && (
+          <p className="mt-2 text-sm text-warning">{semQuantidade === 1 ? 'Falta a quantidade em 1 função.' : `Faltam as quantidades em ${semQuantidade} funções.`} Abra a etapa 2. Equipe do GHE e informe quantos trabalham em cada uma.</p>
+        )}
+        {ativos.length > 0 && (
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1 h-4 w-4" checked={!empresa.mostrarNomesTrabalhadores}
-              onChange={(e) => mudar({ mostrarNomesTrabalhadores: !e.target.checked }, e.target.checked ? 'Certo. O documento sai só com as funções e as quantidades.' : 'Certo. O PGR vai listar o nome dos trabalhadores de cada função.')} />
-            <span>Não mostrar a lista de trabalhadores no documento <span className="block text-xs text-text/60">Marcado, o PGR sai só com a função, o GHE e a quantidade. Desmarcado, também sai o nome de cada pessoa.</span></span>
+              onChange={(e) => mudar({ mostrarNomesTrabalhadores: !e.target.checked }, e.target.checked ? 'Certo. O documento sai só com as funções e as quantidades.' : 'Certo. O PGR vai listar o nome dos trabalhadores cadastrados de cada função.')} />
+            <span>Não mostrar o nome dos trabalhadores no documento <span className="block text-xs text-text/60">Marcado, o PGR sai só com a função, o GHE e a quantidade. Desmarcado, também sai o nome de cada pessoa cadastrada.</span></span>
           </label>
         )}
         <label className="mt-3 flex items-start gap-2 text-sm">
@@ -1051,13 +1041,6 @@ function FuncoesDaEmpresa({ ghes, colaboradores, empresa, mudar }: {
             <span className="block text-xs text-text/60">Só esconde o quadro do PGR. A função e a quantidade continuam sendo pedidas no GHE, porque o PCMSO e os laudos usam esse número.</span>
           </span>
         </label>
-        {digitados && (
-          <p className={`mt-3 text-sm ${semQuantidade ? 'text-warning' : 'text-text/60'}`}>
-            {semQuantidade
-              ? `${semQuantidade === 1 ? 'Falta a quantidade em 1 função.' : `Faltam as quantidades em ${semQuantidade} funções.`} Abra a etapa 2. Equipe do GHE e informe quantos trabalham em cada uma.`
-              : 'Os documentos saem só com a função, o GHE e a quantidade, sem nome de ninguém. O cadastro de colaboradores continua disponível se precisar depois.'}
-          </p>
-        )}
       </fieldset>
       <div className="flex flex-wrap gap-6">
         <p><span className="text-2xl font-bold text-primary">{ghes.length}</span> <span className="text-sm text-text/60">{ghes.length === 1 ? 'GHE' : 'GHEs'}</span></p>
@@ -1075,7 +1058,7 @@ function FuncoesDaEmpresa({ ghes, colaboradores, empresa, mudar }: {
           {linhas.length > 0 && (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-text/60"><th className="py-1 pr-3">Função</th><th className="py-1 pr-3">CBO</th><th className="py-1 pr-3">GHE</th><th className="py-1">{digitados ? 'Quantidade' : 'Pessoas'}</th></tr></thead>
+                <thead><tr className="text-left text-text/60"><th className="py-1 pr-3">Função</th><th className="py-1 pr-3">CBO</th><th className="py-1 pr-3">GHE</th><th className="py-1">Pessoas</th></tr></thead>
                 <tbody>{linhas.map((l, i) => <tr key={i} className="border-t border-border"><td className="py-1 pr-3">{l.funcao}</td><td className="py-1 pr-3">{l.cbo || '—'}</td><td className="py-1 pr-3">{l.ghe}</td><td className="py-1">{l.pessoas ?? <span className="text-warning">informar</span>}</td></tr>)}</tbody>
               </table>
             </div>
