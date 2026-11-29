@@ -8,7 +8,7 @@ const extras = (mais: Partial<ExtrasPgr> = {}): ExtrasPgr => ({
   responsavel: { nome: 'Cleude', registro: 'CREA 123' }, representanteLegal: null, emitidoEm: new Date('2026-11-29'),
   controle: { sigla: 'PGR', titulo: 'PGR', versao: 1, emitidoEm: new Date('2026-11-29'), proximaRevisao: new Date('2028-11-29'), responsavel: 'Cleude', historico: [], mudancas: null, baseDados: new Date('2026-11-29'), local: null } as unknown as ExtrasPgr['controle'],
   empresa: { razaoSocial: 'Padaria Teste', cnpj: null, cnae: null, endereco: null, numFuncionarios: 3 },
-  funcoes: [{ funcao: 'Padeiro', ghe: 'Produção', quantidade: 3 }], digitados: true, terceiros: [],
+  funcoes: [{ funcao: 'Padeiro', ghe: 'Produção', quantidade: 3 }], terceiros: [],
   medicoPcmso: 'Dra. Ana Souza · CRM 1234', local: null, ...mais,
 });
 const moldura = { titulo: 'PGR', logoEmpresa: null, consultoria: { nome: 'Consultoria', logo: null }, infos: [], aviso: '' };

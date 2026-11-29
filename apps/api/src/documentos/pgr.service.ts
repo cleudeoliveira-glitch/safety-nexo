@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { renderPgrHtml } from './pgr.template';
 import { lerAmbiente, lerFuncoes, nomeGhe, textoAmbiente } from '../empresas/ghe-ambiente';
 import { cidadeDoEndereco } from './secoes';
-import { LinhaFuncao, quantidadeDigitada } from './trabalhadores';
+import { ehDigitado, LinhaFuncao, quantidadeDigitada } from './trabalhadores';
 import { compararRetratos, lerRetrato, resumoParaHistorico, tirarRetrato } from './retrato';
 
 @Injectable()
@@ -25,15 +25,14 @@ export class PgrService {
       this.prisma.terceiro.findMany({ where: { empresaId, OR: [{ fim: null }, { fim: { gte: geradoEm } }] }, select: { razaoSocial: true, servico: true }, orderBy: { razaoSocial: 'asc' } }),
     ]);
     // Trabalhadores por função e GHE, para a tabela de identificação.
-    // Pelo cadastro: conta os colaboradores ativos (e, se a consultora pediu, põe os nomes).
-    // Digitado: usa a quantidade que foi escrita em cada função do GHE, sem nome de ninguém.
-    const digitados = empresa.trabalhadoresDigitados;
+    // GHE com colaborador cadastrado: conta pelo cadastro (e, se a consultora pediu, põe os nomes).
+    // GHE sem ninguém cadastrado: usa a quantidade escrita em cada função do GHE, sem nome de ninguém.
+    const ghesDigitados = empresa.ghes.filter(ehDigitado);
     const porFuncao = new Map<string, LinhaFuncao>();
-    if (digitados) {
-      for (const g of empresa.ghes) {
-        for (const f of lerFuncoes(g.funcoes)) porFuncao.set(`${f.nome.toLowerCase()}|${g.id}`, { funcao: f.nome, ghe: nomeGhe(g), quantidade: f.quantidade ?? null });
-      }
-    } else {
+    for (const g of ghesDigitados) {
+      for (const f of lerFuncoes(g.funcoes)) porFuncao.set(`${f.nome.toLowerCase()}|${g.id}`, { funcao: f.nome, ghe: nomeGhe(g), quantidade: f.quantidade ?? null });
+    }
+    {
       for (const c of colaboradores) {
         const ghe = c.ghe?.nome ?? 'Sem GHE';
         const chave = `${c.cargo.trim().toLowerCase()}|${ghe}`;
@@ -43,9 +42,9 @@ export class PgrService {
         porFuncao.set(chave, atual);
       }
     }
-    // Um número só no documento inteiro (capa, identificação e texto): o cadastrado e ativo, ou a soma digitada.
+    // Um número só no documento inteiro (capa, identificação e texto): os cadastrados e ativos mais a soma digitada nos GHEs sem cadastro.
     // Sem nada disso ainda, vale o número que a empresa informou.
-    const contados = digitados ? empresa.ghes.reduce((t, g) => t + quantidadeDigitada(g), 0) : colaboradores.length;
+    const contados = colaboradores.length + ghesDigitados.reduce((t, g) => t + quantidadeDigitada(g), 0);
     const trabalhadores = contados || empresa.numFuncionarios;
     const proximaRevisao = new Date(geradoEm);
     proximaRevisao.setMonth(proximaRevisao.getMonth() + 24);
@@ -98,8 +97,7 @@ export class PgrService {
         controle: { sigla: 'PGR', titulo: 'Programa de Gerenciamento de Riscos (PGR)', versao, emitidoEm: geradoEm, proximaRevisao, responsavel: elaborador, historico, mudancas, baseDados: geradoEm, local: cidadeDoEndereco(empresa.endereco) ?? empresa.consultoria.cidade ?? null },
         empresa: { razaoSocial: empresa.razaoSocial, cnpj: empresa.cnpj, cnae: empresa.cnae, grauRisco: empresa.grauRisco, endereco: empresa.endereco, numFuncionarios: trabalhadores },
         funcoes: [...porFuncao.values()].sort((a, b) => a.ghe.localeCompare(b.ghe) || a.funcao.localeCompare(b.funcao)),
-        mostrarNomes: !digitados && empresa.mostrarNomesTrabalhadores,
-        digitados,
+        mostrarNomes: empresa.mostrarNomesTrabalhadores,
         terceiros,
         ocultarMedico: empresa.ocultarMedicoPgr,
         ocultarTrabalhadores: empresa.ocultarTrabalhadoresPgr,

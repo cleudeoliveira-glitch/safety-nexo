@@ -6,6 +6,7 @@ import { ehAgenteLtcat, renderLtcatHtml } from './ltcat.template';
 import { PdfService } from './pdf.service';
 import { cidadeDoEndereco } from './secoes';
 import { descricaoGhe, lerFuncoes, nomeGhe } from '../empresas/ghe-ambiente';
+import { ehDigitado } from './trabalhadores';
 
 @Injectable()
 export class LtcatService {
@@ -39,8 +40,8 @@ export class LtcatService {
         nome: nomeGhe(g),
         descricao: descricaoGhe(g),
         colaboradores: g._count.colaboradores,
-        // Sem cadastro de colaboradores, as funções digitadas no GHE.
-        cargos: (empresa.trabalhadoresDigitados ? lerFuncoes(g.funcoes).map((f) => f.nome) : [...new Set(colaboradores.filter((c) => c.gheId === g.id).map((c) => c.cargo))]).sort(),
+        // GHE sem colaborador cadastrado: as funções digitadas no GHE.
+        cargos: (ehDigitado(g) ? lerFuncoes(g.funcoes).map((f) => f.nome) : [...new Set(colaboradores.filter((c) => c.gheId === g.id).map((c) => c.cargo))]).sort(),
         agentes: g.riscos.filter((r) => ehAgenteLtcat(r.tipo)),
         periculosidadeAnexo: g.periculosidadeAnexo,
       })),
