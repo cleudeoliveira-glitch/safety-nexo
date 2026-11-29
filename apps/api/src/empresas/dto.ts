@@ -347,6 +347,15 @@ export class UpdateEmpresaDto {
   @IsOptional()
   @IsBoolean()
   mostrarNomesTrabalhadores?: boolean;
+
+  // Só no PGR: esconder o quadro de trabalhadores por função e o médico do PCMSO.
+  @IsOptional()
+  @IsBoolean()
+  ocultarTrabalhadoresPgr?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  ocultarMedicoPgr?: boolean;
 }
 
 export class CopiarDadosDto {

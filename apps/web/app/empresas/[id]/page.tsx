@@ -526,6 +526,13 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
           <Campo id="medico-crm" name="crm" rotulo="CRM" required defaultValue={empresa.medicoPcmsoCrm ?? ''} placeholder="Ex.: 123456-SP" />
           <div className="flex items-end justify-end"><Botao type="submit">Salvar médico</Botao></div>
         </form>
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 h-4 w-4" checked={!!empresa.ocultarMedicoPgr}
+            onChange={(e) => agir(() => atualizarEmpresa(empresaId, { ocultarMedicoPgr: e.target.checked }), e.target.checked ? 'Certo. O PGR sai sem o médico do PCMSO.' : 'Certo. O médico do PCMSO volta a aparecer no PGR.')} />
+          <span>Não mostrar o médico do PCMSO no PGR
+            <span className="block text-xs text-text/60">Para quando você só faz o PGR e não tem contato com o médico da empresa. Vale só para o PGR: o PCMSO continua precisando do médico (NR-07). A NR-01 (item 1.5.7.1) pede no PGR o inventário de riscos e o plano de ação, e não exige o nome do médico.</span>
+          </span>
+        </label>
       </Cartao>
       )}
 
@@ -997,7 +1004,7 @@ function ConferirGhe({ ghe, colaboradores, irPara }: { ghe: Ghe; colaboradores: 
 // Também é aqui que se escolhe de onde sai o número de trabalhadores por função nos documentos.
 function FuncoesDaEmpresa({ ghes, colaboradores, empresa, mudar }: {
   ghes: Ghe[]; colaboradores: Colaborador[]; empresa: Empresa;
-  mudar: (dados: { trabalhadoresDigitados?: boolean; mostrarNomesTrabalhadores?: boolean }, texto: string) => void;
+  mudar: (dados: { trabalhadoresDigitados?: boolean; mostrarNomesTrabalhadores?: boolean; ocultarTrabalhadoresPgr?: boolean }, texto: string) => void;
 }) {
   const chave = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   const ativos = colaboradores.filter((c) => !c.dataDesligamento);
@@ -1037,6 +1044,13 @@ function FuncoesDaEmpresa({ ghes, colaboradores, empresa, mudar }: {
             <span>Não mostrar a lista de trabalhadores no documento <span className="block text-xs text-text/60">Marcado, o PGR sai só com a função, o GHE e a quantidade. Desmarcado, também sai o nome de cada pessoa.</span></span>
           </label>
         )}
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 h-4 w-4" checked={!!empresa.ocultarTrabalhadoresPgr}
+            onChange={(e) => mudar({ ocultarTrabalhadoresPgr: e.target.checked }, e.target.checked ? 'Certo. O PGR sai sem o quadro de trabalhadores por função.' : 'Certo. O quadro de trabalhadores por função volta para o PGR.')} />
+          <span>Não mostrar o quadro &quot;Trabalhadores por função&quot; no PGR
+            <span className="block text-xs text-text/60">Só esconde o quadro do PGR. A função e a quantidade continuam sendo pedidas no GHE, porque o PCMSO e os laudos usam esse número.</span>
+          </span>
+        </label>
         {digitados && (
           <p className={`mt-3 text-sm ${semQuantidade ? 'text-warning' : 'text-text/60'}`}>
             {semQuantidade

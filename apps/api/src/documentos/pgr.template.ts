@@ -36,6 +36,10 @@ export type ExtrasPgr = {
   digitados?: boolean;
   terceiros: { razaoSocial: string; servico: string }[];
   medicoPcmso: string | null;
+  // Só no PGR. A NR-01 (1.5.7.1) pede no mínimo o inventário de riscos e o plano de ação; o médico é exigência do PCMSO (NR-07).
+  // Quem só elabora o PGR pode tirar o médico e o quadro de trabalhadores por função do documento.
+  ocultarMedico?: boolean;
+  ocultarTrabalhadores?: boolean;
   local: string | null;
 };
 
@@ -262,10 +266,10 @@ export function renderPgrHtml(moldura: Moldura, ghes: GhePdf[], extras: ExtrasPg
         ...linhasEmpresa(e, nomeEmpresa),
         ['Representante legal', extras.representanteLegal ? escape(extras.representanteLegal) : '<span class="falta">não informado</span>'],
         ['Responsável pela elaboração', extras.responsavel.nome ? `${escape(extras.responsavel.nome)}${extras.responsavel.registro ? ` · ${escape(extras.responsavel.registro)}` : ''}` : '<span class="falta">não informado</span>'],
-        ['Médico do PCMSO', extras.medicoPcmso ? escape(extras.medicoPcmso) : '<span class="falta">não informado</span>'],
+        ...(extras.ocultarMedico ? [] : [['Médico do PCMSO', extras.medicoPcmso ? escape(extras.medicoPcmso) : '<span class="falta">não informado</span>'] as [string, string]]),
       ])}
-      <h3>Trabalhadores por função</h3>
-      ${funcoesTabela}`,
+      ${extras.ocultarTrabalhadores ? '' : `<h3>Trabalhadores por função</h3>
+      ${funcoesTabela}`}`,
     },
     {
       // Mesma ordem de um PGR de exemplo que a Cleude usa como referência (o que é, etapas, quem tem acesso, por que importa),
