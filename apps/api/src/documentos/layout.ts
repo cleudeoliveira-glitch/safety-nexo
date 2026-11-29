@@ -366,13 +366,18 @@ export function documentoHtml(moldura: Moldura, corpo: string, cssExtra = ''): s
 // Várias folhas no mesmo PDF (uma OS por trabalhador): cada uma abre com a faixa de título.
 export function documentoVariasFolhasHtml(moldura: Moldura, folhas: string[], cssExtra = ''): string {
   const config = configDe(moldura);
-  const corpo = folhas.map((f, i) => `<div class="${i < folhas.length - 1 ? 'quebra' : ''}">${faixaTituloHtml({ ...moldura, infos: [] }, config.sigla)}${f}</div>`).join('');
+  // A logo da empresa entra uma vez só, no CSS, e cada folha só aponta para ela. Antes ela ia inteira em
+  // cada folha: com 20 colaboradores e uma logo de 2 MB a página passava de 50 MB e a OS de todos não saía.
+  const faixa = faixaTituloHtml({ ...moldura, logoEmpresa: null, infos: [] }, config.sigla)
+    .replace('<div class="faixa-logo"></div>', moldura.logoEmpresa ? '<div class="faixa-logo"><span class="logo-folha" role="img" aria-label="Logo da empresa"></span></div>' : '<div class="faixa-logo"></div>');
+  const cssLogo = moldura.logoEmpresa ? `.logo-folha { display: block; width: 150px; height: 46px; background: url("${moldura.logoEmpresa}") left center / contain no-repeat; }` : '';
+  const corpo = folhas.map((f, i) => `<div class="${i < folhas.length - 1 ? 'quebra' : ''}">${faixa}${f}</div>`).join('');
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <title>${escape(moldura.titulo)}</title>
-  <style>${CSS_PADRAO}${cssExtra}</style>
+  <style>${CSS_PADRAO}${cssExtra}${cssLogo}</style>
   ${blocoConfig(config)}
 </head>
 <body class="sn-documento">${corpo}</body>
