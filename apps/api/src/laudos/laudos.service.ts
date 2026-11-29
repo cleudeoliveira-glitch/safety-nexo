@@ -76,13 +76,13 @@ export class LaudosService {
       },
       empresa.ghes.map((g) => ({ nome: nomeGhe(g), descricao: descricaoGhe(g), colaboradores: g._count.colaboradores, riscos: g.riscos })),
       {
-        ...extrasDe('PGRTR', titulo, empresa, versao, historico, geradoEm, 24),
+        ...extrasDe('PGRTR', titulo, empresa, versao, historico, geradoEm, 36),
         responsavel: { nome: empresa.responsavelTecnicoNome, registro: empresa.responsavelTecnicoRegistro },
         acoes,
       },
     );
     const pdf = await this.pdf.render(html);
-    await this.contexto.registrar(empresaId, 'PGRTR', versao, geradoEm, 24);
+    await this.contexto.registrar(empresaId, 'PGRTR', versao, geradoEm, 36);
     return { pdf, versao };
   }
 

@@ -101,28 +101,52 @@ export function laudoHtml(moldura: Moldura, ghes: GheLaudo[], partes: { insalubr
     { titulo: 'Identificação', html: identificacaoBasica(extras, total, responsavel) },
     {
       titulo: 'Introdução',
-      html: p(
-        `Alguns trabalhos dão direito a um adicional no salário porque expõem a pessoa a agentes que fazem mal à saúde (insalubridade) ou
-        a situações com risco de morte, como eletricidade e inflamáveis (periculosidade). A CLT diz que só um laudo feito por engenheiro de
-        segurança ou médico do trabalho pode dizer se esses adicionais são devidos (art. 195).`,
-        `Este laudo avalia as atividades da ${nomeEmpresa} quanto à ${doQue}, grupo por grupo, e traz a conclusão para cada função.`,
-      ),
+      html: `${p(
+        partes.insalubridade
+          ? `Este é o Laudo Técnico de Insalubridade e Periculosidade da ${nomeEmpresa}. Ele registra, grupo por grupo de exposição (GHE),
+            se as condições de trabalho encontradas dão ou não direito aos adicionais previstos na CLT, e explica o motivo de cada conclusão.`
+          : `Este é o Laudo Técnico de Periculosidade da ${nomeEmpresa}. Ele registra, grupo por grupo de exposição (GHE), se alguma atividade
+            ou área de trabalho se enquadra como perigosa e explica o motivo de cada conclusão.`,
+        `A caracterização e a descaracterização da ${doQue} são de responsabilidade do empregador e só valem quando feitas por perícia de
+        médico do trabalho ou engenheiro de segurança do trabalho (CLT, art. 195${partes.periculosidade ? ', e NR-16, item 16.3' : ''}). Por isso o laudo
+        é assinado por profissional habilitado e se apoia no que foi visto no local, não só em informações de cadastro.`,
+        'O trabalho foi feito nas etapas abaixo, na mesma ordem em que aparecem neste documento:',
+      )}
+      <ol type="a">
+        <li>identificação da empresa, dos setores e das funções avaliadas;</li>
+        <li>visita aos locais de trabalho e acompanhamento das atividades de cada grupo, conversando com os trabalhadores sobre a rotina e a jornada;</li>
+        ${partes.insalubridade ? '<li>levantamento dos agentes físicos, químicos e biológicos e comparação com os critérios e limites de tolerância dos anexos da NR-15, com medição quando o anexo exige;</li>' : ''}
+        ${partes.periculosidade ? '<li>comparação das atividades e das áreas com os anexos da NR-16 (inflamáveis, explosivos, energia elétrica, segurança patrimonial, motocicleta e radiações ionizantes);</li>' : ''}
+        ${partes.insalubridade ? '<li>verificação das proteções coletivas e dos EPIs em uso, para saber se de fato eliminam ou neutralizam o agente insalubre;</li>' : ''}
+        ${partes.periculosidade ? '<li>verificação de como a pessoa fica exposta ao perigo (de forma permanente, intermitente ou só eventual) e se ela entra ou permanece na área de risco definida pela norma;</li>' : ''}
+        <li>conclusão fundamentada para cada grupo e função.</li>
+      </ol>
+      ${p(
+        `${partes.insalubridade ? 'Os dois adicionais não se somam: quando a mesma função tem direito aos dois, o trabalhador escolhe um (CLT, art. 193, § 2º). ' : ''}O laudo retrata as condições do dia da
+        avaliação. Mudou o processo, o produto, a máquina, a área ou a proteção, ele precisa ser refeito, porque a conclusão pode mudar junto.`,
+        `Além de definir o pagamento correto, este laudo serve de prova da empresa em fiscalização e em ação trabalhista, e ajuda a enxergar onde
+        o ambiente ainda precisa de controle. O objetivo maior continua sendo tirar o trabalhador do risco, e não apenas pagar por ele.`,
+      )}`,
     },
     {
       titulo: 'Objetivo',
-      html: lista([
-        partes.insalubridade && 'verificar, pelos anexos da NR-15, se há exposição a agentes insalubres acima dos limites e em qual grau;',
-        partes.periculosidade && 'verificar, pelos anexos da NR-16, se alguma atividade ou área é considerada perigosa;',
-        'avaliar se as proteções coletivas e os EPIs eliminam ou neutralizam o agente;',
-        'concluir, para cada grupo e função, se o adicional é devido ou não.',
-      ]),
+      html: `${p(`O objetivo deste laudo é caracterizar, de forma técnica e fundamentada, as condições de ${doQue} nas atividades da ${nomeEmpresa}. Para isso, ele busca:`)}
+        ${lista([
+          partes.insalubridade && 'identificar os agentes físicos, químicos e biológicos presentes em cada grupo e avaliar a exposição pelos critérios dos anexos da NR-15, indicando o grau (mínimo, médio ou máximo) quando houver insalubridade;',
+          partes.periculosidade && 'verificar se alguma atividade, operação ou área se enquadra nos anexos da NR-16, indicando o anexo e o item que fundamentam o enquadramento;',
+          partes.insalubridade && 'avaliar se as medidas de proteção coletiva e os EPIs fornecidos eliminam ou neutralizam o agente insalubre (CLT, art. 191, e NR-15, item 15.4);',
+          partes.periculosidade && 'registrar se o contato com o perigo é permanente, intermitente ou eventual, porque a exposição apenas eventual não gera o adicional (Súmula 364 do TST);',
+          'concluir, para cada grupo e função, se o adicional é devido ou não, deixando claro o fundamento;',
+          'apontar o que a empresa pode fazer para eliminar ou reduzir a exposição;',
+          'servir de base para a folha de pagamento, o PPP, o eSocial e a defesa da empresa em fiscalização ou perícia judicial.',
+        ])}`,
     },
     {
       titulo: 'Referências legais',
       html: tabelaReferencias([
-        ['CLT, art. 189 a 197', 'Atividades insalubres e perigosas, adicionais e perícia'],
+        ['CLT, art. 189 a 197', 'Atividades insalubres e perigosas, adicionais e perícia (art. 195)'],
         ...(partes.insalubridade ? ([['NR-15 e seus anexos', 'Atividades e operações insalubres, limites de tolerância e graus']] as [string, string][]) : []),
-        ...(partes.periculosidade ? ([['NR-16 e seus anexos', 'Atividades e operações perigosas']] as [string, string][]) : []),
+        ...(partes.periculosidade ? ([['NR-16 e seus anexos', 'Atividades e operações perigosas; caracterização por laudo (item 16.3)']] as [string, string][]) : []),
         ['NR-06', 'Equipamentos de proteção individual'],
         ['NHOs da Fundacentro', 'Métodos de medição dos agentes ambientais'],
       ]),
@@ -138,7 +162,9 @@ export function laudoHtml(moldura: Moldura, ghes: GheLaudo[], partes: { insalubr
             ] as [string, string][])
           : []),
         ['Periculosidade', 'Atividade que, por sua natureza, expõe o trabalhador a risco acentuado, como inflamáveis, explosivos, eletricidade, violência na segurança patrimonial e uso de motocicleta. Dá direito a 30% sobre o salário-base (CLT, art. 193).'],
-        ['Neutralização', 'Quando uma proteção coletiva ou um EPI eficaz reduz o agente abaixo do limite. Nesse caso, o adicional de insalubridade deixa de ser devido (CLT, art. 191).'],
+        ...(partes.insalubridade
+          ? ([['Neutralização', 'Quando uma proteção coletiva ou um EPI eficaz reduz o agente abaixo do limite. Nesse caso, o adicional de insalubridade deixa de ser devido (CLT, art. 191). Isso não vale para a periculosidade: EPI não tira o direito a ela.']] as [string, string][])
+          : ([['Área de risco', 'Local ou distância, definido nos anexos da NR-16, em que a simples presença do trabalhador já o expõe ao perigo.']] as [string, string][])),
       ]),
     },
     {
@@ -225,21 +251,48 @@ export function pgrtrHtml(
     { titulo: 'Identificação', html: identificacaoBasica(extras, total, extras.responsavel) },
     {
       titulo: 'Introdução',
-      html: p(
-        `O trabalho no campo tem riscos próprios: máquinas agrícolas, agrotóxicos, sol forte, animais peçonhentos, longas distâncias até
-        um socorro. A NR-31 pede que o empregador rural tenha um Programa de Gerenciamento de Riscos no Trabalho Rural (PGRTR) que mostre
-        esses riscos e o que vai ser feito para controlá-los.`,
-        `Este documento reúne o levantamento feito nas atividades da ${nomeEmpresa}, o tamanho de cada risco e o plano de ação.`,
-      ),
+      html: `${p(
+        `Este é o Programa de Gerenciamento de Riscos no Trabalho Rural (PGRTR) da ${nomeEmpresa}. Ele foi feito conforme a NR-31, com a
+        redação dada pela Portaria SEPRT nº 22.677/2020 e as alterações seguintes, e registra os riscos das atividades rurais do estabelecimento
+        e o que será feito para controlar cada um deles.`,
+        `A NR-31 obriga o empregador rural, ou quem a ele se equipara, a elaborar, implementar e custear o PGRTR por estabelecimento rural (item 31.3.1).
+        O programa precisa tratar os riscos químicos, físicos, biológicos, de acidentes e os aspectos ergonômicos (item 31.3.2), e tem que ter, no mínimo,
+        o inventário de riscos e o plano de ação (item 31.3.3.2).`,
+        'O programa está organizado nas etapas que a norma pede (item 31.3.3), na mesma ordem em que aparecem neste documento:',
+      )}
+      <ol type="a">
+        <li>levantamento preliminar dos perigos de cada atividade e eliminação deles, quando possível;</li>
+        <li>avaliação dos riscos que não puderam ser eliminados, pela gravidade do dano e pela chance de ele acontecer;</li>
+        <li>inventário de riscos, separado por grupo de exposição (GHE);</li>
+        <li>medidas de prevenção, com prioridade e cronograma, seguindo a ordem: eliminar o fator de risco, proteção coletiva, medidas administrativas ou de organização do trabalho e, por último, proteção individual;</li>
+        <li>acompanhamento do controle dos riscos;</li>
+        <li>investigação e análise dos acidentes e das doenças ligadas ao trabalho.</li>
+      </ol>
+      ${p(
+        `O campo tem situações que a cidade não tem: aplicação de agrotóxicos, máquinas e implementos agrícolas, manejo de animais, sol e chuva
+        o dia inteiro, terreno irregular, transporte de trabalhadores e longa distância até um atendimento de saúde. Por isso a NR-31 pede que o
+        PGRTR traga também medidas para o trabalho com animais, para as condições climáticas extremas, para a organização do trabalho em terreno
+        acidentado e nas horas mais quentes, para o trânsito nas vias internas, para os resíduos do processo produtivo e para o trabalho perto
+        de linhas de energia elétrica (item 31.3.5).`,
+        `Os riscos e as medidas deste programa devem ser comunicados aos trabalhadores (item 31.3.1.3), e o documento fica à disposição deles, da
+        CIPATR, quando houver, e da Inspeção do Trabalho. Quem trabalha no campo conhece o próprio serviço melhor do que ninguém, então foi ouvido
+        no levantamento e deve continuar sendo ouvido nas revisões.`,
+        `Um programa como este só protege alguém se sair do papel. As ações têm responsável e prazo, e o andamento é conferido nas visitas até
+        a próxima revisão.`,
+      )}`,
     },
     {
       titulo: 'Objetivo',
-      html: lista([
-        'identificar os perigos de cada atividade rural e avaliar os riscos;',
-        'definir as medidas de prevenção, dando preferência às que eliminam o perigo ou protegem todos ao mesmo tempo;',
-        'organizar as ações com responsável e prazo;',
-        'garantir a participação dos trabalhadores e a informação sobre os riscos.',
-      ]),
+      html: `${p(`O objetivo deste programa é prevenir acidentes e doenças do trabalho nas atividades rurais da ${nomeEmpresa}, preservando a saúde e a integridade de quem trabalha no estabelecimento. Para isso, ele busca:`)}
+        ${lista([
+          'identificar os perigos de cada atividade e frente de trabalho, inclusive as sazonais, como plantio, tratos culturais e colheita;',
+          'avaliar os riscos químicos, físicos, biológicos, de acidentes e ergonômicos, usando para os agentes ambientais os critérios da NR-09 (item 31.3.3.1);',
+          'definir as medidas de prevenção na ordem de prioridade da NR-31, dando preferência às que eliminam o perigo ou protegem todos ao mesmo tempo;',
+          'organizar essas medidas em um plano de ação com responsável, prazo e acompanhamento;',
+          'orientar o controle médico dos trabalhadores, com os exames previstos no item 31.3.7 e na NR-07;',
+          'garantir primeiros socorros, remoção do acidentado e o encaminhamento certo em caso de acidente com animal peçonhento;',
+          'informar os trabalhadores sobre os riscos e as medidas, e manter os registros à disposição da fiscalização.',
+        ])}`,
     },
     {
       titulo: 'Campo de aplicação',
@@ -248,8 +301,9 @@ export function pgrtrHtml(
     {
       titulo: 'Referências normativas',
       html: tabelaReferencias([
-        ['NR-31', 'Segurança e saúde no trabalho na agricultura, pecuária, silvicultura, exploração florestal e aquicultura'],
+        ['NR-31, item 31.3', 'Segurança e saúde no trabalho na agricultura, pecuária, silvicultura, exploração florestal e aquicultura; PGRTR (Portaria SEPRT nº 22.677/2020 e alterações)'],
         ['NR-01', 'Disposições gerais, no que se aplica ao trabalho rural'],
+        ['NR-09', 'Critérios de avaliação dos agentes físicos, químicos e biológicos (item 31.3.3.1)'],
         ['Lei 5.889/1973', 'Normas do trabalho rural'],
         ['Lei 14.785/2023', 'Agrotóxicos: produção, uso, armazenamento e descarte de embalagens'],
         ['NR-07', 'Exames médicos ocupacionais'],
@@ -274,8 +328,8 @@ export function pgrtrHtml(
     { titulo: 'Plano de ação', html: `${acoes}${p('Cada ação concluída ganha data e comprovação. O andamento é conferido nas visitas e o risco é avaliado de novo depois da medida.')}` },
     {
       titulo: 'Revisão e vigência',
-      html: `${p(`Este programa vale a partir da emissão${extras.controle.proximaRevisao ? ` e deve ser revisto até ${dataBr(extras.controle.proximaRevisao)}` : ''}. Antes disso, ele precisa ser revisto quando:`)}
-        ${lista(['mudarem as atividades, as culturas, as máquinas ou os produtos usados;', 'acontecer acidente ou adoecimento ligado ao trabalho;', 'alguma medida não estiver funcionando;', 'os trabalhadores ou a CIPATR pedirem.'])}`,
+      html: `${p(`A NR-31 pede a revisão do PGRTR a cada 3 anos (item 31.3.4). Este programa vale a partir da emissão${extras.controle.proximaRevisao ? ` e deve ser revisto até ${dataBr(extras.controle.proximaRevisao)}` : ''}. Antes disso, ele precisa ser revisto quando:`)}
+        ${lista(['mudarem as atividades, as culturas, as máquinas, os produtos, os ambientes ou a organização do trabalho;', 'a avaliação se mostrar falha ou insuficiente;', 'acontecer acidente ou adoecimento ligado ao trabalho;', 'alguma medida não estiver funcionando;', 'os trabalhadores ou a CIPATR pedirem.'])}`,
     },
   ]);
   return documentoHtml(

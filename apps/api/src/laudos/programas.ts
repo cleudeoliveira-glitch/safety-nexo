@@ -45,25 +45,49 @@ export function pcaHtml(moldura: Moldura, expostos: ExpostoPrograma[], trabalhad
     { titulo: 'Identificação', html: identificacaoBasica(extras, extras.empresa.numFuncionarios, responsavel, 'Responsável técnico', [['Trabalhadores no programa', String(total)], ['Médico do PCMSO', medico.nome ? escape(medico.nome) : '<span class="falta">não informado</span>']]) },
     {
       titulo: 'Introdução',
-      html: p(
-        `A perda auditiva causada pelo ruído não tem cura e avança devagar, sem dor. Quando a pessoa percebe, o dano já está feito. Por isso o cuidado começa antes do limite de tolerância: a partir do nível de ação, que é metade da dose diária de ruído.`,
-        `Este Programa de Conservação Auditiva organiza o que a ${nomeEmpresa} faz para proteger a audição de quem trabalha nos setores com ruído: medir, reduzir na fonte, fornecer e cobrar o protetor auditivo, treinar e acompanhar com audiometrias.`,
-      ),
+      html: `${p(
+        `Este é o Programa de Conservação Auditiva (PCA) da ${nomeEmpresa}. Ele reúne, num documento só, o que a empresa faz para que o ruído
+        do trabalho não tire a audição de ninguém: medir, controlar na fonte, proteger, treinar e acompanhar com audiometrias.`,
+        `A perda auditiva induzida por ruído (PAIR) não tem cura, avança devagar e não dói. Quando a pessoa percebe, o dano já está feito. Por
+        isso a prevenção não espera o limite de tolerância: a NR-09 manda agir a partir do nível de ação, que para o ruído é a metade da dose
+        diária (item 9.6.1, alínea c), e a NR-07 (Anexo II) define como acompanhar a audição de quem está exposto.`,
+        'O programa segue os elementos reconhecidos para um PCA e está organizado nesta ordem:',
+      )}
+      <ol type="a">
+        <li>identificação dos grupos expostos a partir do inventário de riscos do PGR;</li>
+        <li>avaliação e monitoramento da exposição ao ruído, pela NHO-01 da Fundacentro;</li>
+        <li>medidas de controle na fonte, no ambiente e na organização do trabalho;</li>
+        <li>seleção, entrega, uso e troca dos protetores auditivos;</li>
+        <li>acompanhamento audiológico com audiometrias, sob coordenação do médico do PCMSO;</li>
+        <li>treinamento e orientação dos trabalhadores;</li>
+        <li>registros, cronograma e avaliação dos resultados do programa.</li>
+      </ol>
+      ${p(
+        `O PCA não substitui o PGR nem o PCMSO. Ele detalha, para o ruído, o que esses dois programas já definiram, e deve andar junto com eles:
+        a medição alimenta o inventário de riscos do PGR, e os resultados das audiometrias entram no relatório analítico do PCMSO.`,
+        `Os registros deste programa (medições, fichas de EPI, treinamentos e audiometrias) ficam guardados e à disposição dos trabalhadores e da
+        Inspeção do Trabalho. Eles também são a prova de que a empresa protegeu a audição de quem trabalha aqui, em uma fiscalização, uma perícia
+        ou um pedido de benefício no INSS.`,
+      )}`,
     },
     {
       titulo: 'Objetivo',
-      html: lista([
-        'evitar o aparecimento e o agravamento da perda auditiva induzida por ruído (PAIR);',
-        'manter a exposição abaixo do nível de ação sempre que possível e, no mínimo, abaixo do limite de tolerância;',
-        'acompanhar a audição dos expostos com audiometrias no prazo certo;',
-        'registrar tudo o que foi feito, para mostrar à fiscalização, à perícia e à Previdência.',
-      ]),
+      html: `${p(`O objetivo deste programa é preservar a audição de quem trabalha exposto a ruído na ${nomeEmpresa}, evitando o aparecimento e a piora da PAIR. Para isso, ele busca:`)}
+        ${lista([
+          'conhecer a exposição de cada grupo, com medição representativa e refeita sempre que o ambiente mudar;',
+          'reduzir o ruído primeiro na fonte e no ambiente, deixando o protetor auditivo para complementar o que não foi possível controlar;',
+          'manter a exposição abaixo do nível de ação sempre que possível e, no mínimo, abaixo do limite de tolerância da NR-15 (Anexo 1);',
+          'garantir protetor com atenuação adequada, conforto e uso correto durante toda a exposição;',
+          'detectar cedo qualquer alteração auditiva, com audiometrias no prazo do Anexo II da NR-07, e agir quando ela aparecer;',
+          'treinar os trabalhadores sobre os efeitos do ruído e o cuidado com o protetor;',
+          'registrar tudo o que foi feito e avaliar, a cada ano, se o programa está funcionando.',
+        ])}`,
     },
     {
       titulo: 'Referências legais',
       html: tabelaReferencias([
         ['NR-01, item 1.5', 'Gerenciamento de riscos ocupacionais (PGR)'],
-        ['NR-09', 'Avaliação e controle das exposições a agentes físicos, químicos e biológicos; nível de ação'],
+        ['NR-09, item 9.6.1', 'Avaliação e controle das exposições ocupacionais; nível de ação do ruído (metade da dose)'],
         ['NR-07, Anexo II', 'Controle médico ocupacional da exposição a níveis de pressão sonora elevados (audiometrias)'],
         ['NR-15, Anexos 1 e 2', 'Limites de tolerância para ruído contínuo, intermitente e de impacto'],
         ['NR-06', 'Equipamento de proteção individual'],
@@ -144,19 +168,45 @@ export function pprHtml(moldura: Moldura, expostos: ExpostoPrograma[], trabalhad
     { titulo: 'Identificação', html: identificacaoBasica(extras, extras.empresa.numFuncionarios, responsavel, 'Administrador do programa', [['Trabalhadores no programa', String(total)], ['Médico do PCMSO', medico.nome ? escape(medico.nome) : '<span class="falta">não informado</span>']]) },
     {
       titulo: 'Introdução',
-      html: p(
-        `Respirador só protege quando é o modelo certo para o agente, está bem ajustado ao rosto e é trocado na hora certa. Um respirador mal escolhido dá uma falsa sensação de segurança, que é pior do que nenhuma.`,
-        `Este Programa de Proteção Respiratória define como a ${nomeEmpresa} escolhe, entrega, testa, guarda e troca os respiradores, e como acompanha a saúde de quem precisa usá-los.`,
-      ),
+      html: `${p(
+        `Este é o Programa de Proteção Respiratória (PPR) da ${nomeEmpresa}. Ele define como a empresa escolhe, entrega, testa, guarda e troca
+        os respiradores, e como acompanha a saúde de quem precisa usá-los.`,
+        `A Portaria MTP nº 672/2021 (arts. 44 a 46), que hoje traz o regulamento técnico do uso de respiradores que antes estava na Instrução
+        Normativa nº 1/1994, obriga o empregador a adotar um conjunto de medidas sempre que o respirador for usado para complementar a proteção
+        coletiva ou enquanto ela está sendo implantada. A mesma portaria manda seguir as recomendações da Fundacentro na publicação
+        "Programa de Proteção Respiratória: recomendações, seleção e uso de respiradores", inclusive os fatores de proteção atribuídos.`,
+        'Seguindo essa base, o programa está organizado nesta ordem:',
+      )}
+      <ol type="a">
+        <li>identificação dos grupos que dependem de respirador, a partir do inventário de riscos do PGR;</li>
+        <li>avaliação do ambiente e da exposição, inclusive a possibilidade de atmosfera imediatamente perigosa à vida ou à saúde;</li>
+        <li>procedimentos escritos de seleção e uso, com o respirador indicado para cada agente;</li>
+        <li>avaliação médica de quem vai usar respirador, junto com os exames da NR-07;</li>
+        <li>ensaio de vedação dos respiradores com contato facial;</li>
+        <li>treinamento sobre uso e limitações do equipamento;</li>
+        <li>uso individual, guarda, higienização, manutenção e troca de filtros;</li>
+        <li>monitoramento periódico dos riscos e revisão do programa.</li>
+      </ol>
+      ${p(
+        `Respirador só protege quando é o modelo certo para o agente, está bem ajustado ao rosto e é trocado na hora certa. Um respirador mal
+        escolhido passa uma falsa sensação de segurança, que é pior do que nenhuma. Por isso, antes de qualquer respirador, vêm as medidas que a
+        NR-01 coloca na frente: eliminar ou trocar o produto, ventilação, enclausuramento e organização do trabalho.`,
+        `O trabalhador também pode deixar a área de risco sempre que o respirador apresentar problema, como dificuldade para respirar, cheiro do
+        produto ou dano na peça. Os registros deste programa ficam à disposição dos trabalhadores e da Inspeção do Trabalho.`,
+      )}`,
     },
     {
       titulo: 'Objetivo',
-      html: lista([
-        'garantir que cada pessoa use o respirador adequado ao agente e à concentração do seu posto;',
-        'conferir a vedação no rosto antes do uso e no ensaio periódico;',
-        'garantir que só use respirador quem foi liberado pelo médico;',
-        'manter os registros de entrega, treinamento, ensaio e troca.',
-      ]),
+      html: `${p(`O objetivo deste programa é proteger o sistema respiratório de quem trabalha exposto a poeiras, fumos, névoas, gases ou vapores na ${nomeEmpresa}, quando as medidas coletivas não forem suficientes. Para isso, ele busca:`)}
+        ${lista([
+          'indicar, para cada grupo, o respirador e o filtro adequados ao agente e à concentração, pelo fator de proteção atribuído;',
+          'garantir que só use respirador quem foi avaliado e liberado pelo médico;',
+          'conferir a vedação no rosto com ensaio na entrega e verificação a cada uso;',
+          'treinar os usuários sobre o uso, os limites, a guarda e a troca dos respiradores e filtros;',
+          'manter os respiradores limpos, conservados, de uso individual e com CA válido;',
+          'acompanhar os riscos do ambiente e revisar o programa quando algo mudar;',
+          'registrar entregas, ensaios, treinamentos e trocas, para mostrar à fiscalização e à perícia.',
+        ])}`,
     },
     {
       titulo: 'Referências legais',
@@ -165,8 +215,9 @@ export function pprHtml(moldura: Moldura, expostos: ExpostoPrograma[], trabalhad
         ['NR-06', 'Equipamento de proteção individual'],
         ['NR-09', 'Avaliação e controle das exposições a agentes químicos e biológicos'],
         ['NR-15, Anexos 11, 12 e 13', 'Limites de tolerância para agentes químicos e poeiras minerais'],
-        ['Instrução Normativa MTb nº 1/1994', 'Regulamento técnico sobre o uso de equipamentos para proteção respiratória'],
-        ['Fundacentro, Programa de Proteção Respiratória', 'Recomendações para seleção e uso de respiradores'],
+        ['Portaria MTP nº 672/2021, arts. 44 a 46', 'Regulamento técnico sobre o uso de equipamentos para proteção respiratória (antes na IN nº 1/1994)'],
+        ['Fundacentro, Programa de Proteção Respiratória', 'Recomendações, seleção e uso de respiradores; fatores de proteção atribuídos'],
+        ['NR-07', 'Exames médicos, inclusive a avaliação de quem vai usar respirador'],
       ]),
     },
     {

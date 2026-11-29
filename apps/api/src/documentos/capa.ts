@@ -11,7 +11,7 @@ export const ESCOPOS: Record<string, Capa['escopo']> = {
   PGRTR: {
     oQueE: 'O programa de gerenciamento de riscos próprio do trabalho rural.',
     paraQue: 'Levantar os riscos das atividades no campo e organizar as medidas de prevenção.',
-    norma: 'A NR-31 (item 31.3) pede o levantamento dos riscos por atividade, as medidas de prevenção e o plano de ação, com a participação dos trabalhadores.',
+    norma: 'A NR-31 (item 31.3) pede, por estabelecimento rural, o levantamento dos perigos, a avaliação dos riscos, o inventário de riscos e o plano de ação, com medidas na ordem de prioridade da norma e comunicação aos trabalhadores. Revisão a cada 3 anos ou quando algo mudar.',
   },
   PCMSO: {
     oQueE: 'O programa de exames médicos ocupacionais da empresa.',
@@ -31,7 +31,7 @@ export const ESCOPOS: Record<string, Capa['escopo']> = {
   LPP: {
     oQueE: 'O laudo de periculosidade.',
     paraQue: 'Dizer quais atividades ou áreas dão direito ao adicional de periculosidade de 30%.',
-    norma: 'A CLT (art. 193 e 195) e a NR-16 pedem perícia feita por médico do trabalho ou engenheiro de segurança, indicando o anexo da norma que enquadra cada atividade.',
+    norma: 'A CLT (art. 193 e 195) e a NR-16 (item 16.3) pedem perícia feita por médico do trabalho ou engenheiro de segurança, indicando o anexo da norma que enquadra cada atividade.',
   },
   PCA: {
     oQueE: 'O programa de conservação auditiva dos setores com ruído.',
@@ -41,7 +41,7 @@ export const ESCOPOS: Record<string, Capa['escopo']> = {
   PPR: {
     oQueE: 'O programa de proteção respiratória de quem usa respirador.',
     paraQue: 'Garantir que o respirador seja o certo para o agente, vede no rosto, seja trocado na hora e usado só por quem foi liberado pelo médico.',
-    norma: 'A Instrução Normativa MTb nº 1/1994 exige o programa sempre que o controle do risco depender de respirador, junto com a NR-06 e a NR-09.',
+    norma: 'A Portaria MTP nº 672/2021 (arts. 44 a 46) pede procedimentos escritos de seleção e uso, avaliação médica, ensaio de vedação, treinamento e guarda dos respiradores, seguindo as recomendações da Fundacentro.',
   },
   AET: {
     oQueE: 'A análise ergonômica aprofundada de um posto ou atividade.',
