@@ -1,7 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PDFDocument } from 'pdf-lib';
-import puppeteer, { Browser } from 'puppeteer-core';
+import puppeteer, { Browser, Page } from 'puppeteer-core';
 import * as QRCode from 'qrcode';
 import { emPrevia, planoAtual, temRecurso } from '../common/plano';
 import { WEB } from '../common/email';
@@ -97,6 +97,36 @@ function rodapePrevia(c: ConfigDocumento): string {
   </div>`;
 }
 
+// Logo grande (foto de celular, arquivo de até 2 MB) pesa em cada página do PDF e deixa o motor lento.
+// Antes de montar, o próprio navegador reduz cada logo para um tamanho que ainda sai nítido na impressão.
+const LOGO_GRANDE = 120_000; // caracteres do data URI (~90 KB de imagem)
+async function reduzirLogos(page: Page, html: string, config: ConfigDocumento): Promise<{ html: string; config: ConfigDocumento }> {
+  const logos = [config.logoEmpresa, config.consultoria.logo].filter((l): l is string => !!l && l.length > LOGO_GRANDE);
+  for (const original of new Set(logos)) {
+    const menor = await page
+      .evaluate(async (src: string) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const escala = Math.min(1, 900 / img.naturalWidth, 360 / img.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+        canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL(src.startsWith('data:image/png') ? 'image/png' : 'image/jpeg', 0.9);
+      }, original)
+      .catch(() => null);
+    if (!menor || menor.length >= original.length) continue;
+    html = html.split(original).join(menor);
+    config = {
+      ...config,
+      logoEmpresa: config.logoEmpresa === original ? menor : config.logoEmpresa,
+      consultoria: { ...config.consultoria, logo: config.consultoria.logo === original ? menor : config.consultoria.logo },
+    };
+  }
+  return { html, config };
+}
+
 @Injectable()
 export class PdfService {
   constructor(@Optional() private readonly prisma?: PrismaService) {}
@@ -136,10 +166,11 @@ export class PdfService {
   private async documento(browser: Browser, html: string, config: ConfigDocumento, paisagem: boolean): Promise<Buffer> {
     const codigo = novoCodigo(config.sigla);
     const qr = await QRCode.toDataURL(urlValidacao(codigo), { margin: 0, width: 240, color: { dark: COR.petroleo, light: '#ffffff' } });
+    const page = await browser.newPage();
+    ({ html, config } = await reduzirLogos(page, html, config));
     const pronto = htmlDoPlano(html).split(MARCA_CODIGO).join(codigo).split(MARCA_QR).join(`<img src="${qr}" alt="QR Code de validação"/>`);
     const comEstilo = (css: string) => pronto.replace('</head>', `<style>${css}</style></head>`);
 
-    const page = await browser.newPage();
     await page.setContent(comEstilo(config.capa ? '.capa{display:none!important}' : ''), { waitUntil: 'load' });
     const corpo = await page.pdf({
       format: 'A4', landscape: paisagem, printBackground: true, displayHeaderFooter: true,
