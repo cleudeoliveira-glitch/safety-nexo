@@ -1,7 +1,7 @@
 // Ficha do ambiente e funções de cada GHE (NR-01, 1.5.7.3.2, alíneas a e b).
 // Cada GHE tem o seu ambiente: o administrativo não é igual à solda.
 
-export type FuncaoGhe = { nome: string; cbo?: string | null; atividades?: string | null };
+export type FuncaoGhe = { nome: string; cbo?: string | null; atividades?: string | null; quantidade?: number | null };
 export type AmbienteGhe = {
   edificacao?: string | null;
   piso?: string | null;
@@ -25,11 +25,13 @@ const VENTILACAO: Record<string, string> = {
 
 const minusculo = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
+const quantidadeValida = (q: unknown): number | null => (typeof q === 'number' && Number.isInteger(q) && q >= 0 ? q : null);
+
 export function lerFuncoes(valor: unknown): FuncaoGhe[] {
   if (!Array.isArray(valor)) return [];
   return valor
     .filter((f): f is FuncaoGhe => !!f && typeof f === 'object' && typeof (f as FuncaoGhe).nome === 'string' && !!(f as FuncaoGhe).nome.trim())
-    .map((f) => ({ nome: f.nome.trim(), cbo: f.cbo?.trim() || null, atividades: f.atividades?.trim() || null }));
+    .map((f) => ({ nome: f.nome.trim(), cbo: f.cbo?.trim() || null, atividades: f.atividades?.trim() || null, quantidade: quantidadeValida(f.quantidade) }));
 }
 
 export function lerAmbiente(valor: unknown): AmbienteGhe {

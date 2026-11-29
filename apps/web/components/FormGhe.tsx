@@ -22,6 +22,7 @@ type Props = {
   parte?: ParteGhe; // novo: as duas etapas em sequência; grupo ou equipe: só aquela etapa de um GHE já salvo
   inicial?: DadosGhe;
   cargos: string[]; // funções já cadastradas nos colaboradores, como sugestão
+  digitarQuantidade?: boolean; // empresa sem cadastro de colaboradores: pede quantos trabalham em cada função
   textoBotao: string;
   salvar: (dados: DadosGhe) => Promise<boolean>;
   cancelar?: () => void;
@@ -29,7 +30,7 @@ type Props = {
 
 const vazio = (): FuncaoGhe => ({ nome: '', cbo: '', atividades: '' });
 
-export function FormGhe({ chave, parte = 'novo', inicial, cargos, textoBotao, salvar, cancelar }: Props) {
+export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantidade, textoBotao, salvar, cancelar }: Props) {
   const [setor, setSetor] = useState(inicial?.setor ?? '');
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [codigo, setCodigo] = useState(inicial?.codigo ?? '');
@@ -41,7 +42,7 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, textoBotao, sa
   const [amb, setAmb] = useState<AmbienteGhe>(inicial?.ambiente ?? {});
   const [enviando, setEnviando] = useState(false);
 
-  const mudarFuncao = (i: number, campo: keyof FuncaoGhe, valor: string) => setFuncoes((l) => l.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)));
+  const mudarFuncao = (i: number, campo: keyof FuncaoGhe, valor: string | number | null) => setFuncoes((l) => l.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)));
   const a = (campo: keyof AmbienteGhe) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setAmb((x) => ({ ...x, [campo]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }));
   const id = (c: string) => `${c}-${chave}`;
@@ -55,7 +56,7 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, textoBotao, sa
       nome: nome.trim() || undefined,
       codigo: codigo.trim(),
       unidade: unidade.trim(),
-      funcoes: funcoes.filter((f) => f.nome.trim()).map((f) => ({ nome: f.nome.trim(), cbo: f.cbo?.trim() || undefined, atividades: f.atividades?.trim() || undefined })),
+      funcoes: funcoes.filter((f) => f.nome.trim()).map((f) => ({ nome: f.nome.trim(), cbo: f.cbo?.trim() || undefined, atividades: f.atividades?.trim() || undefined, quantidade: f.quantidade ?? undefined })),
       ambiente: amb,
     });
     setEnviando(false);
@@ -91,6 +92,11 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, textoBotao, sa
             <div key={i} className="grid gap-3 border-b border-border/60 pb-4 last:border-0 last:pb-0 md:grid-cols-4">
               <Campo id={id(`gf-nome-${i}`)} rotulo="Função" required={i === 0} list={id('cargos')} value={f.nome} onChange={(e) => mudarFuncao(i, 'nome', e.target.value)} placeholder="Ex.: Soldador" className="md:col-span-2" />
               <Campo id={id(`gf-cbo-${i}`)} rotulo="CBO" value={f.cbo ?? ''} onChange={(e) => mudarFuncao(i, 'cbo', e.target.value)} placeholder="Ex.: 7243-15" />
+              {digitarQuantidade && (
+                <Campo id={id(`gf-qtd-${i}`)} rotulo="Quantos trabalham nesta função" type="number" min={0} inputMode="numeric" required={!!f.nome.trim()}
+                  value={f.quantidade ?? ''} onChange={(e) => mudarFuncao(i, 'quantidade', e.target.value === '' ? null : Math.max(0, Math.floor(Number(e.target.value))))}
+                  placeholder="Ex.: 4" dica="Só o número. Sai no PGR e no PCMSO sem nome de ninguém." />
+              )}
               <div className="flex items-end">
                 {funcoes.length > 1 && (
                   <button type="button" className="text-sm text-danger hover:underline" onClick={() => setFuncoes((l) => l.filter((_, j) => j !== i))}>Tirar esta função</button>

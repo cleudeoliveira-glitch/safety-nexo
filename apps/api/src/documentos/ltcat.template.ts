@@ -46,7 +46,7 @@ function blocoGhe(g: GheLtcat): string {
   const nocivos = g.agentes.filter((a) => a.aposentadoriaEspecial);
   return `
     <section class="ghe">
-      <h3>${escape(g.nome)} <span class="meta">${g.colaboradores} colaborador(es)</span></h3>
+      <h3>${escape(g.nome)} <span class="meta">${g.colaboradores} trabalhador(es)</span></h3>
       ${g.descricao ? `<p>${escape(g.descricao).replace(/\n/g, '<br>')}</p>` : ''}
       <p><strong>Cargos:</strong> ${g.cargos.length ? g.cargos.map(escape).join(', ') : 'nenhum colaborador vinculado'}</p>
       ${tabelaAgentes(g)}

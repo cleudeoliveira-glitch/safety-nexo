@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { emPrevia, planoAtual, temRecurso } from '../common/plano';
 import { LogosService } from '../logos/logos.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { aplicarTrabalhadoresDigitados } from './trabalhadores';
 
 // Junta o que todo documento precisa: empresa, GHEs, logos e a próxima versão.
 @Injectable()
@@ -23,6 +24,7 @@ export class ContextoDocumentoService {
       },
     });
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
+    aplicarTrabalhadoresDigitados(empresa);
 
     // Emissões anteriores: viram o histórico de revisões no próprio documento.
     const historico = await this.prisma.documento.findMany({ where: { empresaId, tipo }, orderBy: { versao: 'asc' }, select: { versao: true, geradoEm: true, mudancas: true } });

@@ -77,7 +77,7 @@ export function laudoHtml(moldura: Moldura, ghes: GheLaudo[], partes: { insalubr
     .map(
       (g) => `
       <section class="ghe">
-        <h3 class="ghe-nome">${escape(g.nome)} <span class="meta">${g.colaboradores} colaborador(es)</span></h3>
+        <h3 class="ghe-nome">${escape(g.nome)} <span class="meta">${g.colaboradores} trabalhador(es)</span></h3>
         ${g.descricao ? `<p>${escape(g.descricao).replace(/\n/g, '<br>')}</p>` : ''}
         <p><strong>Cargos:</strong> ${g.cargos.length ? g.cargos.map(escape).join(', ') : 'nenhum colaborador vinculado'}</p>
         ${partes.insalubridade ? blocoInsalubridade(g) : ''}

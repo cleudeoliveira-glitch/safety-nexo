@@ -152,6 +152,8 @@ export class FuncaoGheDto {
   @IsString() @Length(2, 120, { message: 'Escreva o nome da função (ex.: Soldador).' }) nome!: string;
   @IsOptional() @Matches(/^(\d{4}-?\d{2})?$/, { message: 'O CBO tem 6 números (ex.: 7243-15).' }) cbo?: string;
   @IsOptional() @IsString() @Length(0, 2000) atividades?: string;
+  // Usada quando a empresa não tem cadastro de colaboradores: quantos trabalham nesta função.
+  @IsOptional() @IsInt({ message: 'A quantidade de trabalhadores é um número inteiro.' }) @Min(0) @Max(100000) quantidade?: number;
 }
 
 export class AmbienteGheDto {
@@ -336,6 +338,15 @@ export class UpdateEmpresaDto {
   @IsString()
   @Length(0, 120)
   localPadrao?: string;
+
+  // Trabalhadores por função: pelo cadastro de colaboradores (false) ou digitados no GHE (true).
+  @IsOptional()
+  @IsBoolean()
+  trabalhadoresDigitados?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  mostrarNomesTrabalhadores?: boolean;
 }
 
 export class CopiarDadosDto {

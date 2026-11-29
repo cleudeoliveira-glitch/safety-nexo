@@ -7,6 +7,7 @@ import { CSS_CRONOGRAMA, ItemCronograma, TODO_MES, TRIMESTRAL, cronogramaHtml, m
 import { Controle, CSS_SECOES, blocoAssinaturas, controleDocumento, dataBr, linhasEmpresa, lista, p, referenciasPelosRiscos, secoesNumeradas, tabelaDuasColunas, tabelaReferencias } from './secoes';
 import { FuncaoGhe } from '../empresas/ghe-ambiente';
 import { DECISAO_NIVEL, EXPLICA_SEVERIDADE, GRAUS, NOME_NIVEL, NOME_PROBABILIDADE, NOME_SEVERIDADE, Nivel, medidasPartes, nivelRisco, nomeProbabilidade, nomeSeveridade } from './nivel-risco';
+import type { LinhaFuncao } from './trabalhadores';
 
 const NOME_PRIORIDADE: Record<string, string> = { BAIXA: 'Baixa', MEDIA: 'Média', ALTA: 'Alta' };
 
@@ -30,7 +31,9 @@ export type ExtrasPgr = {
   emitidoEm: Date;
   controle: Controle;
   empresa: { razaoSocial: string; cnpj?: string | null; cnae: string | null; grauRisco?: number | null; endereco: string | null; numFuncionarios: number };
-  funcoes: { funcao: string; ghe: string; quantidade: number }[]; // colaboradores ativos por função
+  funcoes: LinhaFuncao[]; // trabalhadores por função: do cadastro ou digitados no GHE
+  mostrarNomes?: boolean; // com o cadastro, a consultora pode pôr os nomes na tabela
+  digitados?: boolean;
   terceiros: { razaoSocial: string; servico: string }[];
   medicoPcmso: string | null;
   local: string | null;
@@ -181,7 +184,7 @@ export function renderPgrHtml(moldura: Moldura, ghes: GhePdf[], extras: ExtrasPg
     .map(
       (ghe) => `
       <section class="ghe">
-        <h3>${escape(ghe.nome)} <span class="meta">${ghe.colaboradores} colaborador(es)</span></h3>
+        <h3>${escape(ghe.nome)} <span class="meta">${ghe.colaboradores} trabalhador(es)</span></h3>
         ${funcoesHtml(ghe)}
         ${
           ghe.riscos.length
@@ -231,11 +234,16 @@ export function renderPgrHtml(moldura: Moldura, ghes: GhePdf[], extras: ExtrasPg
        <ul>${prioritarios.map((x) => `<li>${selo(x.nivel)} <strong>${escape(x.ghe)}</strong>: ${escape(x.r.agente)} (${escape(x.r.fonteGeradora)})</li>`).join('')}</ul>`
     : '<p>Nenhum risco ficou em nível alto ou crítico. Mesmo assim, as ações abaixo ajudam a manter os riscos sob controle.</p>';
 
+  // Só função e quantidade, ou também os nomes (só quando vem do cadastro e a consultora marcou).
+  const comNomes = !!extras.mostrarNomes && extras.funcoes.some((f) => f.nomes?.length);
+  const qtd = (q: number | null) => (q == null ? '<span class="falta">informar</span>' : String(q));
   const funcoesTabela = extras.funcoes.length
-    ? `<table><thead><tr><th>Função</th><th>GHE</th><th class="c">Trabalhadores</th></tr></thead>
-        <tbody>${extras.funcoes.map((f) => `<tr><td>${escape(f.funcao)}</td><td>${escape(f.ghe)}</td><td class="c">${f.quantidade}</td></tr>`).join('')}
-        <tr><td colspan="2"><strong>Total</strong></td><td class="c"><strong>${extras.funcoes.reduce((t, f) => t + f.quantidade, 0)}</strong></td></tr></tbody></table>`
-    : `<p class="falta">Os colaboradores ainda não foram cadastrados no sistema. A empresa informou ${e.numFuncionarios} trabalhador(es).</p>`;
+    ? `<table><thead><tr><th>Função</th><th>GHE</th><th class="c">Trabalhadores</th>${comNomes ? '<th>Nomes</th>' : ''}</tr></thead>
+        <tbody>${extras.funcoes.map((f) => `<tr><td>${escape(f.funcao)}</td><td>${escape(f.ghe)}</td><td class="c">${qtd(f.quantidade)}</td>${comNomes ? `<td>${escape((f.nomes ?? []).join(', '))}</td>` : ''}</tr>`).join('')}
+        <tr><td colspan="2"><strong>Total</strong></td><td class="c"><strong>${extras.funcoes.reduce((t, f) => t + (f.quantidade ?? 0), 0)}</strong></td>${comNomes ? '<td></td>' : ''}</tr></tbody></table>`
+    : extras.digitados
+      ? `<p class="falta">As funções ainda não foram informadas nos GHEs. A empresa informou ${e.numFuncionarios} trabalhador(es).</p>`
+      : `<p class="falta">Os colaboradores ainda não foram cadastrados no sistema. A empresa informou ${e.numFuncionarios} trabalhador(es).</p>`;
 
   const referencias = tabelaReferencias([
     ['NR-01', 'Disposições gerais e gerenciamento de riscos ocupacionais (base deste programa)'],
