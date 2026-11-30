@@ -60,7 +60,10 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantid
     setFuncoes((l) => l.map((f, j) => {
       if (j !== i) return f;
       const nova = { ...f, cbo: valor };
-      if (!r.achou) return nova;
+      if (!r.achou) {
+        if (r.motivo === 'sem-descricao' && !f.nome.trim() && r.titulo) nova.nome = r.titulo;
+        return nova;
+      }
       const atual = (f.atividades ?? '').trim();
       if (!atual || atual === textoDaCbo[i]) nova.atividades = r.descricao;
       if (!f.nome.trim() && r.titulo) nova.nome = r.titulo;
@@ -246,6 +249,9 @@ function AvisoCbo({ resultado, carregado, cbo, textoEhDaCbo, sugestoes, usarCodi
   }
   if (!resultado.achou && resultado.motivo === 'nao-achou') {
     return <p className="text-xs text-warning md:col-span-4">Não achei o CBO {cbo} na tabela oficial. Confira o número na carteira ou no contrato. A descrição você pode escrever.</p>;
+  }
+  if (!resultado.achou && resultado.motivo === 'sem-descricao') {
+    return <p className="text-xs text-text/60 md:col-span-4">A CBO não traz as atividades dessa ocupação. Escreva o que a função faz na empresa.</p>;
   }
   if (!resultado.achou && resultado.motivo === 'sem-tabela' && carregado) {
     return <p className="text-xs text-text/60 md:col-span-4">A descrição automática pelo CBO ainda não está disponível. Escreva o que a função faz.</p>;
