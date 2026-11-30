@@ -1372,6 +1372,7 @@ export const excluir = {
   colaborador: (e: string, id: string) => chamar<Ok>('DELETE', `/empresas/${e}/colaboradores/${id}`),
   oQueSaiColaborador: (e: string, id: string) => chamar<{ nome: string; saiu: boolean; itens: string[]; noEsocial: number }>('GET', `/empresas/${e}/colaboradores/${id}/exclusao`),
   exameGhe: (e: string, gheId: string, id: string) => chamar<Ok>('DELETE', `/empresas/${e}/ghes/${gheId}/exames/${id}`),
+  riscoGhe: (e: string, gheId: string, id: string) => chamar<Ok>('DELETE', `/empresas/${e}/ghes/${gheId}/riscos/${id}`),
   emissao: (e: string, id: string) => chamar<Ok>('DELETE', `/empresas/${e}/emissoes/${id}`),
   itemEstoque: (e: string, id: string) => chamar<Ok>('DELETE', `/empresas/${e}/estoque-epi/${id}`),
   relato: (e: string, id: string) => chamar<Ok>('DELETE', `/empresas/${e}/relatos/${id}`),

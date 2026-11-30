@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Botao, Campo, Selecao } from '@/components/ui';
 import type { AmbienteGhe, DadosGhe, FuncaoGhe } from '@/lib/api';
+import { carregarCbo, cboPeloNome, formatarCbo, procurarCbo, soDigitos, type ResultadoCbo, type TabelaCbo } from '@/lib/cbo';
 
 // Cadastro do GHE por setor e função (NR-01, 1.5.7.3.2), com a ficha do ambiente do setor.
 // O GHE nunca é de uma pessoa só: quem tem a mesma função entra nele sozinho.
@@ -42,6 +43,35 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantid
   const [funcoes, setFuncoes] = useState<FuncaoGhe[]>(inicial?.funcoes?.length ? inicial.funcoes : [vazio()]);
   const [amb, setAmb] = useState<AmbienteGhe>(inicial?.ambiente ?? {});
   const [enviando, setEnviando] = useState(false);
+  // CBO: a tabela oficial só carrega quando a pessoa chega na etapa das funções.
+  const [cbo, setCbo] = useState<TabelaCbo | null>(null);
+  const [cboCarregado, setCboCarregado] = useState(false);
+  // Texto que a CBO colocou em "O que essa função faz", por função. Se a pessoa não mexeu, um CBO novo troca o texto.
+  const [textoDaCbo, setTextoDaCbo] = useState<Record<number, string>>({});
+  useEffect(() => {
+    if (!mostrarEquipe || cboCarregado) return;
+    carregarCbo().then((t) => { setCbo(t); setCboCarregado(true); });
+  }, [mostrarEquipe, cboCarregado]);
+
+  // Quando o CBO fica completo, preenche a descrição oficial da função (e o nome, se estiver vazio).
+  // O que a pessoa escreveu do jeito dela nunca é trocado.
+  function mudarCbo(i: number, valor: string) {
+    const r = procurarCbo(cbo, valor);
+    setFuncoes((l) => l.map((f, j) => {
+      if (j !== i) return f;
+      const nova = { ...f, cbo: valor };
+      if (!r.achou) {
+        if (r.motivo === 'sem-descricao' && !f.nome.trim() && r.titulo) nova.nome = r.titulo;
+        return nova;
+      }
+      const atual = (f.atividades ?? '').trim();
+      if (!atual || atual === textoDaCbo[i]) nova.atividades = r.descricao;
+      if (!f.nome.trim() && r.titulo) nova.nome = r.titulo;
+      if (soDigitos(valor).length === 6) nova.cbo = formatarCbo(valor);
+      return nova;
+    }));
+    if (r.achou) setTextoDaCbo((m) => ({ ...m, [i]: r.descricao }));
+  }
 
   const mudarFuncao = (i: number, campo: keyof FuncaoGhe, valor: string | number | null) => setFuncoes((l) => l.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)));
   const a = (campo: keyof AmbienteGhe) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -92,7 +122,7 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantid
           {funcoes.map((f, i) => (
             <div key={i} className="grid gap-3 border-b border-border/60 pb-4 last:border-0 last:pb-0 md:grid-cols-4">
               <Campo id={id(`gf-nome-${i}`)} rotulo="Função" required={i === 0} list={id('cargos')} value={f.nome} onChange={(e) => mudarFuncao(i, 'nome', e.target.value)} placeholder="Ex.: Soldador" className="md:col-span-2" />
-              <Campo id={id(`gf-cbo-${i}`)} rotulo="CBO" value={f.cbo ?? ''} onChange={(e) => mudarFuncao(i, 'cbo', e.target.value)} placeholder="Ex.: 7243-15" />
+              <Campo id={id(`gf-cbo-${i}`)} rotulo="CBO" value={f.cbo ?? ''} onChange={(e) => mudarCbo(i, e.target.value)} placeholder="Ex.: 7243-15" inputMode="numeric" />
               {digitarQuantidade && (
                 <Campo id={id(`gf-qtd-${i}`)} rotulo="Quantos trabalham nesta função" type="number" min={0} inputMode="numeric" required={!!quantidadeObrigatoria && !!f.nome.trim()}
                   value={f.quantidade ?? ''} onChange={(e) => mudarFuncao(i, 'quantidade', e.target.value === '' ? null : Math.max(0, Math.floor(Number(e.target.value))))}
@@ -100,11 +130,15 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantid
               )}
               <div className="flex items-end">
                 {funcoes.length > 1 && (
-                  <button type="button" className="text-sm text-danger hover:underline" onClick={() => setFuncoes((l) => l.filter((_, j) => j !== i))}>Tirar esta função</button>
+                  <button type="button" className="text-sm text-danger hover:underline" onClick={() => { setFuncoes((l) => l.filter((_, j) => j !== i)); setTextoDaCbo({}); }}>Tirar esta função</button>
                 )}
               </div>
-              <Campo id={id(`gf-ativ-${i}`)} rotulo="O que essa função faz" value={f.atividades ?? ''} onChange={(e) => mudarFuncao(i, 'atividades', e.target.value)}
-                placeholder="Ex.: Solda peças de aço com máquina MIG, corta e dá acabamento com esmerilhadeira." className="md:col-span-4" />
+              <AvisoCbo resultado={procurarCbo(cbo, f.cbo ?? '')} carregado={cboCarregado} cbo={f.cbo ?? ''}
+                textoEhDaCbo={!!f.atividades?.trim() && f.atividades.trim() === textoDaCbo[i]}
+                sugestoes={!soDigitos(f.cbo ?? '') && f.nome.trim().length >= 3 ? cboPeloNome(cbo, f.nome) : []}
+                usarCodigo={(codigo) => mudarCbo(i, codigo)}
+                apagarTexto={() => { mudarFuncao(i, 'atividades', ''); setTextoDaCbo((m) => ({ ...m, [i]: '' })); }} />
+              <AreaFuncao id={id(`gf-ativ-${i}`)} value={f.atividades ?? ''} onChange={(v) => mudarFuncao(i, 'atividades', v)} />
             </div>
           ))}
         </div>
@@ -171,4 +205,56 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantid
       </div>
     </form>
   );
+}
+
+// "O que essa função faz": a descrição da CBO costuma ser longa, então o campo é de várias linhas.
+function AreaFuncao({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="md:col-span-4">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">O que essa função faz</label>
+      <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={value.length > 160 ? 5 : 2}
+        placeholder="Ex.: Solda peças de aço com máquina MIG, corta e dá acabamento com esmerilhadeira. Ou digite o CBO que o texto oficial aparece aqui."
+        className="campo-sn w-full" />
+    </div>
+  );
+}
+
+// Recado embaixo do CBO: de onde veio o texto, como trocar, ou por que não achou.
+function AvisoCbo({ resultado, carregado, cbo, textoEhDaCbo, sugestoes, usarCodigo, apagarTexto }: {
+  resultado: ResultadoCbo; carregado: boolean; cbo: string; textoEhDaCbo: boolean;
+  sugestoes: { codigo: string; titulo: string }[]; usarCodigo: (codigo: string) => void; apagarTexto: () => void;
+}) {
+  if (sugestoes.length) {
+    return (
+      <div className="text-xs text-text/70 md:col-span-4">
+        <span>Não sabe o CBO? Toque no certo: </span>
+        <span className="mt-1 inline-flex flex-wrap gap-1.5">
+          {sugestoes.map((s) => (
+            <button key={s.codigo} type="button" onClick={() => usarCodigo(s.codigo)}
+              className="min-h-[36px] rounded-full border border-border bg-white px-3 text-sm hover:border-primary">{s.titulo} · {formatarCbo(s.codigo)}</button>
+          ))}
+        </span>
+      </div>
+    );
+  }
+  if (resultado.achou && textoEhDaCbo) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-card bg-primary/5 px-3 py-2 text-xs text-text/80 md:col-span-4">
+        <span className="min-w-0 flex-1">
+          Texto oficial da CBO, família {resultado.familia} ({resultado.tituloFamilia}). Se na empresa a função for diferente, apague e escreva do seu jeito.
+        </span>
+        <button type="button" onClick={apagarTexto} className="min-h-[36px] rounded-full border border-danger/50 bg-white px-3 text-sm font-semibold text-danger hover:bg-danger/10">Apagar texto da CBO</button>
+      </div>
+    );
+  }
+  if (!resultado.achou && resultado.motivo === 'nao-achou') {
+    return <p className="text-xs text-warning md:col-span-4">Não achei o CBO {cbo} na tabela oficial. Confira o número na carteira ou no contrato. A descrição você pode escrever.</p>;
+  }
+  if (!resultado.achou && resultado.motivo === 'sem-descricao') {
+    return <p className="text-xs text-text/60 md:col-span-4">A CBO não traz as atividades dessa ocupação. Escreva o que a função faz na empresa.</p>;
+  }
+  if (!resultado.achou && resultado.motivo === 'sem-tabela' && carregado) {
+    return <p className="text-xs text-text/60 md:col-span-4">A descrição automática pelo CBO ainda não está disponível. Escreva o que a função faz.</p>;
+  }
+  return null;
 }

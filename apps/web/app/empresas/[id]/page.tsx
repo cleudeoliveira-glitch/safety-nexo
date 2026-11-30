@@ -59,16 +59,9 @@ import { TopoTela } from '@/components/TopoTela';
 import { BotaoExcluir } from '@/components/BotaoExcluir';
 import { CopiarDados } from '@/components/CopiarDados';
 import { FormGhe } from '@/components/FormGhe';
+import { EscolherAgenteFonte } from '@/components/EscolherAgenteFonte';
 import { sugestaoParaAgente } from '@/lib/agentesMedicao';
 import { rolarParaAncora } from '@/lib/abaDoEndereco';
-
-const TIPOS_RISCO = [
-  ['FISICO', 'Físico'],
-  ['QUIMICO', 'Químico'],
-  ['BIOLOGICO', 'Biológico'],
-  ['ERGONOMICO', 'Ergonômico'],
-  ['ACIDENTE', 'Acidente'],
-] as const;
 
 const MOMENTOS = [
   ['admissional', 'Admissional'],
@@ -376,6 +369,10 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
                         <p className="mt-0.5 break-words text-text/70"><span className="text-text/50">Fonte:</span> {r.fonteGeradora}</p>
                         {r.possiveisLesoes && <p className="mt-0.5 break-words text-text/70"><span className="text-text/50">Lesões:</span> {r.possiveisLesoes}</p>}
                         {!cliente && <AjustarRisco risco={r} salvar={(dados) => agir(() => ajustarRisco(empresaId, ghe.id, r.id, dados), `Classificação de ${r.agente} salva.`)} />}
+                        {!cliente && (
+                          <button type="button" className="mt-1 text-sm text-danger hover:underline"
+                            onClick={() => confirm(`Excluir o risco "${r.agente}" de ${ghe.nome}? Ele sai do PGR, do PCMSO e do LTCAT a partir da próxima emissão. As ações do plano ligadas a ele continuam no plano de ação.`) && agir(() => excluir.riscoGhe(empresaId, ghe.id, r.id), `Risco ${r.agente} excluído de ${ghe.nome}.`)}>Excluir este risco</button>
+                        )}
                         {AGENTES_LTCAT.includes(r.tipo) && (
                           <AvaliarRisco risco={r} anexos={anexos} salvar={(dados) => agir(() => avaliarRisco(empresaId, ghe.id, r.id, dados), `Avaliação de ${r.agente} salva.`)} />
                         )}
@@ -401,11 +398,7 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
                     'Risco adicionado.',
                   )}
                 >
-                  <Selecao id={`tipo-${ghe.id}`} name="tipo" rotulo="Tipo">
-                    {TIPOS_RISCO.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
-                  </Selecao>
-                  <Campo id={`agente-${ghe.id}`} name="agente" rotulo="Agente ou perigo" required placeholder="Ex.: Ruído" />
-                  <Campo id={`fonte-${ghe.id}`} name="fonte" rotulo="Fonte geradora" required placeholder="Ex.: Misturadeira" />
+                  <EscolherAgenteFonte idBase={ghe.id} />
                   <EscolhaGrau id={`sev-${ghe.id}`} name="severidade" rotulo="Severidade (1 a 5)" lista={SEVERIDADES} inicial="3" />
                   <EscolhaGrau id={`prob-${ghe.id}`} name="probabilidade" rotulo="Probabilidade (1 a 5)" lista={PROBABILIDADES} inicial="3" />
                   <AreaTexto id={`lesoes-${ghe.id}`} name="lesoes" rotulo="Possíveis lesões ou agravos" className="md:col-span-3" placeholder="Ex.: Perda auditiva, zumbido" />
