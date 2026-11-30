@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Campo, Selecao } from '@/components/ui';
-import { agenteDoCatalogo, buscarAgentes, fontesDoAgente, type TipoRisco } from '@/lib/agentesRisco';
+import { Rotulo, Selecao } from '@/components/ui';
+import { AGENTES, agenteDoCatalogo, fontesDoAgente, type TipoRisco } from '@/lib/agentesRisco';
 
 const TIPOS: [TipoRisco, string][] = [
   ['FISICO', 'Físico'],
@@ -12,109 +12,125 @@ const TIPOS: [TipoRisco, string][] = [
   ['ACIDENTE', 'Acidente'],
 ];
 
-const NOME_TIPO: Record<TipoRisco, string> = { FISICO: 'físicos', QUIMICO: 'químicos', BIOLOGICO: 'biológicos', ERGONOMICO: 'ergonômicos', ACIDENTE: 'de acidente' };
+const semAcento = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// Tipo, agente e fonte geradora do risco, com listas para escolher com um toque.
-// Os campos continuam livres: se o que a pessoa precisa não está na lista, ela escreve.
+type Opcao = { valor: string; detalhe?: string; busca?: string };
+
+// Campo com lista suspensa: a setinha fica dentro do próprio campo, como no "Tipo".
+// Toca na seta (ou no campo) e a lista abre por cima da tela, sem empurrar nada para baixo.
+// Escrever no campo procura na lista; se o que precisa não estiver lá, o que foi escrito fica valendo.
+// Com "varios", cada toque marca ou desmarca a opção, e o campo junta tudo com ponto e vírgula.
+function CampoLista({ id, name, rotulo, valor, mudar, opcoes, varios, placeholder, vazio }: {
+  id: string; name: string; rotulo: string; valor: string; mudar: (v: string) => void; opcoes: Opcao[];
+  varios?: boolean; placeholder?: string; vazio: string;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [filtrar, setFiltrar] = useState(false); // só filtra depois que a pessoa escreve
+  const caixa = useRef<HTMLDivElement>(null);
+  const campo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
+    document.addEventListener('pointerdown', fora);
+    return () => document.removeEventListener('pointerdown', fora);
+  }, [aberto]);
+
+  const marcados = varios ? valor.split(/\s*;\s*/).filter(Boolean) : [valor];
+  const visiveis = useMemo(() => {
+    if (!filtrar || varios) return opcoes;
+    const termos = semAcento(valor).split(/\s+/).filter(Boolean);
+    return opcoes.filter((o) => termos.every((t) => semAcento(`${o.valor} ${o.busca ?? ''}`).includes(t)));
+  }, [opcoes, valor, filtrar, varios]);
+
+  const escolher = (o: string) => {
+    if (varios) {
+      mudar((marcados.includes(o) ? marcados.filter((x) => x !== o) : [...marcados, o]).join('; '));
+      return;
+    }
+    mudar(o);
+    setFiltrar(false);
+    setAberto(false);
+  };
+
+  return (
+    <div ref={caixa} className="relative">
+      <Rotulo htmlFor={id} rotulo={rotulo} />
+      <div className="relative">
+        <input ref={campo} id={id} name={name} required value={valor} autoComplete="off" placeholder={placeholder}
+          role="combobox" aria-expanded={aberto} aria-controls={`${id}-lista`}
+          className="campo-sn w-full pr-11"
+          onFocus={() => setAberto(true)} onClick={() => setAberto(true)}
+          onChange={(e) => { mudar(e.target.value); setFiltrar(true); setAberto(true); }}
+          onKeyDown={(e) => { if (e.key === 'Escape' || e.key === 'Tab') setAberto(false); }} />
+        <button type="button" tabIndex={-1} aria-label={aberto ? 'Fechar a lista' : 'Abrir a lista'}
+          onClick={() => { setFiltrar(false); setAberto((a) => !a); campo.current?.focus(); }}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-primary/80 hover:text-primary">
+          <svg viewBox="0 0 20 20" fill="currentColor" className={`h-5 w-5 transition-transform ${aberto ? 'rotate-180' : ''}`} aria-hidden="true">
+            <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.06l3.71-3.83a.75.75 0 1 1 1.08 1.04l-4.25 4.39a.75.75 0 0 1-1.08 0L5.21 8.27a.75.75 0 0 1 .02-1.06Z" clipRule="evenodd" />
+          </svg>
+        </button>
+      </div>
+      {aberto && (
+        <ul id={`${id}-lista`} role="listbox" aria-multiselectable={varios || undefined}
+          className="absolute left-0 right-0 z-30 mt-1 max-h-72 overflow-y-auto rounded-card border border-border bg-white py-1 shadow-lg">
+          {visiveis.length ? visiveis.map((o) => {
+            const ativo = marcados.includes(o.valor);
+            return (
+              <li key={o.valor} role="option" aria-selected={ativo}>
+                <button type="button" onClick={() => escolher(o.valor)}
+                  className={`flex w-full items-start gap-2 px-3 py-2.5 text-left text-sm hover:bg-primary/10 ${ativo ? 'bg-primary/5 font-semibold' : ''}`}>
+                  <span className="w-4 shrink-0 text-primary">{ativo ? '✓' : ''}</span>
+                  <span className="min-w-0">
+                    {o.valor}
+                    {o.detalhe && <span className="block text-xs font-normal text-text/55">{o.detalhe}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          }) : <li className="px-3 py-2.5 text-sm text-text/70">{vazio}</li>}
+          {varios && (
+            <li className="border-t border-border px-3 pt-2">
+              <button type="button" onClick={() => setAberto(false)} className="min-h-[40px] w-full rounded-card bg-primary text-sm font-semibold text-white">Pronto</button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// Tipo, agente e fonte geradora do risco, cada um com a sua lista suspensa.
 // Manda "tipo", "agente" e "fonte" no formulário, como antes.
 export function EscolherAgenteFonte({ idBase }: { idBase: string }) {
   const [tipo, setTipo] = useState<TipoRisco>('FISICO');
   const [agente, setAgente] = useState('');
   const [fonte, setFonte] = useState('');
-  const [aberto, setAberto] = useState<'agente' | 'fonte' | null>(null);
-  const [busca, setBusca] = useState('');
   const raiz = useRef<HTMLDivElement>(null);
 
   // Depois de "Adicionar risco" o formulário é limpo: limpa aqui também.
   useEffect(() => {
     const form = raiz.current?.closest('form');
     if (!form) return;
-    const limpar = () => { setTipo('FISICO'); setAgente(''); setFonte(''); setAberto(null); setBusca(''); };
+    const limpar = () => { setTipo('FISICO'); setAgente(''); setFonte(''); };
     form.addEventListener('reset', limpar);
     return () => form.removeEventListener('reset', limpar);
   }, []);
 
-  const agentes = useMemo(() => buscarAgentes(tipo, aberto === 'agente' ? busca : ''), [tipo, busca, aberto]);
-  const { fontes, doAgente } = useMemo(() => fontesDoAgente(tipo, agente), [tipo, agente]);
-  const fontesVisiveis = useMemo(() => {
-    const t = busca.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-    return t ? fontes.filter((f) => f.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(t)) : fontes;
-  }, [fontes, busca]);
-  const escolhido = agenteDoCatalogo(tipo, agente);
-  const fontesMarcadas = fonte.split(/\s*;\s*/).filter(Boolean);
-
-  const abrir = (qual: 'agente' | 'fonte') => { setBusca(''); setAberto((a) => (a === qual ? null : qual)); };
-  const marcarFonte = (f: string) => {
-    const lista = fontesMarcadas.includes(f) ? fontesMarcadas.filter((x) => x !== f) : [...fontesMarcadas, f];
-    setFonte(lista.join('; '));
-  };
-  const botaoLista = 'mt-1.5 inline-flex min-h-[40px] items-center rounded-full border border-primary/50 bg-white px-3 text-sm font-semibold text-primary hover:bg-primary/10';
-  const chip = (ativo: boolean) => `min-h-[40px] rounded-full border px-3 py-1.5 text-left text-sm ${ativo ? 'border-primary bg-primary text-white' : 'border-border bg-white hover:border-primary'}`;
+  const opcoesAgente = useMemo<Opcao[]>(() => AGENTES[tipo].map((a) => ({ valor: a.nome, detalhe: a.norma, busca: `${a.outrosNomes ?? ''} ${a.fontes.join(' ')}` })), [tipo]);
+  const { fontes } = useMemo(() => fontesDoAgente(tipo, agente), [tipo, agente]);
 
   return (
     <div ref={raiz} className="grid gap-3 md:col-span-4 md:grid-cols-3">
-      <Selecao id={`tipo-${idBase}`} name="tipo" rotulo="Tipo" value={tipo}
-        onChange={(e) => { setTipo(e.target.value as TipoRisco); setAberto(null); setBusca(''); }}>
+      <Selecao id={`tipo-${idBase}`} name="tipo" rotulo="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoRisco)}>
         {TIPOS.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
       </Selecao>
-      <div>
-        <Campo id={`agente-${idBase}`} name="agente" rotulo="Agente ou perigo" required value={agente} onChange={(e) => setAgente(e.target.value)}
-          placeholder={tipo === 'FISICO' ? 'Ex.: Ruído' : 'Escolha na lista ou escreva'} />
-        <button type="button" className={botaoLista} aria-expanded={aberto === 'agente'} onClick={() => abrir('agente')}>
-          {aberto === 'agente' ? 'Fechar a lista' : `Escolher na lista de agentes ${NOME_TIPO[tipo]}`}
-        </button>
-      </div>
-      <div>
-        <Campo id={`fonte-${idBase}`} name="fonte" rotulo="Fonte geradora" required value={fonte} onChange={(e) => setFonte(e.target.value)} placeholder="Ex.: Compressor de ar" />
-        <button type="button" className={botaoLista} aria-expanded={aberto === 'fonte'} onClick={() => abrir('fonte')}>
-          {aberto === 'fonte' ? 'Fechar a lista' : 'Escolher fontes geradoras'}
-        </button>
-      </div>
-
-      {aberto && (
-        <div className="rounded-card border border-primary/30 bg-primary/5 p-3 md:col-span-3">
-          <input type="search" autoFocus value={busca} onChange={(e) => setBusca(e.target.value)}
-            aria-label={aberto === 'agente' ? 'Procurar agente' : 'Procurar fonte geradora'}
-            placeholder={aberto === 'agente' ? 'Procurar (ex.: vibração, sol, solda)' : 'Procurar fonte (ex.: compressor)'}
-            className="mb-2 w-full rounded-card border border-border bg-white px-3 py-2 text-sm" />
-
-          {aberto === 'agente' && (<>
-            {agentes.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {agentes.map((a) => (
-                  <button key={a.nome} type="button" className={chip(escolhido?.nome === a.nome)} title={a.norma}
-                    onClick={() => { setAgente(a.nome); setFonte(''); setBusca(''); setAberto('fonte'); }}>
-                    {a.nome} <span className={`text-xs ${escolhido?.nome === a.nome ? 'text-white/80' : 'text-text/50'}`}>· {a.norma}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-text/70">Não achei esse na lista. Pode escrever no campo &quot;Agente ou perigo&quot; do seu jeito, que ele vai assim para o PGR.</p>
-            )}
-            <p className="mt-2 text-xs text-text/60">Escolheu, a lista de fontes geradoras daquele agente abre sozinha. Não está aqui? Escreva no campo.</p>
-          </>)}
-
-          {aberto === 'fonte' && (<>
-            <p className="mb-2 text-xs text-text/70">
-              {doAgente ? `Fontes comuns de ${agente}. Pode marcar mais de uma.` : agente.trim()
-                ? 'Esse agente não está na lista, então mostro as fontes de todos os agentes deste tipo. Pode marcar mais de uma.'
-                : 'Escolha o agente primeiro para ver só as fontes dele. Pode marcar mais de uma.'}
-            </p>
-            {fontesVisiveis.length ? (
-              <div className="flex flex-wrap gap-1.5">
-                {fontesVisiveis.map((f) => (
-                  <button key={f} type="button" aria-pressed={fontesMarcadas.includes(f)} className={chip(fontesMarcadas.includes(f))} onClick={() => marcarFonte(f)}>
-                    {fontesMarcadas.includes(f) ? '✓ ' : ''}{f}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-text/70">Nenhuma fonte com esse nome. Escreva no campo &quot;Fonte geradora&quot;.</p>
-            )}
-            <p className="mt-2 text-xs text-text/60">Tocar de novo tira a fonte. Também dá para apagar ou completar direto no campo.</p>
-          </>)}
-        </div>
-      )}
+      <CampoLista id={`agente-${idBase}`} name="agente" rotulo="Agente ou perigo" valor={agente} opcoes={opcoesAgente}
+        mudar={(v) => { if (agenteDoCatalogo(tipo, v) && v !== agente) setFonte(''); setAgente(v); }}
+        placeholder="Toque na seta ou escreva" vazio="Não está na lista. O que você escreveu fica valendo." />
+      <CampoLista id={`fonte-${idBase}`} name="fonte" rotulo="Fonte geradora"
+        valor={fonte} mudar={setFonte} varios opcoes={fontes.map((f) => ({ valor: f }))}
+        placeholder="Marque uma ou mais, ou escreva" vazio="Sem sugestões. Escreva a fonte no campo." />
     </div>
   );
 }
