@@ -3,7 +3,7 @@ import { ConsultoriaId } from '../common/consultoria.decorator';
 import { empresaDaConsultoria } from '../common/exclusao';
 import { PrismaService } from '../prisma/prisma.service';
 
-// Exclusões que faltavam: colaborador, exame do GHE, emissão de documento (versão do PGR, PCMSO...) e item do almoxarifado.
+// Exclusões que faltavam: colaborador, exame e risco do GHE, emissão de documento (versão do PGR, PCMSO...) e item do almoxarifado.
 // Rotas só da consultoria (sem @PermiteEmpresa): o login da empresa cliente não apaga nada.
 
 const TIPO_DOC: Record<string, string> = {
@@ -63,6 +63,15 @@ export class ExclusoesService {
     return { ok: true };
   }
 
+  // Risco do GHE: sai do PGR, do PCMSO e do LTCAT a partir da próxima emissão. As ações do plano ligadas a ele
+  // continuam no plano de ação, só perdem a ligação (onDelete: SetNull no schema).
+  async excluirRisco(c: string, e: string, gheId: string, riscoId: string) {
+    await empresaDaConsultoria(this.prisma, c, e);
+    const { count } = await this.prisma.gheRisco.deleteMany({ where: { id: riscoId, gheId, ghe: { empresaId: e } } });
+    if (!count) throw new NotFoundException('Risco não encontrado');
+    return { ok: true };
+  }
+
   // Emissões dos programas e laudos: cada vez que um PDF é autorizado vira uma versão no histórico de revisões.
   async emissoes(c: string, e: string) {
     await empresaDaConsultoria(this.prisma, c, e);
@@ -92,6 +101,7 @@ export class ExclusoesController {
   @Get('colaboradores/:id/exclusao') oQueSai(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string) { return this.x.oQueSaiColaborador(c, e, id); }
   @Delete('colaboradores/:id') colaborador(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string) { return this.x.excluirColaborador(c, e, id); }
   @Delete('ghes/:gheId/exames/:exameId') exame(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('gheId') g: string, @Param('exameId') x: string) { return this.x.excluirExame(c, e, g, x); }
+  @Delete('ghes/:gheId/riscos/:riscoId') risco(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('gheId') g: string, @Param('riscoId') r: string) { return this.x.excluirRisco(c, e, g, r); }
   @Get('emissoes') emissoes(@ConsultoriaId() c: string, @Param('empresaId') e: string) { return this.x.emissoes(c, e); }
   @Delete('emissoes/:id') emissao(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string) { return this.x.excluirEmissao(c, e, id); }
   @Delete('estoque-epi/:id') estoque(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string) { return this.x.excluirItemEstoque(c, e, id); }
