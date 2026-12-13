@@ -405,6 +405,42 @@ export const CATALOGO: ModeloTreinamento[] = [
     validadeMeses: null,
     conteudo: ['Riscos da coleta e varrição', 'Trânsito e circulação junto ao veículo coletor', 'Ergonomia e manuseio de resíduos', 'Riscos biológicos e perfurocortantes', 'Uso de EPIs e uniformes', 'Hidratação e exposição ao sol'],
   },
+  // Complementares: o assunto vem de várias NRs, mas nenhuma fixa curso, carga ou validade com esse nome.
+  {
+    nome: 'Bloqueio e etiquetagem de energias (LOTO)',
+    norma: null,
+    cargaHoraria: null,
+    validadeMeses: null,
+    conteudo: ['Energias perigosas das máquinas e instalações', 'Passo a passo do bloqueio (NR-12, 12.11.3)', 'Cadeado, etiqueta e bloqueio em grupo', 'Energia residual e travas mecânicas', 'Desenergização elétrica (NR-10, 10.5.1)', 'Liberação do equipamento', 'Prática de bloqueio'],
+  },
+  {
+    nome: 'Permissão de trabalho (PT)',
+    norma: null,
+    cargaHoraria: null,
+    validadeMeses: null,
+    conteudo: ['Quando a PT é exigida (NR-20, NR-33, NR-34 e NR-35)', 'Etapas: planejar, emitir, liberar, executar, encerrar', 'Conteúdo da PT e assinaturas', 'Liberação no local', 'Condições para parar', 'Prática de preenchimento'],
+  },
+  {
+    nome: 'Análise preliminar de risco (APR)',
+    norma: null,
+    cargaHoraria: null,
+    validadeMeses: null,
+    conteudo: ['Perigo, risco e controle (NR-01, 1.5.4)', 'Divisão do serviço em etapas', 'Ordem dos controles (NR-01, 1.5.5)', 'Participação da equipe', 'Revisão quando o serviço muda', 'Prática de APR em grupo'],
+  },
+  {
+    nome: 'Trabalho a quente',
+    norma: null,
+    cargaHoraria: null,
+    validadeMeses: null,
+    conteudo: ['Triângulo do fogo e fontes de ignição', 'Preparação da área', 'Permissão de trabalho (NR-20, 20.10.7 e 20.13.3)', 'Equipamento de oxicorte e retrocesso de chama (NR-20, 20.10.10)', 'Observador e extintor', 'EPI de solda', 'Prática com extintor'],
+  },
+  {
+    nome: 'Içamento de cargas: amarração e sinalização',
+    norma: null,
+    cargaHoraria: null,
+    validadeMeses: null,
+    conteudo: ['Planejamento e carga máxima (NR-11, 11.1.3.2)', 'Acessórios e inspeção (NR-11, 11.1.3.1)', 'Ângulo das lingas', 'Sinais de mão e comunicação', 'Isolamento da área e cabo-guia', 'Prática de amarração e sinais'],
+  },
   // Brigada de incêndio (IT 17/2025 do CBPMESP, Tabela B.2): atualização a cada 12 meses.
   ...(['Básico', 'Intermediário', 'Avançado'] as const).map((nivel, i) => ({
     nome: `Brigada de incêndio: nível ${nivel.toLowerCase()}`,

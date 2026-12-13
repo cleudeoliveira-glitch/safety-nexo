@@ -2350,6 +2350,69 @@ const FIGURAS = {
       { nome: 'Saco colocado no caminhão só com o veículo parado (38.6.3)', ponto: [40, 235], marca: [20, 180] },
     ],
   },
+  'pt-ciclo': {
+    titulo: 'O caminho da permissão de trabalho',
+    desenho: (
+      <g>
+        <Pontas />
+        {[
+          { x: 20, y: 40, t: 'Planejar', c: '#E0F2FE' },
+          { x: 150, y: 40, t: 'Emitir', c: '#FEF9C3' },
+          { x: 280, y: 40, t: 'Liberar', c: '#DCFCE7' },
+          { x: 280, y: 190, t: 'Executar', c: '#DCFCE7' },
+          { x: 150, y: 190, t: 'Encerrar', c: '#F1F5F9' },
+          { x: 20, y: 190, t: 'Arquivar', c: '#F1F5F9' },
+        ].map((b) => (
+          <g key={b.t}>
+            <rect x={b.x} y={b.y} width="100" height="70" rx="10" fill={b.c} stroke={L} strokeWidth="2" />
+            <text x={b.x + 50} y={b.y + 41} textAnchor="middle" fontSize="15" fontWeight="800" fill={L}>{b.t}</text>
+          </g>
+        ))}
+        <Seta d="M122 75 H146" cor="#0E4A5B" />
+        <Seta d="M252 75 H276" cor="#0E4A5B" />
+        <Seta d="M330 112 V186" cor="#0E4A5B" />
+        <Seta d="M278 225 H254" cor="#0E4A5B" />
+        <Seta d="M148 225 H124" cor="#0E4A5B" />
+        <path d="M200 112 Q200 150 270 150" stroke="#DC2626" strokeWidth="3" strokeDasharray="6 5" fill="none" />
+        <text x="200" y="172" textAnchor="middle" fontSize="11" fontWeight="700" fill="#991B1B">mudou algo? para e refaz</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Planejar: analisar a tarefa e os riscos (APR)', ponto: [70, 40], marca: [70, 15] },
+      { nome: 'Emitir: quem tem autoridade preenche e assina', ponto: [200, 40], marca: [200, 15] },
+      { nome: 'Liberar: conferir no local bloqueios, medições e equipamentos', ponto: [330, 40], marca: [330, 15] },
+      { nome: 'Executar: só o que está escrito, pela equipe que assinou', ponto: [380, 225], marca: [390, 285] },
+      { nome: 'Encerrar: área limpa, bloqueios retirados, todos fora', ponto: [200, 260], marca: [200, 290] },
+      { nome: 'Arquivar a PT encerrada', ponto: [70, 260], marca: [70, 290] },
+    ],
+  },
+  'apr-tabela': {
+    titulo: 'Como se monta uma APR',
+    desenho: (
+      <g>
+        <rect x="10" y="30" width="380" height="240" rx="8" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <rect x="10" y="30" width="380" height="40" rx="8" fill="#0E4A5B" />
+        {['Etapa', 'Perigo', 'Risco', 'Controle'].map((t, i) => (
+          <text key={t} x={57 + i * 95} y="56" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FFFFFF">{t}</text>
+        ))}
+        {[105, 200, 295].map((x) => <path key={x} d={`M${x} 70 V270`} stroke="#CBD5E1" strokeWidth="2" />)}
+        {[130, 190].map((y) => <path key={y} d={`M10 ${y} H390`} stroke="#CBD5E1" strokeWidth="2" />)}
+        {[
+          ['1. Subir', 'Escada', 'Queda', 'Escada'],
+          ['2. Soltar', 'Peça', 'Prensar', 'Bloqueio'],
+          ['3. Cortar', 'Faísca', 'Incêndio', 'Extintor'],
+        ].map((linha, j) => linha.map((t, i) => (
+          <text key={`${j}${i}`} x={57 + i * 95} y={105 + j * 60} textAnchor="middle" fontSize="12" fontWeight="600" fill={L}>{t}</text>
+        )))}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Etapa: o serviço dividido em passos, na ordem em que acontecem', ponto: [57, 30], marca: [57, 10] },
+      { nome: 'Perigo: o que pode machucar naquele passo', ponto: [152, 30], marca: [152, 10] },
+      { nome: 'Risco: o que pode acontecer com a pessoa', ponto: [247, 30], marca: [247, 10] },
+      { nome: 'Controle: o que vai ser feito para não acontecer, e quem faz', ponto: [342, 30], marca: [342, 10] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;
