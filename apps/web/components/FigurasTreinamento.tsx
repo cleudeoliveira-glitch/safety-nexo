@@ -1342,6 +1342,195 @@ const FIGURAS = {
       { nome: 'Porta amarrada aberta com arame', ponto: [50, 128], marca: [20, 60] },
     ],
   },
+  'espacos-confinados': {
+    titulo: 'Exemplos de espaço confinado (33.2.2)',
+    desenho: (
+      <g>
+        {/* tanque */}
+        <rect x="20" y="60" width="110" height="90" rx="40" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <ellipse cx="75" cy="60" rx="16" ry="6" fill="#475569" />
+        <text x="75" y="172" textAnchor="middle" fontSize="12" fill={L}>tanque</text>
+        {/* silo */}
+        <path d="M170 40 H240 V120 L205 150 L170 120 Z" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <path d="M170 95 Q205 80 240 95 V120 L205 150 L170 120 Z" fill="#D6B26E" />
+        <text x="205" y="172" textAnchor="middle" fontSize="12" fill={L}>silo</text>
+        {/* reator / caldeira */}
+        <rect x="285" y="40" width="90" height="110" rx="12" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <circle cx="330" cy="105" r="16" fill="#475569" stroke={L} />
+        <text x="330" y="172" textAnchor="middle" fontSize="12" fill={L}>caldeira, reator</text>
+        {/* chão */}
+        <path d="M0 210 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="0" y="212" width="400" height="88" fill="#E7E5E4" />
+        {/* poço/galeria */}
+        <rect x="45" y="212" width="40" height="70" fill="#57534E" />
+        <ellipse cx="65" cy="210" rx="26" ry="6" fill="#475569" />
+        <text x="110" y="240" fontSize="12" fill={L}>poço de visita</text>
+        <rect x="220" y="230" width="150" height="40" rx="20" fill="#57534E" />
+        <rect x="235" y="212" width="24" height="20" fill="#57534E" />
+        <text x="295" y="290" textAnchor="middle" fontSize="12" fill={L}>galeria, rede de esgoto</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Não foi feito para gente ficar lá dentro', ponto: [75, 105], marca: [75, 25] },
+      { nome: 'Entrada e saída limitadas: boca de visita pequena', ponto: [75, 60], marca: [140, 25] },
+      { nome: 'Pode ter atmosfera perigosa: falta de oxigênio, gás tóxico ou inflamável', ponto: [205, 110], marca: [260, 25] },
+      { nome: 'Abaixo do chão também conta', ponto: [65, 250], marca: [20, 285] },
+    ],
+  },
+  atmosfera: {
+    titulo: 'Os gases não ficam iguais em todo o espaço',
+    desenho: (
+      <g>
+        <rect x="60" y="40" width="200" height="240" rx="10" fill="#F8FAFC" stroke={L} strokeWidth="3" />
+        <rect x="63" y="43" width="194" height="60" fill="#FDE68A" fillOpacity="0.6" />
+        <rect x="63" y="103" width="194" height="100" fill="#E0F2FE" fillOpacity="0.6" />
+        <rect x="63" y="203" width="194" height="74" fill="#FCA5A5" fillOpacity="0.6" />
+        <text x="72" y="78" fontSize="13" fill={L}>metano: mais leve</text>
+        <text x="72" y="158" fontSize="13" fill={L}>CO: se mistura</text>
+        <text x="72" y="245" fontSize="13" fill={L}>H₂S: mais pesado</text>
+        <rect x="140" y="20" width="40" height="20" fill="#475569" />
+        {/* sonda */}
+        <path d="M340 60 Q300 60 280 30 Q260 10 235 30 L235 250" stroke="#0E4A5B" strokeWidth="3" fill="none" />
+        {[70, 155, 240].map((y) => <circle key={y} cx="235" cy={y} r="6" fill="#F59E0B" stroke={L} />)}
+        <rect x="320" y="60" width="50" height="80" rx="8" fill="#FACC15" stroke={L} strokeWidth="2" />
+        <rect x="328" y="70" width="34" height="28" fill="#0F172A" />
+        <text x="345" y="88" textAnchor="middle" fontSize="9" fill="#4ADE80">20,9%</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Gás leve (metano) se junta em cima', ponto: [66, 90], marca: [25, 60] },
+      { nome: 'Gás pesado (H₂S) e falta de oxigênio no fundo', ponto: [66, 260], marca: [25, 250] },
+      { nome: 'Meça em cima, no meio e embaixo, de fora para dentro', ponto: [235, 155], marca: [300, 200] },
+      { nome: 'Detector com leitura na hora e alarme (33.5.15.4)', ponto: [345, 120], marca: [385, 180] },
+    ],
+  },
+  detector: {
+    titulo: 'Detector multigás',
+    desenho: (
+      <g>
+        <rect x="120" y="30" width="160" height="250" rx="24" fill="#FACC15" stroke={L} strokeWidth="3" />
+        <rect x="140" y="60" width="120" height="110" rx="6" fill="#0F172A" />
+        <text x="150" y="85" fontSize="14" fill="#4ADE80">O₂   20,9 %</text>
+        <text x="150" y="108" fontSize="14" fill="#4ADE80">LEL   0 %</text>
+        <text x="150" y="131" fontSize="14" fill="#4ADE80">H₂S   0 ppm</text>
+        <text x="150" y="154" fontSize="14" fill="#4ADE80">CO    0 ppm</text>
+        <circle cx="160" cy="44" r="7" fill="#DC2626" /><circle cx="240" cy="44" r="7" fill="#DC2626" />
+        <circle cx="200" cy="215" r="18" fill="#334155" stroke={L} />
+        <rect x="160" y="245" width="80" height="18" rx="4" fill="#1F2937" />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x={168 + i * 18} y="250" width="10" height="8" fill="#94A3B8" />)}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Oxigênio: ideal 20,9%; aceitável de 19,5% a 23% com a causa conhecida (33.5.15.2)', ponto: [142, 80], marca: [60, 70] },
+      { nome: 'LEL: gás inflamável, em % do limite de explosividade', ponto: [258, 103], marca: [340, 100] },
+      { nome: 'Gases tóxicos: H₂S e CO em ppm', ponto: [142, 145], marca: [60, 150] },
+      { nome: 'Alarme sonoro, visual e vibratório', ponto: [240, 44], marca: [340, 40] },
+      { nome: 'Teste de resposta antes do uso e calibração em dia (33.5.15.6)', ponto: [200, 215], marca: [340, 220] },
+      { nome: 'Sensores: não tampe nem molhe', ponto: [200, 254], marca: [60, 260] },
+    ],
+  },
+  ventilacao: {
+    titulo: 'Ventilação do espaço confinado (33.5.16)',
+    desenho: (
+      <g>
+        <Pontas />
+        <rect x="160" y="80" width="220" height="200" rx="14" fill="#E2E8F0" stroke={L} strokeWidth="3" />
+        <rect x="180" y="60" width="50" height="22" fill="#475569" />
+        <rect x="310" y="60" width="50" height="22" fill="#475569" />
+        {/* ventilador */}
+        <circle cx="70" cy="70" r="34" fill="#94A3B8" stroke={L} strokeWidth="2" />
+        <path d="M70 70 L70 40 M70 70 L96 84 M70 70 L44 84" stroke={L} strokeWidth="5" />
+        <path d="M104 70 Q205 30 205 90 L205 250" stroke="#2563EB" strokeWidth="14" fill="none" strokeLinecap="round" />
+        <Seta d="M205 230 V262" cor="#0E4A5B" />
+        <Seta d="M240 250 Q300 180 335 100" cor="#10B981" />
+        <Seta d="M335 70 V30" cor="#10B981" />
+        <text x="60" y="140" textAnchor="middle" fontSize="11" fill={L}>ar limpo,</text>
+        <text x="60" y="154" textAnchor="middle" fontSize="11" fill={L}>longe de motor</text>
+        <path d="M30 230 L90 290 M90 230 L30 290" stroke="#DC2626" strokeWidth="5" />
+        <rect x="45" y="240" width="30" height="40" rx="8" fill="#16A34A" stroke={L} />
+        <text x="60" y="222" textAnchor="middle" fontSize="11" fontWeight="700" fill="#DC2626">O₂ puro: proibido</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Ventilador captando ar limpo, longe do escapamento de motor', ponto: [70, 70], marca: [20, 25] },
+      { nome: 'Duto levando ar até o fundo, onde o trabalhador fica', ponto: [205, 200], marca: [130, 220] },
+      { nome: 'Ar contaminado sai pela outra abertura', ponto: [335, 50], marca: [385, 30] },
+      { nome: 'Nunca ventile com oxigênio puro (33.5.16.3): risco de incêndio', ponto: [60, 260], marca: [120, 290] },
+    ],
+  },
+  'tripe-resgate': {
+    titulo: 'Entrada vertical com tripé e vigia',
+    desenho: (
+      <g>
+        <path d="M0 150 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="0" y="152" width="400" height="148" fill="#E7E5E4" />
+        <rect x="160" y="152" width="80" height="148" fill="#57534E" />
+        <path d="M200 20 L130 150 M200 20 L270 150 M200 20 L210 150" stroke="#475569" strokeWidth="7" strokeLinecap="round" />
+        <circle cx="200" cy="22" r="8" fill="#F59E0B" stroke={L} />
+        <rect x="236" y="80" width="30" height="24" rx="4" fill="#DC2626" stroke={L} />
+        <circle cx="251" cy="92" r="6" fill="#FCA5A5" />
+        <path d="M251 92 L200 22 L200 190" stroke="#1F2937" strokeWidth="2" fill="none" />
+        <Boneco x={200} y={290} s={0.9} />
+        <Boneco x={330} y={148} s={0.9} cor="#475569" />
+        <rect x="350" y="60" width="8" height="18" rx="2" fill={L} />
+        <path d="M354 60 v-8" stroke={L} strokeWidth="2" />
+        <rect x="40" y="90" width="70" height="50" fill="#FEF3C7" stroke="#CA8A04" strokeWidth="2" />
+        <text x="75" y="110" textAnchor="middle" fontSize="10" fontWeight="700" fill="#92400E">ESPAÇO</text>
+        <text x="75" y="124" textAnchor="middle" fontSize="10" fontWeight="700" fill="#92400E">CONFINADO</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Tripé sobre a boca de visita, com ponto de ancoragem no alto', ponto: [200, 22], marca: [130, 25] },
+      { nome: 'Guincho de resgate: tira a pessoa sem ninguém entrar', ponto: [251, 92], marca: [300, 40] },
+      { nome: 'Cabo preso na argola do cinturão do trabalhador', ponto: [200, 185], marca: [120, 200] },
+      { nome: 'Trabalhador autorizado com detector e rádio', ponto: [200, 230], marca: [280, 240] },
+      { nome: 'Vigia fora, junto à entrada, o tempo todo (33.3.4)', ponto: [330, 80], marca: [385, 130] },
+      { nome: 'Sinalização na entrada (33.3.1)', ponto: [75, 115], marca: [25, 60] },
+    ],
+  },
+  'resgate-certo': {
+    titulo: 'Vigia aciona o resgate de fora',
+    tom: 'certo',
+    desenho: (
+      <g>
+        <path d="M0 140 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="0" y="142" width="400" height="158" fill="#E7E5E4" />
+        <rect x="160" y="142" width="80" height="158" fill="#57534E" />
+        <path d="M200 20 L130 140 M200 20 L270 140" stroke="#475569" strokeWidth="7" strokeLinecap="round" />
+        <rect x="236" y="70" width="30" height="24" rx="4" fill="#DC2626" stroke={L} />
+        <path d="M251 82 L200 22 L200 210" stroke="#1F2937" strokeWidth="2" fill="none" />
+        <Boneco x={200} y={290} s={0.8} girar={0} />
+        <Boneco x={320} y={138} s={0.9} cor="#475569" />
+        <rect x="338" y="45" width="8" height="18" rx="2" fill={L} />
+        <path d="M355 40 q8 -8 0 -16 M362 46 q14 -14 0 -28" stroke="#10B981" strokeWidth="3" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Vigia fica fora e chama a equipe de resgate pelo rádio', ponto: [342, 55], marca: [385, 100] },
+      { nome: 'Retirada pelo guincho, sem ninguém entrar', ponto: [251, 82], marca: [300, 25] },
+      { nome: 'Trabalhador preso ao cabo desde a entrada', ponto: [200, 215], marca: [110, 230] },
+    ],
+  },
+  'resgate-errado': {
+    titulo: 'Colega desce sem equipamento para socorrer',
+    tom: 'errado',
+    desenho: (
+      <g>
+        <path d="M0 140 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="0" y="142" width="400" height="158" fill="#E7E5E4" />
+        <rect x="160" y="142" width="80" height="158" fill="#57534E" />
+        <Boneco x={200} y={300} s={0.8} girar={80} />
+        <Boneco x={205} y={230} s={0.8} cor="#475569" />
+        <path d="M180 160 q-10 -10 0 -20 M220 170 q10 -10 0 -20" stroke="#DC2626" strokeWidth="3" fill="none" />
+        <path d="M290 40 L330 90 M330 40 L290 90" stroke="#DC2626" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Trabalhador desmaiado pela atmosfera perigosa', ponto: [190, 290], marca: [100, 280] },
+      { nome: 'Colega entra sem respirador e sem cabo: vira a segunda vítima', ponto: [205, 180], marca: [110, 180] },
+      { nome: 'Sem vigia, ninguém aciona o resgate', ponto: [310, 120], marca: [370, 170] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;
