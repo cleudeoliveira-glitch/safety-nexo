@@ -115,6 +115,49 @@ function Escada({ pe, topo, degraus = 9 }: { pe: [number, number]; topo: [number
   );
 }
 
+function Empilhadeira({ x = 0, y = 0, carga = 'baixa' }: { x?: number; y?: number; carga?: 'baixa' | 'alta' | 'nenhuma' }) {
+  const cy = carga === 'alta' ? -150 : -40;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x="40" y="-90" width="120" height="60" rx="8" fill="#F59E0B" stroke={L} strokeWidth="2" />
+      <rect x="140" y="-110" width="40" height="80" rx="6" fill="#D97706" stroke={L} strokeWidth="2" />
+      <path d="M60 -90 V-170 H130 V-90" stroke="#334155" strokeWidth="6" fill="none" />
+      <rect x="22" y="-200" width="14" height="190" fill="#475569" />
+      <path d="M36 -60 L60 -80" stroke="#64748B" strokeWidth="6" />
+      <path d="M29 -200 V-30" stroke="#94A3B8" strokeWidth="2" strokeDasharray="4 3" />
+      <path d={`M22 ${cy} H-50 M22 ${cy - 50} V${cy}`} stroke="#1F2937" strokeWidth="6" />
+      {carga !== 'nenhuma' && <rect x="-55" y={cy - 50} width="70" height="46" fill="#C8A26B" stroke={L} strokeWidth="2" />}
+      <circle cx="60" cy="-22" r="22" fill="#111827" /><circle cx="60" cy="-22" r="8" fill="#9CA3AF" />
+      <circle cx="150" cy="-22" r="18" fill="#111827" /><circle cx="150" cy="-22" r="6" fill="#9CA3AF" />
+      <rect x="110" y="-128" width="10" height="20" fill="#2563EB" />
+      <rect x="70" y="-80" width="30" height="20" fill="#fff" stroke={L} />
+    </g>
+  );
+}
+
+function Sinal({ x, braco }: { x: number; braco: 'icar' | 'baixar' | 'parar' | 'emergencia' }) {
+  const c = '#0E4A5B';
+  const bracos = {
+    icar: 'M0 -88 L-18 -60 M0 -88 L10 -118 L10 -140',
+    baixar: 'M0 -88 L-18 -60 M0 -88 L22 -60 L26 -40',
+    parar: 'M0 -88 L-18 -60 M0 -88 L46 -88',
+    emergencia: 'M0 -88 L-46 -88 M0 -88 L46 -88',
+  }[braco];
+  return (
+    <g transform={`translate(${x} 270)`}>
+      <path d="M0 -50 L-12 0 M0 -50 L12 0" stroke={c} strokeWidth="8" strokeLinecap="round" />
+      <path d="M0 -94 L0 -50" stroke={c} strokeWidth="11" strokeLinecap="round" />
+      <path d={bracos} stroke={c} strokeWidth="7" strokeLinecap="round" fill="none" />
+      <circle cx="0" cy="-106" r="11" fill="#E8C4A0" stroke={L} strokeWidth="1.5" />
+      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#F5B83D" stroke={L} strokeWidth="1.5" />
+      {braco === 'icar' && <path d="M-2 -158 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
+      {braco === 'baixar' && <path d="M14 -30 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
+      {braco === 'parar' && <path d="M30 -100 h30 M30 -76 h30" stroke="#DC2626" strokeWidth="2.5" />}
+      {braco === 'emergencia' && <path d="M-60 -100 h-14 M60 -100 h14 M-60 -76 h-14 M60 -76 h14" stroke="#DC2626" strokeWidth="2.5" />}
+    </g>
+  );
+}
+
 const FIGURAS = {
   hierarquia: {
     titulo: 'Ordem das medidas de prevenção (NR-01)',
@@ -863,6 +906,216 @@ const FIGURAS = {
       { nome: 'Regulagem e pino travados', ponto: [160, 190], marca: [210, 170] },
       { nome: 'Contraventamento: impede que as escoras tombem', ponto: [110, 200], marca: [30, 180] },
       { nome: 'Base firme e nivelada; nada de escora em cima de tijolo', ponto: [350, 284], marca: [385, 250] },
+    ],
+  },
+
+  empilhadeira: {
+    titulo: 'Empilhadeira: as partes',
+    desenho: (<g><path d="M0 290 H400" stroke={L} strokeWidth="4" /><Empilhadeira x={150} y={290} carga="nenhuma" /></g>),
+    pecas: [
+      { nome: 'Garfos: sempre por inteiro debaixo da carga', ponto: [130, 250], marca: [90, 210] },
+      { nome: 'Torre (mastro) com correntes de elevação', ponto: [179, 150], marca: [120, 120] },
+      { nome: 'Protetor do operador (teto)', ponto: [245, 120], marca: [245, 70] },
+      { nome: 'Contrapeso: equilibra a carga; nunca ponha peso extra', ponto: [315, 220], marca: [370, 190] },
+      { nome: 'Plaqueta de capacidade (11.1.3.2)', ponto: [235, 220], marca: [235, 270 + 10] },
+      { nome: 'Cinto de segurança do operador', ponto: [265, 172], marca: [330, 130] },
+      { nome: 'Buzina e sinal luminoso (11.1.7)', ponto: [265, 165], marca: [300, 40] },
+    ],
+  },
+  'carga-certo': {
+    titulo: 'Carga baixa e garfos inteiros', tom: 'certo',
+    desenho: (<g><path d="M0 290 H400" stroke={L} strokeWidth="4" /><Empilhadeira x={170} y={290} carga="baixa" /></g>),
+    pecas: [
+      { nome: 'Carga a uns 15 cm do chão ao circular, com a torre inclinada para trás', ponto: [150, 240], marca: [80, 160] },
+      { nome: 'Peso dentro da plaqueta e com o centro de carga indicado', ponto: [240, 220], marca: [300, 280] },
+    ],
+  },
+  'carga-errado': {
+    titulo: 'Carga alta circulando', tom: 'errado',
+    desenho: (<g><path d="M0 290 H400" stroke={L} strokeWidth="4" /><Empilhadeira x={170} y={290} carga="alta" /></g>),
+    pecas: [
+      { nome: 'Carga levantada em movimento: a empilhadeira tomba na curva ou na frenagem', ponto: [150, 120], marca: [70, 60] },
+      { nome: 'Ninguém debaixo da carga nem dos garfos', ponto: [140, 230], marca: [60, 250] },
+    ],
+  },
+  'ponte-rolante': {
+    titulo: 'Ponte rolante',
+    desenho: (
+      <g>
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        <rect x="20" y="40" width="16" height="250" fill="#94A3B8" /><rect x="364" y="40" width="16" height="250" fill="#94A3B8" />
+        <rect x="14" y="56" width="372" height="10" fill="#64748B" />
+        <rect x="30" y="66" width="340" height="24" fill="#F59E0B" stroke={L} strokeWidth="2" />
+        <text x="120" y="83" fontSize="12" fontWeight="800" fill={L}>CAPACIDADE 5 t</text>
+        <rect x="220" y="90" width="50" height="26" fill="#334155" />
+        <path d="M245 116 V200" stroke="#94A3B8" strokeWidth="3" />
+        <path d="M245 200 q-12 0 -12 14 q0 16 14 16 q12 0 12 -10" stroke="#475569" strokeWidth="6" fill="none" />
+        <path d="M246 206 l12 10" stroke="#DC2626" strokeWidth="3" />
+        <path d="M200 116 Q190 180 196 220" stroke="#111827" strokeWidth="2" />
+        <rect x="186" y="220" width="20" height="36" rx="4" fill="#FACC15" stroke={L} />
+        <circle cx="196" cy="230" r="4" fill="#DC2626" />
+        <rect x="358" y="74" width="10" height="10" fill="#DC2626" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Caminho de rolamento: trilhos nas vigas laterais', ponto: [60, 61], marca: [60, 30] },
+      { nome: 'Ponte (viga principal) com a capacidade escrita', ponto: [140, 78], marca: [120, 130] },
+      { nome: 'Carro (trole) com a talha', ponto: [245, 103], marca: [310, 130] },
+      { nome: 'Gancho com trava de segurança', ponto: [252, 212], marca: [310, 230] },
+      { nome: 'Botoeira com botão de emergência', ponto: [196, 238], marca: [130, 250] },
+      { nome: 'Fim de curso: limita o movimento', ponto: [363, 79], marca: [340, 30] },
+    ],
+  },
+  talha: {
+    titulo: 'Talha manual de corrente',
+    desenho: (
+      <g>
+        <path d="M100 20 H300" stroke="#475569" strokeWidth="12" />
+        <path d="M200 26 q-10 0 -10 12 q0 12 10 12" stroke="#475569" strokeWidth="6" fill="none" />
+        <rect x="165" y="50" width="70" height="60" rx="10" fill="#DC2626" stroke={L} strokeWidth="2" />
+        <circle cx="200" cy="80" r="16" fill="#991B1B" />
+        <path d="M188 110 V220" stroke="#64748B" strokeWidth="5" strokeDasharray="6 3" />
+        <path d="M230 105 Q260 190 236 260 M244 105 Q280 190 252 260" stroke="#94A3B8" strokeWidth="3" strokeDasharray="5 3" fill="none" />
+        <path d="M188 220 q-12 0 -12 14 q0 16 14 16 q12 0 12 -10" stroke="#475569" strokeWidth="6" fill="none" />
+        <path d="M189 226 l12 10" stroke="#FACC15" strokeWidth="3" />
+        <rect x="150" y="250" width="80" height="40" fill="#C8A26B" stroke={L} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Gancho superior em ponto de suspensão aprovado', ponto: [195, 40], marca: [130, 50] },
+      { nome: 'Corpo com a capacidade gravada', ponto: [220, 70], marca: [290, 70] },
+      { nome: 'Corrente de carga', ponto: [188, 170], marca: [120, 160] },
+      { nome: 'Corrente de manobra: puxe de lado, nunca debaixo da carga', ponto: [262, 190], marca: [330, 190] },
+      { nome: 'Gancho inferior com trava', ponto: [195, 232], marca: [120, 240] },
+    ],
+  },
+  guindastes: {
+    titulo: 'Guindauto (munck) e guindaste móvel',
+    desenho: (
+      <g>
+        <path d="M0 280 H400" stroke={L} strokeWidth="4" />
+        <rect x="10" y="215" width="150" height="40" fill="#2563EB" stroke={L} /><rect x="130" y="185" width="40" height="45" fill="#1D4ED8" stroke={L} />
+        <circle cx="40" cy="262" r="14" fill="#111827" /><circle cx="140" cy="262" r="14" fill="#111827" />
+        <rect x="104" y="170" width="20" height="45" fill="#F59E0B" stroke={L} />
+        <path d="M114 175 L40 90" stroke="#F59E0B" strokeWidth="12" strokeLinecap="round" />
+        <path d="M40 90 V180" stroke="#94A3B8" strokeWidth="2" /><path d="M40 180 q-8 0 -8 9 q0 10 9 10 q8 0 8 -6" stroke="#475569" strokeWidth="4" fill="none" />
+        <path d="M100 250 V276 M84 276 H116" stroke="#334155" strokeWidth="6" /><rect x="80" y="276" width="40" height="5" fill="#A16207" />
+        <rect x="220" y="215" width="170" height="40" fill="#F59E0B" stroke={L} /><rect x="230" y="190" width="40" height="30" fill="#D97706" stroke={L} />
+        <circle cx="250" cy="262" r="14" fill="#111827" /><circle cx="300" cy="262" r="14" fill="#111827" /><circle cx="360" cy="262" r="14" fill="#111827" />
+        <path d="M330 210 L250 50" stroke="#FACC15" strokeWidth="14" strokeLinecap="round" /><path d="M300 150 L250 50" stroke="#EAB308" strokeWidth="9" />
+        <path d="M250 50 V160" stroke="#94A3B8" strokeWidth="2" />
+        <path d="M228 250 V276 M212 276 H244 M380 250 V276 M364 276 H396" stroke="#334155" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Lança do munck: respeite a tabela de carga para cada alcance', ponto: [80, 135], marca: [30, 60] },
+      { nome: 'Patolas (estabilizadores) abertas e apoiadas em calços firmes', ponto: [100, 278], marca: [160, 290 - 50] },
+      { nome: 'Comando: o operador vê a carga ou é guiado pelo sinaleiro', ponto: [114, 195], marca: [190, 150] },
+      { nome: 'Guindaste móvel: lança telescópica e tabela de carga por raio', ponto: [290, 130], marca: [350, 80] },
+      { nome: 'Patolas do guindaste: terreno avaliado antes de içar', ponto: [228, 276], marca: [200, 290 - 70] },
+    ],
+  },
+  acessorios: {
+    titulo: 'Acessórios de içamento',
+    desenho: (
+      <g>
+        <path d="M30 30 V230" stroke="#7C3AED" strokeWidth="18" strokeLinecap="round" />
+        <rect x="20" y="110" width="20" height="30" fill="#fff" stroke={L} />
+        <path d="M110 40 q-14 0 -14 16 q0 16 14 16 M110 40 q14 0 14 16 q0 16 -14 16 M110 72 V230" stroke="#64748B" strokeWidth="6" fill="none" />
+        <path d="M100 74 h20 v14 h-20z" fill="#94A3B8" />
+        <path d="M180 60 q0 -30 30 -30 q30 0 30 30 V120 H180Z" fill="none" stroke="#475569" strokeWidth="10" />
+        <path d="M170 120 H250" stroke="#334155" strokeWidth="10" strokeLinecap="round" />
+        <path d="M300 40 V90 q-24 0 -24 26 q0 28 26 28 q24 0 24 -18" stroke="#475569" strokeWidth="10" fill="none" />
+        <path d="M302 96 l22 18" stroke="#FACC15" strokeWidth="4" />
+        <circle cx="210" cy="180" r="14" fill="none" stroke="#475569" strokeWidth="6" />
+        <path d="M200 192 L160 270 M220 192 L260 270" stroke="#475569" strokeWidth="5" strokeDasharray="8 4" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Cinta de poliéster: cor e etiqueta dizem a carga máxima. Sem etiqueta, não use', ponto: [30, 125], marca: [70, 290 - 20] },
+      { nome: 'Cabo de aço com olhal e sapatilha', ponto: [110, 56], marca: [110, 18] },
+      { nome: 'Manilha: pino todo rosqueado; carga no corpo, não de lado', ponto: [210, 45], marca: [250, 18] },
+      { nome: 'Gancho com trava de segurança', ponto: [312, 105], marca: [370, 80] },
+      { nome: 'Eslinga de corrente com anel e duas pernas', ponto: [180, 230], marca: [130, 250] },
+    ],
+  },
+  'cabo-defeitos': {
+    titulo: 'Cabo de aço: quando tirar de uso',
+    desenho: (
+      <g stroke={L}>
+        {[50, 120, 190, 260].map((y) => <rect key={y} x="30" y={y} width="340" height="22" rx="11" fill="#94A3B8" strokeWidth="1.5" />)}
+        {[50, 120, 190, 260].map((y) => <path key={y} d={`M40 ${y + 4} l14 14 M70 ${y + 4} l14 14 M100 ${y + 4} l14 14 M130 ${y + 4} l14 14`} stroke="#64748B" strokeWidth="2" />)}
+        <path d="M220 52 l10 -14 M232 52 l14 -10 M244 52 l6 -16" stroke="#DC2626" strokeWidth="2.5" />
+        <path d="M200 120 Q240 132 280 120 L280 142 Q240 134 200 142Z" fill="#fff" stroke="none" />
+        <ellipse cx="240" cy="201" rx="40" ry="24" fill="#94A3B8" strokeWidth="1.5" /><path d="M210 190 q30 -24 60 0 M210 212 q30 24 60 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />
+        <path d="M200 260 L240 250 L280 260 L280 282 L240 272 L200 282Z" fill="#94A3B8" stroke="#DC2626" strokeWidth="2" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Fios rompidos', ponto: [232, 46], marca: [300, 30] },
+      { nome: 'Amassado ou achatado', ponto: [240, 131], marca: [320, 110] },
+      { nome: 'Gaiola de passarinho: as pernas abrem', ponto: [270, 201], marca: [330, 180] },
+      { nome: 'Dobra ou nó (cotovelo)', ponto: [240, 252], marca: [320, 245] },
+    ],
+  },
+  'angulo-eslinga': {
+    titulo: 'Quanto mais aberta a eslinga, mais peso em cada perna',
+    desenho: (
+      <g>
+        {[{ x: 40, a: 2, f: '50%' }, { x: 120, a: 30, f: '58%' }, { x: 215, a: 45, f: '71%' }, { x: 330, a: 60, f: '100%' }].map(({ x, a, f }, i) => {
+          const lg = 64; const dx = Math.sin((a * Math.PI) / 180) * lg; const dy = Math.cos((a * Math.PI) / 180) * lg;
+          const w = Math.max(50, 2 * dx + 16);
+          return (
+            <g key={x}>
+              <circle cx={x} cy={60} r="7" fill="none" stroke="#475569" strokeWidth="4" />
+              <path d={`M${x} 67 L${x - dx} ${67 + dy} M${x} 67 L${x + dx} ${67 + dy}`} stroke="#475569" strokeWidth="4" />
+              <rect x={x - w / 2} y={67 + dy} width={w} height="34" fill="#C8A26B" stroke={L} />
+              <text x={x} y={200} textAnchor="middle" fontSize="15" fontWeight="800" fill={['#10B981', '#10B981', '#D97706', '#DC2626'][i]}>{['0°', '60°', '90°', '120°'][i]}</text>
+              <text x={x} y={222} textAnchor="middle" fontSize="15" fontWeight="700" fill={L}>{f}</text>
+              <text x={x} y={238} textAnchor="middle" fontSize="11" fill={L}>por perna</text>
+            </g>
+          );
+        })}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Ângulo entre as pernas pequeno: cada perna leva perto da metade do peso', ponto: [40, 52], marca: [40, 18] },
+      { nome: 'Até 60°: o mais indicado na maioria dos içamentos', ponto: [120, 52], marca: [120, 18] },
+      { nome: 'A 90° cada perna já leva 71% do peso', ponto: [215, 52], marca: [215, 18] },
+      { nome: 'A 120° cada perna leva o peso inteiro: evite', ponto: [330, 52], marca: [330, 18] },
+    ],
+  },
+  'sinais-mao': {
+    titulo: 'Sinais de mão usuais (ISO 16715): combine antes com o operador',
+    desenho: (
+      <g>
+        <Sinal x={55} braco="icar" /><Sinal x={155} braco="baixar" /><Sinal x={255} braco="parar" /><Sinal x={350} braco="emergencia" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Içar: braço para cima, indicador girando', ponto: [65, 140], marca: [40, 30] },
+      { nome: 'Baixar: braço para baixo, indicador girando', ponto: [180, 230], marca: [190, 120] },
+      { nome: 'Parar: braço estendido, palma para baixo, indo e voltando na horizontal', ponto: [300, 182], marca: [290, 110] },
+      { nome: 'Parada de emergência: os dois braços estendidos, indo e voltando rápido', ponto: [395, 182], marca: [380, 110] },
+    ],
+  },
+  armazenagem: {
+    titulo: 'Armazenagem (11.3)',
+    desenho: (
+      <g>
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        <rect x="0" y="20" width="14" height="270" fill="#CBD5E1" />
+        {[60, 200].map((x) => <g key={x}><path d={`M${x} 290 V60 M${x + 110} 290 V60`} stroke="#2563EB" strokeWidth="6" />{[200, 120].map((y) => <path key={y} d={`M${x} ${y} H${x + 110}`} stroke="#F97316" strokeWidth="6" />)}<rect x={x + 10} y="155" width="40" height="42" fill="#C8A26B" stroke={L} /><rect x={x + 58} y="155" width="40" height="42" fill="#C8A26B" stroke={L} /><rect x={x + 10} y="240" width="90" height="48" fill="#C8A26B" stroke={L} /></g>)}
+        <path d="M14 270 H60" stroke="#0E4A5B" strokeWidth="2" /><text x="16" y="262" fontSize="11" fontWeight="700" fill="#0E4A5B">0,50 m</text>
+        <rect x="64" y="96" width="30" height="16" fill="#fff" stroke={L} />
+        <rect x="350" y="200" width="14" height="30" rx="4" fill="#DC2626" /><rect x="340" y="170" width="34" height="20" fill="#DC2626" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Pelo menos 0,50 m das paredes (11.3.3)', ponto: [37, 270], marca: [37, 230] },
+      { nome: 'Placa com a carga máxima por nível: não passe do peso', ponto: [79, 104], marca: [79, 40] },
+      { nome: 'Corredor livre: nada que atrapalhe a passagem e a luz (11.3.4)', ponto: [185, 260], marca: [185, 40] },
+      { nome: 'Extintores, portas e saídas sempre desobstruídos (11.3.2)', ponto: [357, 190], marca: [370, 130] },
     ],
   },
 } satisfies Record<string, Figura>;
