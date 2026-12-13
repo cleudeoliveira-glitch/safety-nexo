@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconeSlide, SeloTema, Trabalhador } from '@/components/SlideArte';
 import type { IconeSlide as NomeIconeSlide } from '@/components/SlideArte';
+import { FiguraTecnica } from '@/components/FigurasTreinamento';
 import { MATERIAIS, Material } from '@/lib/materiais';
 import { libera, planoMinimo, usePlano } from '@/lib/plano';
 
-type Aba = 'slides' | 'roteiro' | 'prova';
+type Aba = 'slides' | 'ficha' | 'roteiro' | 'prova';
 
 // Material pronto dos treinamentos: slides para mostrar no celular ou na TV, roteiro do instrutor e prova com gabarito.
 // Tudo fica no próprio site: depois de abrir uma vez com internet, abre sem sinal (o endereço muda só depois do #).
@@ -53,7 +54,7 @@ export default function PaginaMaterial() {
       </div>
 
       <div role="tablist" className="flex flex-wrap gap-2 print:hidden">
-        {([['slides', 'Slides'], ['roteiro', 'Roteiro do instrutor'], ['prova', 'Prova']] as [Aba, string][]).map(([v, nome]) => (
+        {([['slides', 'Slides'], ...(m.ficha ? [['ficha', 'Ficha e apoio ao instrutor']] : []), ['roteiro', 'Roteiro do instrutor'], ['prova', 'Prova']] as [Aba, string][]).map(([v, nome]) => (
           <button key={v} role="tab" aria-selected={aba === v} onClick={() => setAba(v)}
             className={`rounded-card px-4 py-2 text-sm font-semibold ${aba === v ? 'bg-primary text-white' : 'border border-border bg-white'}`}>{nome}</button>
         ))}
@@ -90,6 +91,8 @@ export default function PaginaMaterial() {
 
       {cheia && aba === 'slides' && <TelaCheia m={m} n={n} total={total} ir={ir} fechar={() => setCheia(false)} />}
 
+      {aba === 'ficha' && m.ficha && (liberado ? <FichaTreinamento m={m} /> : null)}
+
       {aba === 'roteiro' && (liberado ? (
         <ol className="space-y-4">
           {m.slides.map((s, i) => (
@@ -103,6 +106,8 @@ export default function PaginaMaterial() {
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{s.errado.map((p) => <li key={p}>{p}</li>)}</ul>
               </>)}
               {s.exemplo && <p className="mt-3 text-sm"><strong>No dia a dia:</strong> {s.exemplo}</p>}
+              {s.alerta && <p className="mt-3 text-sm"><strong>Atenção:</strong> {s.alerta}</p>}
+              {s.figuras && <p className="mt-3 text-sm text-text/60">Desenho no slide: o instrutor pode apontar as peças pela numeração.</p>}
               <p className="mt-3 rounded-lg bg-background p-3 text-sm"><strong>O que falar:</strong> {s.fala}</p>
             </li>
           ))}
@@ -310,6 +315,47 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
   );
 
   const icone: NomeIconeSlide = s.icone ?? tema;
+  // Slide com desenho: não prende no formato de TV, para a legenda das peças nunca ficar cortada.
+  if (s.figuras?.length) return (
+    <section className={`${base.replace('xl:aspect-video', '')} min-h-[60vh] border border-border bg-white sm:min-h-[420px]`}>
+      <Enfeite />
+      <Topo m={m} n={n} s={s} icone={icone} semSelo />
+      <div className="relative grid flex-1 gap-4 py-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6">
+        <div className={`grid min-w-0 gap-3 ${s.figuras.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+          {s.figuras.map((f) => <FiguraTecnica key={f} nome={f} compacta={s.figuras!.length > 1} />)}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">
+          {s.passos ? (
+            <ol className="space-y-2.5">
+              {s.pontos.map((p, i) => (
+                <li key={p} className="flex items-center gap-3 text-base sm:text-lg">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-menta">{i + 1}</span>
+                  <span className="min-w-0 break-words">{p}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <ul className="grid gap-2">
+              {s.pontos.map((p) => {
+                const [rotulo, ...resto] = p.split(': ');
+                const temRotulo = resto.length > 0 && rotulo.length <= 14;
+                return (
+                  <li key={p} className="flex items-start gap-3 rounded-xl bg-background p-3 text-base sm:text-lg">
+                    <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full border-[3px] border-success" aria-hidden />
+                    <span className="min-w-0 break-words">{temRotulo ? <><strong className="text-primary">{rotulo}:</strong> {resto.join(': ')}</> : p}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {s.alerta && <Alerta texto={s.alerta} />}
+          {s.exemplo && <p className="rounded-xl bg-primary p-3 text-base text-white"><strong className="text-menta">No dia a dia: </strong>{s.exemplo}</p>}
+        </div>
+      </div>
+      <Rodape m={m} n={n} />
+    </section>
+  );
+
   return (
     <section className={`${base} min-h-[60vh] border border-border bg-white sm:min-h-[420px]`}>
       <Enfeite />
@@ -340,6 +386,7 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
             </ul>
           )}
         </div>
+        {s.alerta && <div className="lg:col-span-2"><Alerta texto={s.alerta} /></div>}
         {s.exemplo && (
           <aside className="relative flex flex-col justify-center overflow-hidden rounded-2xl bg-primary p-5 text-white">
             <span className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-menta/20" aria-hidden />
@@ -353,7 +400,55 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
   );
 }
 
-function Topo({ m, n, s, icone }: { m: Material; n: number; s: Material['slides'][number]; icone: NomeIconeSlide }) {
+function Alerta({ texto }: { texto: string }) {
+  return (
+    <p className="flex items-start gap-3 rounded-xl border-2 border-warning bg-warning/10 p-3 text-base font-medium sm:text-lg">
+      <IconeSlide nome="alerta" className="mt-0.5 h-6 w-6 shrink-0 text-warning" /><span className="min-w-0 break-words"><strong>Atenção:</strong> {texto}</span>
+    </p>
+  );
+}
+
+// Ficha do treinamento: o que a norma pede, o que é orientação, e o apoio para quem vai ministrar.
+function FichaTreinamento({ m }: { m: Material }) {
+  const f = m.ficha!;
+  const linhas: [string, string][] = [
+    ['Norma e itens', f.base],
+    ['Tipo', f.categoria === 'obrigatorio' ? 'Obrigatório por norma' : 'Capacitação complementar (o assunto vem da norma, mas ela não fixa um curso com esse nome)'],
+    ['Objetivo', f.objetivo],
+    ['Público', m.publico],
+    ['Requisitos para participar', f.requisitos],
+    ['Carga horária', m.cargaHoraria],
+    ['Reciclagem', f.reciclagem],
+    ['Quem pode ministrar', f.instrutor],
+    ['Parte prática', f.pratica],
+    ['Avaliação e comprovação', f.avaliacao],
+  ];
+  const grupo = (titulo: string, itens: string[]) => (
+    <div className="break-inside-avoid">
+      <h3 className="font-semibold text-primary">{titulo}</h3>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">{itens.map((i) => <li key={i}>{i}</li>)}</ul>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <dl className="divide-y divide-border rounded-card border border-border bg-white">
+        {linhas.map(([k, v]) => (
+          <div key={k} className="grid gap-1 p-4 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-sm font-semibold text-text/70">{k}</dt><dd className="min-w-0 break-words text-sm">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-4 rounded-card border border-border bg-white p-5 md:grid-cols-3">
+        {grupo('Perguntas para a turma', f.perguntas)}
+        {grupo('Demonstrações práticas', f.demonstracoes)}
+        {grupo('Situações para discutir', f.situacoes)}
+      </div>
+      <p className="text-xs text-text/50">Conteúdo programático: são os títulos dos slides, na aba Roteiro do instrutor. Quando a norma não fixa um requisito, a ficha diz isso e traz só a orientação.</p>
+    </div>
+  );
+}
+
+function Topo({ m, n, s, icone, semSelo = false }: { m: Material; n: number; s: Material['slides'][number]; icone: NomeIconeSlide; semSelo?: boolean }) {
   return (
     <div className="relative flex items-center gap-3 sm:gap-4 sm:pr-28 xl:pr-36">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-extrabold text-menta shadow-md sm:h-14 sm:w-14 sm:text-xl xl:h-16 xl:w-16 xl:text-2xl">
@@ -364,7 +459,7 @@ function Topo({ m, n, s, icone }: { m: Material; n: number; s: Material['slides'
         <h2 className="break-words text-xl font-bold leading-tight text-primary sm:text-3xl xl:text-4xl">{s.titulo}</h2>
         <span className="mt-2 block h-1 w-16 rounded-full sm:w-20" style={{ background: DEGRADE_DOC }} aria-hidden />
       </div>
-      {icone !== 'check' && <div className="absolute -right-2 -top-2 hidden w-24 sm:block xl:w-32"><SeloTema nome={icone} className="w-full" /></div>}
+      {icone !== 'check' && !semSelo && <div className="absolute -right-2 -top-2 hidden w-24 sm:block xl:w-32"><SeloTema nome={icone} className="w-full" /></div>}
     </div>
   );
 }
@@ -422,7 +517,7 @@ function Lista() {
             <a href={`/material#${m.codigo}`} className="flex h-full flex-col rounded-card border border-border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40">
               <span className="flex items-center gap-2 text-sm font-bold text-success"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-menta"><IconeSlide nome={m.icone ?? 'escudo'} className="h-5 w-5" /></span>{m.norma}{m.tipo === 'palestra' && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Palestra</span>}</span>
               <span className="mt-1 text-lg font-semibold text-primary">{m.nome}</span>
-              <span className="mt-2 flex-1 text-sm text-text/60">{m.slides.length} slides · prova com {m.prova.length} questões</span>
+              <span className="mt-2 flex-1 text-sm text-text/60">{m.slides.length} slides · prova com {m.prova.length} questões{m.slides.some((s) => s.figuras) ? ' · com desenhos identificados' : ''}</span>
               <span className="mt-3 text-sm font-semibold text-primary">Abrir →</span>
             </a>
           </li>
