@@ -382,8 +382,9 @@ export const CATALOGO: ModeloTreinamento[] = [
   {
     nome: 'Frigoríficos: abate e processamento de carnes',
     norma: 'NR-36',
-    cargaHoraria: null,
-    validadeMeses: null,
+    // Inicial de 4 h antes de começar (36.16.4) e periódico anual de 2 h (36.16.4.1).
+    cargaHoraria: 4,
+    validadeMeses: 12,
     conteudo: ['Riscos da atividade', 'Uso de facas e ferramentas cortantes', 'Ambientes frios e pausas de recuperação térmica', 'Ergonomia e rodízio de tarefas', 'Máquinas e equipamentos', 'Uso de EPIs'],
   },
   {

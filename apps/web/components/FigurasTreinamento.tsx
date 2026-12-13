@@ -1531,6 +1531,671 @@ const FIGURAS = {
       { nome: 'Sem vigia, ninguém aciona o resgate', ponto: [310, 120], marca: [370, 170] },
     ],
   },
+  'choque-caminho': {
+    titulo: 'Caminho da corrente no choque',
+    desenho: (
+      <g>
+        <Pontas />
+        <Boneco x={200} y={270} s={2} cor="#475569" />
+        <path d="M120 60 H160 L162 88" stroke="#F59E0B" strokeWidth="5" fill="none" />
+        <path d="M110 52 l14 10 l-14 10" stroke="#F59E0B" strokeWidth="4" fill="none" />
+        <path d="M162 92 Q190 120 198 150 Q205 200 222 262" stroke="#DC2626" strokeWidth="5" strokeDasharray="10 6" fill="none" />
+        <path d="M188 146 q10 -12 20 0 q-4 14 -10 18 q-6 -4 -10 -18z" fill="#DC2626" />
+        <path d="M210 274 H300" stroke="#78716C" strokeWidth="6" />
+        <path d="M290 274 v12 M280 286 h20 M284 292 h12 M288 298 h4" stroke="#78716C" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Mão encosta na parte energizada', ponto: [160, 80], marca: [80, 110] },
+      { nome: 'A corrente atravessa o peito e pode parar o coração', ponto: [198, 155], marca: [300, 120] },
+      { nome: 'Sai pelos pés para o chão (terra)', ponto: [222, 262], marca: [320, 230] },
+      { nome: 'Os músculos travam: a mão pode não conseguir soltar', ponto: [150, 120], marca: [60, 180] },
+    ],
+  },
+  desenergizacao: {
+    titulo: 'Desenergização na ordem do item 10.5.1',
+    vb: '0 0 400 320',
+    desenho: (
+      <g>
+        {[
+          ['a', 'Seccionar', '#0E4A5B'], ['b', 'Bloquear', '#0E4A5B'], ['c', 'Testar ausência', '#0E4A5B'],
+          ['d', 'Aterrar', '#0E4A5B'], ['e', 'Proteger vizinhos', '#0E4A5B'], ['f', 'Sinalizar', '#0E4A5B'],
+        ].map(([l, t], i) => {
+          const x = 10 + (i % 3) * 130; const y = 10 + Math.floor(i / 3) * 155;
+          return (
+            <g key={l}>
+              <rect x={x} y={y} width="120" height="145" rx="10" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" />
+              <text x={x + 60} y={y + 138} textAnchor="middle" fontSize="13" fontWeight="700" fill={L}>{t}</text>
+            </g>
+          );
+        })}
+        {/* a seccionar: chave aberta */}
+        <path d="M30 100 H55 M95 100 H120" stroke={L} strokeWidth="4" /><path d="M55 100 L92 72" stroke="#DC2626" strokeWidth="5" strokeLinecap="round" /><circle cx="55" cy="100" r="4" fill={L} /><circle cx="95" cy="100" r="4" fill={L} />
+        {/* b bloquear */}
+        <rect x="160" y="50" width="50" height="60" rx="4" fill="#94A3B8" stroke={L} /><rect x="190" y="90" width="22" height="20" rx="3" fill="#DC2626" stroke={L} /><path d="M194 90 v-8 q7 -9 14 0 v8" stroke="#475569" strokeWidth="3" fill="none" />
+        {/* c testar */}
+        <rect x="290" y="40" width="40" height="70" rx="8" fill="#FACC15" stroke={L} strokeWidth="2" /><path d="M310 110 V125" stroke={L} strokeWidth="4" /><circle cx="310" cy="58" r="7" fill="#16A34A" /><text x="310" y="88" textAnchor="middle" fontSize="11" fontWeight="700" fill={L}>0 V</text>
+        {/* d aterrar */}
+        <path d="M40 200 H120 M60 200 V240 M80 200 V240 M100 200 V240" stroke={L} strokeWidth="3" /><path d="M70 240 H110 M80 248 H100 M86 256 H94" stroke="#16A34A" strokeWidth="4" /><path d="M60 240 Q60 250 80 250" stroke="#16A34A" strokeWidth="3" fill="none" />
+        {/* e proteger */}
+        <path d="M160 190 V260" stroke="#DC2626" strokeWidth="5" /><rect x="180" y="185" width="40" height="80" rx="4" fill="#FDE68A" fillOpacity="0.7" stroke="#CA8A04" strokeWidth="3" /><path d="M235 190 V260" stroke="#16A34A" strokeWidth="5" />
+        {/* f sinalizar */}
+        <rect x="290" y="180" width="70" height="80" rx="6" fill="#DC2626" stroke={L} /><text x="325" y="215" textAnchor="middle" fontSize="11" fontWeight="800" fill="#F8FAFC">NÃO</text><text x="325" y="230" textAnchor="middle" fontSize="11" fontWeight="800" fill="#F8FAFC">LIGAR</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Seccionamento: abrir o circuito', ponto: [75, 85], marca: [20, 30] },
+      { nome: 'Impedir a reenergização: cadeado e etiqueta', ponto: [200, 100], marca: [150, 30] },
+      { nome: 'Constatar a ausência de tensão com detector testado', ponto: [310, 75], marca: [380, 30] },
+      { nome: 'Aterramento temporário com equipotencialização', ponto: [90, 245], marca: [20, 185] },
+      { nome: 'Proteger as partes energizadas que ficam perto', ponto: [200, 225], marca: [150, 185] },
+      { nome: 'Sinalizar o impedimento de reenergização', ponto: [325, 220], marca: [380, 185] },
+    ],
+  },
+  'zonas-nr10': {
+    titulo: 'Zonas em volta da parte energizada (Anexo II)',
+    desenho: (
+      <g>
+        <rect x="0" y="0" width="400" height="300" fill="#ECFDF5" />
+        <circle cx="200" cy="150" r="130" fill="#FEF3C7" stroke="#CA8A04" strokeWidth="3" strokeDasharray="8 5" />
+        <circle cx="200" cy="150" r="55" fill="#FECACA" stroke="#DC2626" strokeWidth="3" />
+        <circle cx="200" cy="150" r="12" fill="#DC2626" stroke={L} strokeWidth="2" />
+        <path d="M200 150 L330 150" stroke="#92400E" strokeWidth="2" />
+        <text x="290" y="143" textAnchor="middle" fontSize="12" fontWeight="700" fill="#92400E">Rc</text>
+        <path d="M200 150 L239 189" stroke="#991B1B" strokeWidth="2" />
+        <text x="232" y="172" fontSize="12" fontWeight="700" fill="#991B1B">Rr</text>
+        <text x="200" y="125" textAnchor="middle" fontSize="12" fontWeight="700" fill="#991B1B">zona de risco</text>
+        <text x="200" y="45" textAnchor="middle" fontSize="12" fontWeight="700" fill="#92400E">zona controlada</text>
+        <text x="40" y="285" fontSize="12" fontWeight="700" fill="#065F46">zona livre</text>
+        <text x="300" y="275" textAnchor="middle" fontSize="11" fill={L}>abaixo de 1 kV:</text>
+        <text x="300" y="290" textAnchor="middle" fontSize="11" fill={L}>Rr 0,20 m · Rc 0,70 m</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Ponto energizado', ponto: [200, 150], marca: [120, 215] },
+      { nome: 'Zona de risco: só autorizado, com técnica, ferramenta e EPI próprios', ponto: [175, 170], marca: [60, 150] },
+      { nome: 'Zona controlada: só profissional autorizado', ponto: [130, 80], marca: [40, 40] },
+      { nome: 'Zona livre: quem não é da elétrica recebe instrução formal (10.8.9)', ponto: [40, 270], marca: [20, 220] },
+    ],
+  },
+  'epi-eletricista': {
+    titulo: 'Proteção para trabalho com eletricidade',
+    desenho: (
+      <g>
+        <Boneco x={200} y={285} s={2.4} cor="#1E3A8A" />
+        <path d="M168 34 A32 32 0 0 1 232 34 Z" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <rect x="178" y="36" width="44" height="22" rx="4" fill={VIDRO} fillOpacity="0.8" stroke={L} />
+        <path d="M140 140 l-14 34 l20 6 z" fill="#FACC15" stroke={L} />
+        <path d="M262 136 l14 36 l-20 6 z" fill="#FACC15" stroke={L} />
+        <rect x="160" y="270" width="30" height="16" rx="5" fill="#111827" /><rect x="212" y="270" width="30" height="16" rx="5" fill="#111827" />
+        <circle cx="300" cy="120" r="22" fill="none" stroke="#DC2626" strokeWidth="4" />
+        <path d="M285 135 L315 105" stroke="#DC2626" strokeWidth="4" />
+        <circle cx="300" cy="120" r="9" fill="none" stroke="#CA8A04" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Capacete classe B (isolante), com jugular', ponto: [200, 20], marca: [110, 20] },
+      { nome: 'Protetor facial para arco, conforme a análise de risco', ponto: [200, 48], marca: [290, 40] },
+      { nome: 'Vestimenta que não propaga chama, para o nível de energia do local (10.2.9.2)', ponto: [200, 120], marca: [110, 100] },
+      { nome: 'Luva isolante da classe da tensão, com luva de cobertura', ponto: [140, 160], marca: [80, 200] },
+      { nome: 'Calçado de segurança para eletricista, sem metal', ponto: [175, 280], marca: [100, 280] },
+      { nome: 'Sem adornos: anel, relógio, corrente (10.2.9.3)', ponto: [300, 120], marca: [370, 180] },
+    ],
+  },
+  'socorro-choque-certo': {
+    titulo: 'Desliga a energia antes de tocar',
+    tom: 'certo',
+    desenho: (
+      <g>
+        <rect x="20" y="40" width="80" height="110" rx="6" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M45 95 L80 70" stroke="#DC2626" strokeWidth="6" strokeLinecap="round" />
+        <Boneco x={70} y={260} s={1} />
+        <path d="M80 160 L72 175" stroke="#0E4A5B" strokeWidth="6" />
+        <Boneco x={280} y={290} s={1} girar={80} cor="#475569" />
+        <path d="M180 150 Q240 140 300 200" stroke="#F59E0B" strokeWidth="4" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Desligue o disjuntor ou a chave geral primeiro', ponto: [62, 85], marca: [140, 40] },
+      { nome: 'Só depois toque na vítima e chame o SAMU 192', ponto: [280, 280], marca: [350, 240] },
+      { nome: 'Sem pulso ou respiração: comece a reanimação (10.12.2)', ponto: [250, 270], marca: [200, 240] },
+    ],
+  },
+  'socorro-choque-errado': {
+    titulo: 'Puxa a vítima com a mão',
+    tom: 'errado',
+    desenho: (
+      <g>
+        <path d="M60 60 Q160 90 230 160" stroke="#F59E0B" strokeWidth="4" fill="none" />
+        <Boneco x={230} y={280} s={1} cor="#475569" />
+        <Boneco x={300} y={280} s={1} />
+        <path d="M282 200 L250 190" stroke="#0E4A5B" strokeWidth="7" strokeLinecap="round" />
+        <path d="M260 175 l8 -14 l6 10 l8 -14" stroke="#DC2626" strokeWidth="3" fill="none" />
+        <path d="M150 220 L190 260 M190 220 L150 260" stroke="#DC2626" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'A vítima ainda está energizada', ponto: [230, 200], marca: [140, 140] },
+      { nome: 'Quem puxa com a mão leva o choque junto', ponto: [266, 192], marca: [360, 120] },
+    ],
+  },
+  'triangulo-fogo': {
+    titulo: 'Triângulo do fogo',
+    desenho: (
+      <g>
+        <path d="M200 30 L340 270 H60 Z" fill="#FFF7ED" stroke="#EA580C" strokeWidth="6" strokeLinejoin="round" />
+        <path d="M200 120 q-30 40 -10 80 q-30 -10 -30 -40 q-20 40 10 75 q40 15 60 -15 q20 -35 -10 -70 q0 25 -15 30 q15 -35 -5 -60z" fill="#F97316" stroke="#C2410C" strokeWidth="2" />
+        <text x="110" y="150" textAnchor="middle" fontSize="15" fontWeight="800" fill="#9A3412">combustível</text>
+        <text x="295" y="150" textAnchor="middle" fontSize="15" fontWeight="800" fill="#9A3412">oxigênio</text>
+        <text x="200" y="295" textAnchor="middle" fontSize="15" fontWeight="800" fill="#9A3412">calor (ignição)</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Combustível: o vapor do líquido, o gás', ponto: [100, 215], marca: [30, 230] },
+      { nome: 'Oxigênio do ar: ventilar não tira o oxigênio, mas dilui o vapor', ponto: [300, 215], marca: [375, 230] },
+      { nome: 'Calor: chama, faísca, estática, superfície quente', ponto: [200, 270], marca: [80, 290] },
+      { nome: 'Tirou um lado, o fogo não começa ou apaga', ponto: [215, 140], marca: [320, 50] },
+    ],
+  },
+  'vapor-pesado': {
+    titulo: 'O vapor viaja pelo chão até a fonte de ignição',
+    desenho: (
+      <g>
+        <path d="M0 260 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="40" y="150" width="70" height="110" rx="6" fill="#2563EB" stroke={L} strokeWidth="2" />
+        <path d="M50 175 H100 M50 235 H100" stroke="#1E3A8A" strokeWidth="3" />
+        <rect x="65" y="140" width="20" height="10" fill="#475569" />
+        <path d="M110 245 Q170 230 220 250 Q270 262 320 248" stroke="#A3A3A3" strokeWidth="18" strokeOpacity="0.55" fill="none" strokeLinecap="round" />
+        <path d="M110 255 Q170 245 220 258 Q270 268 320 258" stroke="#A3A3A3" strokeWidth="10" strokeOpacity="0.4" fill="none" strokeLinecap="round" />
+        <rect x="300" y="180" width="70" height="80" rx="4" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M320 205 l10 -14 l4 10 l10 -14" stroke="#F59E0B" strokeWidth="3" fill="none" />
+        <text x="335" y="245" textAnchor="middle" fontSize="11" fill={L}>motor</text>
+        <path d="M330 120 q-10 20 0 35 q10 -15 0 -35" fill="#F97316" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Tambor ou tanque com inflamável', ponto: [75, 200], marca: [40, 80] },
+      { nome: 'O vapor é mais pesado que o ar: escorre pelo piso e por valas', ponto: [220, 250], marca: [200, 150] },
+      { nome: 'Motor, tomada ou chama longe: o vapor chega lá', ponto: [335, 200], marca: [380, 120] },
+    ],
+  },
+  'aterramento-transferencia': {
+    titulo: 'Transferência entre recipientes com aterramento',
+    desenho: (
+      <g>
+        <path d="M0 270 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="40" y="110" width="110" height="160" rx="8" fill="#16A34A" stroke={L} strokeWidth="2" />
+        <rect x="250" y="170" width="90" height="100" rx="8" fill="#DC2626" stroke={L} strokeWidth="2" />
+        <path d="M150 140 Q220 120 280 170" stroke="#111827" strokeWidth="6" fill="none" />
+        <path d="M95 110 v-20 h40" stroke="#475569" strokeWidth="4" fill="none" />
+        <path d="M150 230 Q200 250 250 230" stroke="#CA8A04" strokeWidth="4" fill="none" />
+        <circle cx="150" cy="230" r="6" fill="#CA8A04" /><circle cx="250" cy="230" r="6" fill="#CA8A04" />
+        <path d="M60 270 V290 M50 290 h20 M54 296 h12" stroke="#16A34A" strokeWidth="3" />
+        <path d="M60 250 V270" stroke="#16A34A" strokeWidth="4" />
+        <circle cx="60" cy="250" r="6" fill="#16A34A" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Recipiente de origem', ponto: [95, 190], marca: [20, 70] },
+      { nome: 'Recipiente de destino, próprio para inflamável', ponto: [295, 220], marca: [370, 140] },
+      { nome: 'Cabo de ligação equipotencial entre os dois', ponto: [200, 242], marca: [200, 290] },
+      { nome: 'Aterramento: descarrega a eletricidade estática', ponto: [60, 250], marca: [20, 220] },
+      { nome: 'Transferência com bomba ou mangueira própria, devagar', ponto: [215, 132], marca: [230, 60] },
+    ],
+  },
+  'tanque-bacia': {
+    titulo: 'Tanque de combustível com bacia de contenção',
+    desenho: (
+      <g>
+        <path d="M20 250 V280 H380 V250" stroke="#64748B" strokeWidth="8" fill="#E2E8F0" />
+        <rect x="80" y="130" width="240" height="110" rx="50" fill="#F8FAFC" stroke={L} strokeWidth="3" />
+        <path d="M120 240 v12 M280 240 v12" stroke={L} strokeWidth="6" />
+        <path d="M200 130 V100 H230" stroke="#475569" strokeWidth="4" fill="none" />
+        <rect x="330" y="60" width="60" height="44" rx="4" fill="#F8FAFC" stroke="#DC2626" strokeWidth="3" />
+        <circle cx="360" cy="82" r="15" fill="none" stroke="#DC2626" strokeWidth="3" /><path d="M349 93 L371 71" stroke="#DC2626" strokeWidth="3" />
+        <rect x="20" y="60" width="26" height="50" rx="8" fill="#DC2626" stroke={L} />
+        <path d="M33 60 v-10 h14" stroke={L} strokeWidth="3" fill="none" />
+        <rect x="140" y="165" width="120" height="40" rx="4" fill="#FDE68A" stroke="#CA8A04" />
+        <text x="200" y="183" textAnchor="middle" fontSize="11" fontWeight="700" fill={L}>ÓLEO DIESEL</text>
+        <text x="200" y="198" textAnchor="middle" fontSize="10" fill={L}>COMBUSTÍVEL</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Bacia de contenção: segura o produto se o tanque vazar', ponto: [40, 265], marca: [20, 200] },
+      { nome: 'Identificação do produto no tanque (NR-26)', ponto: [200, 165], marca: [200, 30] },
+      { nome: 'Respiro do tanque', ponto: [225, 100], marca: [270, 50] },
+      { nome: 'Placa: proibido fumar e fazer chama', ponto: [360, 82], marca: [380, 150] },
+      { nome: 'Extintor perto e livre', ponto: [33, 85], marca: [80, 40] },
+    ],
+  },
+  'recipiente-certo': {
+    titulo: 'Recipiente próprio, fechado e identificado',
+    tom: 'certo',
+    desenho: (
+      <g>
+        <path d="M120 90 H260 L280 120 V270 H100 V120 Z" fill="#DC2626" stroke={L} strokeWidth="3" />
+        <rect x="220" y="60" width="30" height="30" rx="4" fill="#111827" />
+        <rect x="130" y="150" width="120" height="70" rx="4" fill="#F8FAFC" stroke={L} />
+        <text x="190" y="175" textAnchor="middle" fontSize="13" fontWeight="800" fill={L}>GASOLINA</text>
+        <path d="M175 185 l15 25 h-30z" fill="#F97316" stroke={L} />
+        <path d="M140 100 H200" stroke="#F8FAFC" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Galão certificado para combustível', ponto: [190, 250], marca: [60, 250] },
+      { nome: 'Tampa fechada', ponto: [235, 75], marca: [330, 60] },
+      { nome: 'Rótulo com o nome e o pictograma de perigo', ponto: [190, 185], marca: [330, 180] },
+    ],
+  },
+  'recipiente-errado': {
+    titulo: 'Garrafa PET sem identificação',
+    tom: 'errado',
+    desenho: (
+      <g>
+        <path d="M170 40 h40 v30 q40 20 40 60 v140 q0 10 -10 10 h-100 q-10 0 -10 -10 v-140 q0 -40 40 -60z" fill="#FEF9C3" fillOpacity="0.8" stroke="#64748B" strokeWidth="3" />
+        <path d="M140 160 h100" stroke="#CA8A04" strokeWidth="3" />
+        <path d="M150 170 q40 -10 80 0 v100 h-80z" fill="#FDE047" fillOpacity="0.7" />
+        <path d="M300 60 L340 110 M340 60 L300 110" stroke="#DC2626" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Plástico comum: derrete, vaza e acumula estática', ponto: [190, 220], marca: [60, 220] },
+      { nome: 'Sem rótulo: alguém pode beber ou usar errado', ponto: [190, 120], marca: [60, 100] },
+    ],
+  },
+  'piramide-acidentes': {
+    titulo: 'Para cada acidente grave, muitos avisos antes',
+    desenho: (
+      <g>
+        <path d="M200 20 L250 90 H150 Z" fill="#DC2626" stroke={L} strokeWidth="2" />
+        <path d="M150 90 H250 L290 150 H110 Z" fill="#F97316" stroke={L} strokeWidth="2" />
+        <path d="M110 150 H290 L330 210 H70 Z" fill="#FACC15" stroke={L} strokeWidth="2" />
+        <path d="M70 210 H330 L370 275 H30 Z" fill="#86EFAC" stroke={L} strokeWidth="2" />
+        <text x="200" y="75" textAnchor="middle" fontSize="12" fontWeight="800" fill="#F8FAFC">grave</text>
+        <text x="200" y="127" textAnchor="middle" fontSize="12" fontWeight="700" fill={L}>com afastamento</text>
+        <text x="200" y="187" textAnchor="middle" fontSize="12" fontWeight="700" fill={L}>leves e danos materiais</text>
+        <text x="200" y="250" textAnchor="middle" fontSize="12" fontWeight="700" fill={L}>quase acidentes e condições inseguras</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Acidente grave ou fatal: o que todo mundo vê', ponto: [225, 60], marca: [300, 30] },
+      { nome: 'Acidentes com afastamento', ponto: [270, 120], marca: [340, 100] },
+      { nome: 'Acidentes leves e danos a máquinas e materiais', ponto: [310, 180], marca: [370, 160] },
+      { nome: 'Base: quase acidentes. É aqui que a CIPA age antes do pior', ponto: [60, 260], marca: [20, 200] },
+    ],
+  },
+  'mapa-risco': {
+    titulo: 'Mapa de riscos: cor diz o tipo, tamanho diz a força',
+    desenho: (
+      <g>
+        <rect x="20" y="20" width="360" height="230" fill="#F8FAFC" stroke={L} strokeWidth="3" />
+        <path d="M180 20 V140 M20 140 H260 M260 140 V250" stroke={L} strokeWidth="3" />
+        <text x="100" y="40" textAnchor="middle" fontSize="11" fill="#64748B">produção</text>
+        <text x="280" y="40" textAnchor="middle" fontSize="11" fill="#64748B">almoxarifado</text>
+        <text x="140" y="160" textAnchor="middle" fontSize="11" fill="#64748B">escritório</text>
+        <text x="320" y="160" textAnchor="middle" fontSize="11" fill="#64748B">pintura</text>
+        <circle cx="80" cy="90" r="32" fill="#16A34A" fillOpacity="0.85" />
+        <circle cx="140" cy="100" r="20" fill="#2563EB" fillOpacity="0.85" />
+        <circle cx="280" cy="90" r="20" fill="#FACC15" fillOpacity="0.9" />
+        <circle cx="320" cy="205" r="32" fill="#DC2626" fillOpacity="0.85" />
+        <circle cx="120" cy="205" r="12" fill="#FACC15" fillOpacity="0.9" />
+        <circle cx="210" cy="205" r="12" fill="#92400E" fillOpacity="0.85" />
+        {[['#16A34A', 'físico'], ['#DC2626', 'químico'], ['#92400E', 'biológico'], ['#FACC15', 'ergonômico'], ['#2563EB', 'acidente']].map(([c, t], i) => (
+          <g key={t}><circle cx={[28, 100, 172, 258, 345][i]} cy="275" r="7" fill={c} /><text x={[28, 100, 172, 258, 345][i] + 11} y="280" fontSize="11" fill={L}>{t}</text></g>
+        ))}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Círculo grande: risco forte (ex.: ruído das máquinas)', ponto: [80, 90], marca: [20, 70] },
+      { nome: 'Círculo médio: risco médio', ponto: [280, 90], marca: [380, 70] },
+      { nome: 'Círculo pequeno: risco leve', ponto: [120, 205], marca: [40, 220] },
+      { nome: 'Químico forte na pintura: solventes e tintas', ponto: [320, 205], marca: [385, 250] },
+    ],
+  },
+  'levantar-certo': {
+    titulo: 'Joelhos dobrados, carga junto ao corpo',
+    tom: 'certo',
+    desenho: (
+      <g>
+        <path d="M0 280 H400" stroke="#78716C" strokeWidth="4" />
+        <circle cx="200" cy="90" r="18" fill="#E8C4A0" stroke={L} />
+        <path d="M200 108 L196 180" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" />
+        <path d="M196 180 L160 220 L175 278 M196 180 L232 222 L220 278" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" fill="none" />
+        <path d="M198 125 L215 190" stroke="#0E4A5B" strokeWidth="8" strokeLinecap="round" />
+        <rect x="200" y="190" width="55" height="45" fill="#C8A26B" stroke={L} />
+        <path d="M200 105 V180" stroke="#10B981" strokeWidth="3" strokeDasharray="6 4" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Costas retas', ponto: [200, 150], marca: [100, 120] },
+      { nome: 'Joelhos dobrados: a força vem das pernas', ponto: [160, 220], marca: [80, 230] },
+      { nome: 'Carga perto do corpo', ponto: [227, 212], marca: [320, 180] },
+      { nome: 'Pés afastados, firmes no chão', ponto: [220, 278], marca: [330, 270] },
+    ],
+  },
+  'levantar-errado': {
+    titulo: 'Costas curvadas e pernas esticadas',
+    tom: 'errado',
+    desenho: (
+      <g>
+        <path d="M0 280 H400" stroke="#78716C" strokeWidth="4" />
+        <circle cx="270" cy="150" r="18" fill="#E8C4A0" stroke={L} />
+        <path d="M255 140 Q210 100 175 160" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" fill="none" />
+        <path d="M175 160 L168 278 M175 160 L190 278" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" />
+        <path d="M245 150 L285 235" stroke="#0E4A5B" strokeWidth="8" strokeLinecap="round" />
+        <rect x="270" y="235" width="55" height="45" fill="#C8A26B" stroke={L} />
+        <path d="M195 115 q10 -16 20 0" stroke="#DC2626" strokeWidth="4" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Coluna curvada: o esforço vai todo para a lombar', ponto: [205, 115], marca: [120, 80] },
+      { nome: 'Pernas esticadas', ponto: [172, 230], marca: [90, 240] },
+      { nome: 'Carga longe do corpo', ponto: [297, 255], marca: [370, 200] },
+    ],
+  },
+  'posto-sentado': {
+    titulo: 'Posto de trabalho sentado',
+    desenho: (
+      <g>
+        <path d="M0 285 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="230" y="160" width="160" height="10" fill="#A16207" /><path d="M370 170 V285" stroke="#A16207" strokeWidth="8" />
+        <rect x="300" y="70" width="70" height="60" rx="4" fill="#334155" stroke={L} /><path d="M335 130 V160" stroke={L} strokeWidth="6" />
+        <circle cx="170" cy="70" r="18" fill="#E8C4A0" stroke={L} />
+        <path d="M170 88 L172 178" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" />
+        <path d="M172 105 L176 150 L235 152" stroke="#0E4A5B" strokeWidth="8" strokeLinecap="round" fill="none" />
+        <path d="M172 178 L240 182 L242 270 L262 272" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <path d="M130 100 Q145 140 145 185" stroke="#475569" strokeWidth="10" fill="none" strokeLinecap="round" />
+        <rect x="140" y="185" width="110" height="12" rx="4" fill="#475569" />
+        <path d="M190 197 V260 M160 270 H220" stroke="#475569" strokeWidth="6" />
+        <path d="M188 70 L300 92" stroke="#10B981" strokeWidth="2" strokeDasharray="5 4" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Topo da tela na altura dos olhos, a um braço de distância', ponto: [300, 92], marca: [300, 30] },
+      { nome: 'Cotovelos perto de 90°, antebraço apoiado', ponto: [176, 150], marca: [80, 150] },
+      { nome: 'Encosto apoiando a lombar', ponto: [140, 150], marca: [60, 90] },
+      { nome: 'Joelhos perto de 90°, pés apoiados no chão ou em apoio', ponto: [242, 265], marca: [320, 260] },
+      { nome: 'Cadeira com altura regulável', ponto: [190, 225], marca: [100, 240] },
+    ],
+  },
+  'classes-fogo': {
+    titulo: 'Classes de incêndio',
+    desenho: (
+      <g>
+        {[['A', '#16A34A', 'sólidos: madeira, papel, tecido'], ['B', '#DC2626', 'líquidos e gases inflamáveis'], ['C', '#2563EB', 'equipamento elétrico energizado'], ['D', '#CA8A04', 'metais: magnésio, alumínio em pó'], ['K', '#111827', 'óleo e gordura de cozinha']].map(([l, c, t], i) => (
+          <g key={l}>
+            <path d={`M30 ${20 + i * 56} h40 l16 22 l-16 22 h-40 z`} fill={c} />
+            <text x="52" y={50 + i * 56} textAnchor="middle" fontSize="24" fontWeight="900" fill="#F8FAFC">{l}</text>
+            <text x="100" y={47 + i * 56} fontSize="15" fill={L}>{t}</text>
+          </g>
+        ))}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Classe A: deixa brasa e cinza', ponto: [372, 42], marca: [388, 42] },
+      { nome: 'Classe B: queima na superfície', ponto: [372, 98], marca: [388, 98] },
+      { nome: 'Classe C: com energia ligada. Desligou, vira A ou B', ponto: [372, 154], marca: [388, 154] },
+      { nome: 'Classe K: cozinha industrial, extintor próprio', ponto: [372, 266], marca: [388, 266] },
+    ],
+  },
+  'extintor-partes': {
+    titulo: 'Extintor portátil por dentro e por fora',
+    desenho: (
+      <g>
+        <rect x="150" y="80" width="90" height="200" rx="40" fill="#DC2626" stroke={L} strokeWidth="3" />
+        <rect x="175" y="60" width="40" height="24" fill="#475569" />
+        <path d="M170 60 L230 44 M175 60 h45" stroke="#111827" strokeWidth="6" strokeLinecap="round" />
+        <circle cx="228" cy="72" r="12" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <path d="M228 72 l6 -6" stroke="#16A34A" strokeWidth="3" />
+        <path d="M188 66 h-30" stroke="#94A3B8" strokeWidth="3" /><circle cx="155" cy="66" r="5" fill="none" stroke="#94A3B8" strokeWidth="3" />
+        <path d="M180 84 Q120 120 125 200 L118 220" stroke="#111827" strokeWidth="7" fill="none" strokeLinecap="round" />
+        <rect x="165" y="150" width="60" height="70" rx="4" fill="#F8FAFC" stroke={L} />
+        <text x="195" y="175" textAnchor="middle" fontSize="11" fontWeight="800" fill={L}>PQS ABC</text>
+        <text x="195" y="192" textAnchor="middle" fontSize="9" fill={L}>4 kg</text>
+        <text x="195" y="207" textAnchor="middle" fontSize="9" fill={L}>recarga 03/27</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Gatilho e alça', ponto: [200, 52], marca: [260, 25] },
+      { nome: 'Pino e lacre: tire o pino para usar', ponto: [155, 66], marca: [90, 40] },
+      { nome: 'Manômetro: ponteiro na faixa verde', ponto: [228, 72], marca: [320, 80] },
+      { nome: 'Mangueira e difusor', ponto: [120, 210], marca: [60, 240] },
+      { nome: 'Rótulo: agente, classes de fogo e validade da recarga', ponto: [226, 200], marca: [320, 200] },
+    ],
+  },
+  'extintor-uso': {
+    titulo: 'Usando o extintor',
+    vb: '0 0 400 260',
+    desenho: (
+      <g>
+        {['Tire o pino', 'Aponte na base', 'Aperte o gatilho', 'Varra de lado'].map((t, i) => (
+          <g key={t}>
+            <rect x={8 + i * 98} y="20" width="88" height="200" rx="10" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" />
+            <text x={52 + i * 98} y="245" textAnchor="middle" fontSize="11" fontWeight="700" fill={L}>{t}</text>
+          </g>
+        ))}
+        <rect x="30" y="90" width="40" height="100" rx="16" fill="#DC2626" /><path d="M42 80 h20" stroke="#111827" strokeWidth="5" /><path d="M50 70 l-25 -15" stroke="#64748B" strokeWidth="4" /><circle cx="22" cy="53" r="5" fill="none" stroke="#64748B" strokeWidth="3" />
+        <path d="M150 200 q-10 -30 10 -50 q5 20 15 10 q10 30 -5 40z" fill="#F97316" /><path d="M110 120 L148 192" stroke="#111827" strokeWidth="6" />
+        <path d="M110 200 H190" stroke="#78716C" strokeWidth="3" />
+        <path d="M228 120 h40 M228 120 q-6 10 0 20 h40" stroke="#111827" strokeWidth="5" fill="none" /><path d="M248 150 v30" stroke="#0E4A5B" strokeWidth="6" />
+        <path d="M325 180 Q350 160 375 180" stroke="#0E4A5B" strokeWidth="5" fill="none" />
+        <path d="M322 178 l-2 -10 M378 178 l2 -10" stroke="#0E4A5B" strokeWidth="5" />
+        <path d="M350 120 L350 165" stroke="#111827" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Rompa o lacre e tire o pino', ponto: [22, 53], marca: [52, 10] },
+      { nome: 'Aponte o jato para a base do fogo, não para a chama', ponto: [150, 190], marca: [150, 10] },
+      { nome: 'Aperte o gatilho com firmeza', ponto: [248, 128], marca: [248, 10] },
+      { nome: 'Varra de um lado para o outro, avançando devagar', ponto: [350, 172], marca: [346, 10] },
+    ],
+  },
+  'saida-emergencia': {
+    titulo: 'Saída de emergência livre e sinalizada (NR-23, 3.3 a 3.5)',
+    desenho: (
+      <g>
+        <rect x="120" y="60" width="160" height="220" fill="#E2E8F0" stroke={L} strokeWidth="3" />
+        <rect x="140" y="80" width="120" height="200" fill="#94A3B8" stroke={L} />
+        <rect x="150" y="160" width="100" height="12" rx="4" fill="#F8FAFC" stroke={L} />
+        <rect x="130" y="20" width="140" height="34" rx="4" fill="#16A34A" />
+        <text x="200" y="43" textAnchor="middle" fontSize="15" fontWeight="800" fill="#F8FAFC">SAÍDA →</text>
+        <rect x="300" y="210" width="26" height="60" rx="8" fill="#DC2626" stroke={L} />
+        <path d="M60 280 H340" stroke="#78716C" strokeWidth="4" />
+        <path d="M40 260 h50 l-8 -8 M90 260 l-8 8" stroke="#16A34A" strokeWidth="4" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Placa indicando a saída e o sentido', ponto: [200, 37], marca: [330, 30] },
+      { nome: 'Porta que abre fácil por dentro, nunca trancada no expediente', ponto: [200, 166], marca: [60, 120] },
+      { nome: 'Caminho sem caixa, palete ou material', ponto: [65, 260], marca: [30, 200] },
+      { nome: 'Extintor sinalizado e desobstruído', ponto: [313, 240], marca: [380, 180] },
+    ],
+  },
+  'rotulo-ghs': {
+    titulo: 'Rótulo de produto químico (NR-26, 26.4.2.2)',
+    desenho: (
+      <g>
+        <rect x="20" y="20" width="360" height="260" rx="6" fill="#F8FAFC" stroke={L} strokeWidth="3" />
+        <text x="40" y="50" fontSize="16" fontWeight="800" fill={L}>THINNER 2750</text>
+        <text x="40" y="68" fontSize="10" fill="#475569">Contém: tolueno, xileno, acetato de etila</text>
+        {[0, 1].map((i) => (
+          <g key={i} transform={`translate(${70 + i * 80} 120) rotate(45)`}>
+            <rect x="-26" y="-26" width="52" height="52" fill="#F8FAFC" stroke="#DC2626" strokeWidth="5" />
+          </g>
+        ))}
+        <path d="M70 135 q-10 -12 0 -26 q4 12 10 6 q6 14 -10 20z" fill={L} />
+        <path d="M150 105 v15 M150 112 q-12 4 -10 18 h20 q2 -14 -10 -18" stroke={L} strokeWidth="3" fill="none" />
+        <text x="250" y="110" fontSize="18" fontWeight="900" fill="#DC2626">PERIGO</text>
+        <text x="40" y="190" fontSize="11" fill={L}>H225 Líquido e vapores altamente inflamáveis.</text>
+        <text x="40" y="206" fontSize="11" fill={L}>H336 Pode provocar sonolência ou vertigem.</text>
+        <text x="40" y="232" fontSize="11" fill={L}>P210 Mantenha afastado do calor e de faíscas.</text>
+        <text x="40" y="248" fontSize="11" fill={L}>P261 Evite inalar os vapores.</text>
+        <text x="40" y="270" fontSize="10" fill="#475569">Fornecedor e telefone de emergência</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Identificação e composição do produto', ponto: [178, 44], marca: [320, 44] },
+      { nome: 'Pictogramas de perigo', ponto: [110, 120], marca: [110, 160] },
+      { nome: 'Palavra de advertência: PERIGO ou ATENÇÃO', ponto: [336, 104], marca: [370, 145] },
+      { nome: 'Frases de perigo (H)', ponto: [302, 198], marca: [370, 198] },
+      { nome: 'Frases de precaução (P)', ponto: [302, 240], marca: [370, 240] },
+    ],
+  },
+  rcp: {
+    titulo: 'Compressões no peito (adulto)',
+    desenho: (
+      <g>
+        <path d="M30 230 H370" stroke="#78716C" strokeWidth="4" />
+        <path d="M60 210 Q60 190 90 190 H300 Q330 190 330 210 V228 H60Z" fill="#94A3B8" stroke={L} strokeWidth="2" />
+        <circle cx="330" cy="200" r="22" fill="#E8C4A0" stroke={L} />
+        <circle cx="200" cy="80" r="18" fill="#E8C4A0" stroke={L} />
+        <path d="M200 98 L210 175" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" />
+        <path d="M205 110 L222 186 M212 110 L224 186" stroke="#0E4A5B" strokeWidth="7" strokeLinecap="round" />
+        <rect x="210" y="180" width="26" height="12" rx="5" fill="#E8C4A0" stroke={L} />
+        <path d="M210 175 L150 220 L120 228" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" fill="none" />
+        <path d="M262 120 v40 M254 152 l8 10 l8 -10" stroke="#DC2626" strokeWidth="4" fill="none" />
+        <text x="90" y="40" textAnchor="middle" fontSize="13" fontWeight="700" fill={L}>5 a 6 cm</text>
+        <text x="90" y="60" textAnchor="middle" fontSize="13" fontWeight="700" fill={L}>100 a 120 por minuto</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Mãos sobrepostas no centro do peito', ponto: [223, 188], marca: [160, 150] },
+      { nome: 'Braços esticados, ombros em cima das mãos', ponto: [215, 140], marca: [110, 130] },
+      { nome: 'Afunde 5 a 6 cm, 100 a 120 vezes por minuto, deixando o peito voltar', ponto: [262, 140], marca: [370, 60] },
+      { nome: 'Vítima de costas em superfície firme', ponto: [190, 205], marca: [100, 270] },
+    ],
+  },
+  heimlich: {
+    titulo: 'Engasgo em adulto consciente',
+    desenho: (
+      <g>
+        <path d="M0 285 H400" stroke="#78716C" strokeWidth="4" />
+        <circle cx="170" cy="60" r="18" fill="#E8C4A0" stroke={L} />
+        <path d="M170 78 L168 180 L155 280 M168 180 L185 280" stroke="#475569" strokeWidth="12" strokeLinecap="round" fill="none" />
+        <circle cx="230" cy="55" r="18" fill="#E8C4A0" stroke={L} />
+        <path d="M230 73 L232 180 L222 280 M232 180 L250 280" stroke="#0E4A5B" strokeWidth="12" strokeLinecap="round" fill="none" />
+        <path d="M228 100 Q160 120 172 140" stroke="#0E4A5B" strokeWidth="8" fill="none" strokeLinecap="round" />
+        <circle cx="172" cy="140" r="9" fill="#E8C4A0" stroke={L} />
+        <path d="M172 155 Q182 135 196 128" stroke="#DC2626" strokeWidth="4" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Pergunte: você está engasgado? Se não fala nem tosse, aja', ponto: [170, 60], marca: [80, 40] },
+      { nome: 'Por trás, punho fechado entre o umbigo e as costelas', ponto: [172, 140], marca: [80, 150] },
+      { nome: 'Puxe para dentro e para cima, com força, até sair', ponto: [190, 132], marca: [320, 120] },
+      { nome: 'Desmaiou: deite, chame o 192 e comece as compressões', ponto: [240, 250], marca: [330, 250] },
+    ],
+  },
+  'protecao-sol': {
+    titulo: 'Proteção no trabalho a céu aberto',
+    desenho: (
+      <g>
+        <circle cx="340" cy="50" r="26" fill="#FACC15" />
+        {Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${340 + Math.cos(a) * 34} ${50 + Math.sin(a) * 34} L${340 + Math.cos(a) * 46} ${50 + Math.sin(a) * 46}`} stroke="#FACC15" strokeWidth="4" />; })}
+        <Boneco x={180} y={285} s={2.2} cor="#0E4A5B" />
+        <path d="M140 46 Q180 10 220 46 Z" fill="#F5B83D" stroke={L} strokeWidth="2" />
+        <path d="M150 46 L140 80 L160 80 Z M210 46 L220 80 L200 80 Z" fill="#F8FAFC" stroke={L} />
+        <rect x="270" y="170" width="30" height="60" rx="8" fill="#38BDF8" stroke={L} strokeWidth="2" />
+        <rect x="278" y="160" width="14" height="12" fill="#0EA5E9" />
+        <rect x="70" y="160" width="22" height="40" rx="6" fill="#F97316" stroke={L} />
+        <text x="81" y="185" textAnchor="middle" fontSize="9" fontWeight="700" fill="#F8FAFC">FPS</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Chapéu ou capacete com aba e proteção da nuca', ponto: [180, 30], marca: [100, 25] },
+      { nome: 'Manga comprida e roupa leve, de cor clara', ponto: [150, 130], marca: [60, 110] },
+      { nome: 'Protetor solar, reaplicado durante o dia', ponto: [81, 180], marca: [30, 230] },
+      { nome: 'Água fresca à vontade, beba antes de ter sede', ponto: [285, 200], marca: [360, 160] },
+      { nome: 'Serviço pesado nas horas mais frescas, com pausas na sombra', ponto: [340, 50], marca: [380, 110] },
+    ],
+  },
+  'coleta-cores': {
+    titulo: 'Cores da coleta seletiva (Resolução CONAMA 275/2001)',
+    desenho: (
+      <g>
+        {[['#2563EB', 'papel'], ['#DC2626', 'plástico'], ['#16A34A', 'vidro'], ['#FACC15', 'metal'], ['#92400E', 'orgânico'], ['#F97316', 'perigoso'], ['#111827', 'madeira'], ['#9CA3AF', 'não recicl.']].map(([c, t], i) => {
+          const x = 12 + (i % 4) * 97; const y = 20 + Math.floor(i / 4) * 140;
+          return (
+            <g key={t}>
+              <path d={`M${x + 8} ${y + 20} h64 l-6 90 h-52 z`} fill={c} stroke={L} strokeWidth="2" />
+              <rect x={x + 2} y={y + 8} width="76" height="14" rx="3" fill={c} stroke={L} strokeWidth="2" />
+              <text x={x + 40} y={y + 128} textAnchor="middle" fontSize="12" fontWeight="700" fill={L}>{t}</text>
+            </g>
+          );
+        })}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Laranja: resíduo perigoso (óleo, solvente, estopa suja, lâmpada)', ponto: [149, 200], marca: [100, 150] },
+      { nome: 'Cinza: o que não dá para reciclar', ponto: [343, 200], marca: [388, 160] },
+      { nome: 'Na dúvida, pergunte antes de jogar: misturar estraga a reciclagem', ponto: [200, 80], marca: [200, 12] },
+    ],
+  },
+  'epi-agrotoxico': {
+    titulo: 'Vestimenta e EPI na aplicação de agrotóxico',
+    desenho: (
+      <g>
+        <Boneco x={200} y={285} s={2.3} cor="#E2E8F0" />
+        <path d="M160 40 Q200 5 240 40 Z" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <path d="M160 40 L150 85 L170 80 Z M240 40 L250 85 L230 80 Z" fill="#F8FAFC" stroke={L} />
+        <rect x="180" y="38" width="40" height="22" rx="4" fill={VIDRO} fillOpacity="0.8" stroke={L} />
+        <path d="M185 64 Q200 78 215 64 Z" fill="#64748B" />
+        <path d="M175 110 H225 L232 220 H168 Z" fill="#E0F2FE" fillOpacity="0.9" stroke="#0369A1" strokeWidth="2" />
+        <path d="M150 150 l-10 30 l18 4 z M250 150 l10 30 l-18 4 z" fill="#16A34A" stroke={L} />
+        <rect x="160" y="266" width="32" height="20" rx="4" fill="#F8FAFC" stroke={L} /><rect x="208" y="266" width="32" height="20" rx="4" fill="#F8FAFC" stroke={L} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Boné árabe: protege cabeça e nuca', ponto: [200, 22], marca: [110, 25] },
+      { nome: 'Viseira facial', ponto: [200, 48], marca: [300, 30] },
+      { nome: 'Respirador indicado na bula', ponto: [200, 70], marca: [300, 80] },
+      { nome: 'Jaleco e calça hidrorrepelentes, com avental na preparação', ponto: [200, 160], marca: [310, 150] },
+      { nome: 'Luvas de nitrila', ponto: [150, 170], marca: [70, 180] },
+      { nome: 'Bota impermeável, com a calça por fora', ponto: [176, 276], marca: [90, 270] },
+    ],
+  },
+  'descarte-perfuro': {
+    titulo: 'Descarte de perfurocortante (NR-32)',
+    desenho: (
+      <g>
+        <rect x="120" y="70" width="160" height="200" fill="#FACC15" stroke={L} strokeWidth="3" />
+        <path d="M150 70 L170 40 H230 L250 70" fill="#FDE68A" stroke={L} strokeWidth="2" />
+        <path d="M120 110 H280" stroke="#DC2626" strokeWidth="3" strokeDasharray="8 4" />
+        <path d="M130 270 V150 H270 V270" fill="#FEF3C7" />
+        <path d="M140 200 l40 -30 M180 230 l50 -20 M200 180 l40 10" stroke="#64748B" strokeWidth="4" />
+        <text x="200" y="250" textAnchor="middle" fontSize="12" fontWeight="800" fill={L}>PERFUROCORTANTE</text>
+        <path d="M100 270 H300 M110 270 V290 M290 270 V290" stroke="#475569" strokeWidth="5" />
+        <path d="M330 50 L355 75 M300 80 l40 -40" stroke="#64748B" strokeWidth="5" />
+        <path d="M318 64 l14 14" stroke="#16A34A" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Caixa rígida própria, identificada', ponto: [150, 205], marca: [60, 205] },
+      { nome: 'Linha de enchimento: no máximo até 5 cm abaixo da boca (32.5.3.2)', ponto: [200, 110], marca: [350, 120] },
+      { nome: 'Suporte exclusivo, com a boca à vista (32.5.3.2.1)', ponto: [200, 272], marca: [340, 290] },
+      { nome: 'Agulha vai direto na caixa: proibido reencapar ou desconectar com a mão (32.2.4.15)', ponto: [330, 60], marca: [380, 30] },
+    ],
+  },
+  'faca-segura': {
+    titulo: 'Faca, chaira e proteção no frigorífico',
+    desenho: (
+      <g>
+        <path d="M40 200 H200 L240 185 L200 215 H40 Z" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <rect x="10" y="195" width="40" height="22" rx="6" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <path d="M60 120 H230" stroke="#64748B" strokeWidth="10" strokeLinecap="round" />
+        <rect x="20" y="110" width="40" height="22" rx="6" fill="#DC2626" stroke={L} />
+        <path d="M290 110 C270 140 270 200 300 240 L360 240 C380 200 380 140 360 110 Z" fill="#94A3B8" stroke={L} strokeWidth="2" />
+        {Array.from({ length: 6 }).map((_, i) => <path key={i} d={`M282 ${130 + i * 18} H372`} stroke="#E2E8F0" strokeWidth="2" />)}
+        {Array.from({ length: 5 }).map((_, i) => <path key={i} d={`M${295 + i * 16} 112 V238`} stroke="#E2E8F0" strokeWidth="2" />)}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Faca afiada pelo setor de afiação: faca cega exige mais força (36.8.10.2)', ponto: [150, 207], marca: [150, 270] },
+      { nome: 'Cabo antiderrapante e limpo', ponto: [30, 206], marca: [30, 260] },
+      { nome: 'Chaira: só quem foi treinado (36.8.10.5)', ponto: [150, 120], marca: [150, 60] },
+      { nome: 'Luva de malha de aço na mão que segura a peça, quando a análise indicar. Nunca em máquina', ponto: [330, 175], marca: [330, 60] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;
