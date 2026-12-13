@@ -2086,6 +2086,116 @@ const FIGURAS = {
       { nome: 'Desmaiou: deite, chame o 192 e comece as compressões', ponto: [240, 250], marca: [330, 250] },
     ],
   },
+  'protecao-sol': {
+    titulo: 'Proteção no trabalho a céu aberto',
+    desenho: (
+      <g>
+        <circle cx="340" cy="50" r="26" fill="#FACC15" />
+        {Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${340 + Math.cos(a) * 34} ${50 + Math.sin(a) * 34} L${340 + Math.cos(a) * 46} ${50 + Math.sin(a) * 46}`} stroke="#FACC15" strokeWidth="4" />; })}
+        <Boneco x={180} y={285} s={2.2} cor="#0E4A5B" />
+        <path d="M140 46 Q180 10 220 46 Z" fill="#F5B83D" stroke={L} strokeWidth="2" />
+        <path d="M150 46 L140 80 L160 80 Z M210 46 L220 80 L200 80 Z" fill="#F8FAFC" stroke={L} />
+        <rect x="270" y="170" width="30" height="60" rx="8" fill="#38BDF8" stroke={L} strokeWidth="2" />
+        <rect x="278" y="160" width="14" height="12" fill="#0EA5E9" />
+        <rect x="70" y="160" width="22" height="40" rx="6" fill="#F97316" stroke={L} />
+        <text x="81" y="185" textAnchor="middle" fontSize="9" fontWeight="700" fill="#F8FAFC">FPS</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Chapéu ou capacete com aba e proteção da nuca', ponto: [180, 30], marca: [100, 25] },
+      { nome: 'Manga comprida e roupa leve, de cor clara', ponto: [150, 130], marca: [60, 110] },
+      { nome: 'Protetor solar, reaplicado durante o dia', ponto: [81, 180], marca: [30, 230] },
+      { nome: 'Água fresca à vontade, beba antes de ter sede', ponto: [285, 200], marca: [360, 160] },
+      { nome: 'Serviço pesado nas horas mais frescas, com pausas na sombra', ponto: [340, 50], marca: [380, 110] },
+    ],
+  },
+  'coleta-cores': {
+    titulo: 'Cores da coleta seletiva (Resolução CONAMA 275/2001)',
+    desenho: (
+      <g>
+        {[['#2563EB', 'papel'], ['#DC2626', 'plástico'], ['#16A34A', 'vidro'], ['#FACC15', 'metal'], ['#92400E', 'orgânico'], ['#F97316', 'perigoso'], ['#111827', 'madeira'], ['#9CA3AF', 'não recicl.']].map(([c, t], i) => {
+          const x = 12 + (i % 4) * 97; const y = 20 + Math.floor(i / 4) * 140;
+          return (
+            <g key={t}>
+              <path d={`M${x + 8} ${y + 20} h64 l-6 90 h-52 z`} fill={c} stroke={L} strokeWidth="2" />
+              <rect x={x + 2} y={y + 8} width="76" height="14" rx="3" fill={c} stroke={L} strokeWidth="2" />
+              <text x={x + 40} y={y + 128} textAnchor="middle" fontSize="12" fontWeight="700" fill={L}>{t}</text>
+            </g>
+          );
+        })}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Laranja: resíduo perigoso (óleo, solvente, estopa suja, lâmpada)', ponto: [149, 200], marca: [100, 150] },
+      { nome: 'Cinza: o que não dá para reciclar', ponto: [343, 200], marca: [388, 160] },
+      { nome: 'Na dúvida, pergunte antes de jogar: misturar estraga a reciclagem', ponto: [200, 80], marca: [200, 12] },
+    ],
+  },
+  'epi-agrotoxico': {
+    titulo: 'Vestimenta e EPI na aplicação de agrotóxico',
+    desenho: (
+      <g>
+        <Boneco x={200} y={285} s={2.3} cor="#E2E8F0" />
+        <path d="M160 40 Q200 5 240 40 Z" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <path d="M160 40 L150 85 L170 80 Z M240 40 L250 85 L230 80 Z" fill="#F8FAFC" stroke={L} />
+        <rect x="180" y="38" width="40" height="22" rx="4" fill={VIDRO} fillOpacity="0.8" stroke={L} />
+        <path d="M185 64 Q200 78 215 64 Z" fill="#64748B" />
+        <path d="M175 110 H225 L232 220 H168 Z" fill="#E0F2FE" fillOpacity="0.9" stroke="#0369A1" strokeWidth="2" />
+        <path d="M150 150 l-10 30 l18 4 z M250 150 l10 30 l-18 4 z" fill="#16A34A" stroke={L} />
+        <rect x="160" y="266" width="32" height="20" rx="4" fill="#F8FAFC" stroke={L} /><rect x="208" y="266" width="32" height="20" rx="4" fill="#F8FAFC" stroke={L} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Boné árabe: protege cabeça e nuca', ponto: [200, 22], marca: [110, 25] },
+      { nome: 'Viseira facial', ponto: [200, 48], marca: [300, 30] },
+      { nome: 'Respirador indicado na bula', ponto: [200, 70], marca: [300, 80] },
+      { nome: 'Jaleco e calça hidrorrepelentes, com avental na preparação', ponto: [200, 160], marca: [310, 150] },
+      { nome: 'Luvas de nitrila', ponto: [150, 170], marca: [70, 180] },
+      { nome: 'Bota impermeável, com a calça por fora', ponto: [176, 276], marca: [90, 270] },
+    ],
+  },
+  'descarte-perfuro': {
+    titulo: 'Descarte de perfurocortante (NR-32)',
+    desenho: (
+      <g>
+        <rect x="120" y="70" width="160" height="200" fill="#FACC15" stroke={L} strokeWidth="3" />
+        <path d="M150 70 L170 40 H230 L250 70" fill="#FDE68A" stroke={L} strokeWidth="2" />
+        <path d="M120 110 H280" stroke="#DC2626" strokeWidth="3" strokeDasharray="8 4" />
+        <path d="M130 270 V150 H270 V270" fill="#FEF3C7" />
+        <path d="M140 200 l40 -30 M180 230 l50 -20 M200 180 l40 10" stroke="#64748B" strokeWidth="4" />
+        <text x="200" y="250" textAnchor="middle" fontSize="12" fontWeight="800" fill={L}>PERFUROCORTANTE</text>
+        <path d="M100 270 H300 M110 270 V290 M290 270 V290" stroke="#475569" strokeWidth="5" />
+        <path d="M330 50 L355 75 M300 80 l40 -40" stroke="#64748B" strokeWidth="5" />
+        <path d="M318 64 l14 14" stroke="#16A34A" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Caixa rígida própria, identificada', ponto: [150, 205], marca: [60, 205] },
+      { nome: 'Linha de enchimento: no máximo até 5 cm abaixo da boca (32.5.3.2)', ponto: [200, 110], marca: [350, 120] },
+      { nome: 'Suporte exclusivo, com a boca à vista (32.5.3.2.1)', ponto: [200, 272], marca: [340, 290] },
+      { nome: 'Agulha vai direto na caixa: proibido reencapar ou desconectar com a mão (32.2.4.15)', ponto: [330, 60], marca: [380, 30] },
+    ],
+  },
+  'faca-segura': {
+    titulo: 'Faca, chaira e proteção no frigorífico',
+    desenho: (
+      <g>
+        <path d="M40 200 H200 L240 185 L200 215 H40 Z" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <rect x="10" y="195" width="40" height="22" rx="6" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <path d="M60 120 H230" stroke="#64748B" strokeWidth="10" strokeLinecap="round" />
+        <rect x="20" y="110" width="40" height="22" rx="6" fill="#DC2626" stroke={L} />
+        <path d="M290 110 C270 140 270 200 300 240 L360 240 C380 200 380 140 360 110 Z" fill="#94A3B8" stroke={L} strokeWidth="2" />
+        {Array.from({ length: 6 }).map((_, i) => <path key={i} d={`M282 ${130 + i * 18} H372`} stroke="#E2E8F0" strokeWidth="2" />)}
+        {Array.from({ length: 5 }).map((_, i) => <path key={i} d={`M${295 + i * 16} 112 V238`} stroke="#E2E8F0" strokeWidth="2" />)}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Faca afiada pelo setor de afiação: faca cega exige mais força (36.8.10.2)', ponto: [150, 207], marca: [150, 270] },
+      { nome: 'Cabo antiderrapante e limpo', ponto: [30, 206], marca: [30, 260] },
+      { nome: 'Chaira: só quem foi treinado (36.8.10.5)', ponto: [150, 120], marca: [150, 60] },
+      { nome: 'Luva de malha de aço na mão que segura a peça, quando a análise indicar. Nunca em máquina', ponto: [330, 175], marca: [330, 60] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;
