@@ -33,6 +33,7 @@ import { DocumentosModule } from './documentos/documentos.module';
 import { EmpresasModule } from './empresas/empresas.module';
 import { HealthController } from './health/health.controller';
 import { LogosModule } from './logos/logos.module';
+import { MaterialFotosModule } from './material-fotos/material-fotos.module';
 import { PainelModule } from './painel/painel.module';
 import { ConferenciaModule } from './conferencia/conferencia.module';
 import { DossieModule } from './dossie/dossie.module';
@@ -51,7 +52,7 @@ import { SuporteModule } from './suporte/suporte';
 
 import { ExclusoesModule } from './exclusoes/exclusoes';
 @Module({
-  imports: [PushModule, AuthModule, AdminModule, DiagnosticoModule, PrismaModule, CnaeModule, EmpresasModule, DocumentosModule, LogosModule, PainelModule, ColaboradoresModule, CipaModule, OperacaoModule, TreinamentosModule, AcessosModule, SaudeModule, LaudosModule, InspecoesModule, EmergenciaModule, EsocialModule, HistoricoModule, ComercialModule, ConectoresModule, ArquivoModule, AssinaturasModule, PsicossocialModule, CulturaModule, FapModule, ImportacaoModule, ProntuarioModule, SsmaModule, RostoModule, EstoqueModule, PresencaModule, NormasModule, IaModule, PrevencaoModule, PortalModule, AvisosModule, PagamentosModule, ContaModule, CalculosModule, ConferenciaModule, DossieModule, FiscalizacaoModule, RelatorioMensalModule, SuporteModule, ExclusoesModule, LixeiraModule],
+  imports: [PushModule, AuthModule, AdminModule, DiagnosticoModule, PrismaModule, CnaeModule, EmpresasModule, DocumentosModule, LogosModule, PainelModule, ColaboradoresModule, CipaModule, OperacaoModule, TreinamentosModule, AcessosModule, SaudeModule, LaudosModule, InspecoesModule, EmergenciaModule, EsocialModule, HistoricoModule, ComercialModule, ConectoresModule, ArquivoModule, AssinaturasModule, PsicossocialModule, CulturaModule, FapModule, ImportacaoModule, ProntuarioModule, SsmaModule, RostoModule, EstoqueModule, PresencaModule, NormasModule, IaModule, PrevencaoModule, PortalModule, AvisosModule, PagamentosModule, ContaModule, CalculosModule, ConferenciaModule, DossieModule, FiscalizacaoModule, RelatorioMensalModule, SuporteModule, ExclusoesModule, LixeiraModule, MaterialFotosModule],
   controllers: [HealthController],
 })
 export class AppModule {}

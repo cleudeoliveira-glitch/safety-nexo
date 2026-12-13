@@ -1391,3 +1391,16 @@ export async function guardarFotos(empresaId: string, fotos: Blob[], titulo: str
     await arquivo.enviar(empresaId, new File([foto], nome, { type: 'image/jpeg' }), { titulo: fotos.length > 1 ? `${titulo} (${n})` : titulo, categoria: 'Fotos', descricao });
   }
 }
+
+// Foto própria da consultoria num slide do material de treinamento (uma por slide).
+export type FotoMaterial = { id: string; slide: number; legenda: string | null; imagem: string };
+export const fotosMaterial = {
+  listar: (material: string) => chamar<FotoMaterial[]>('GET', `/material-fotos/${encodeURIComponent(material)}`),
+  salvar: (material: string, slide: number, arquivo: Blob, legenda: string) => {
+    const f = new FormData();
+    f.append('arquivo', arquivo, 'foto.jpg');
+    f.append('legenda', legenda);
+    return chamar<{ id: string }>('PUT', `/material-fotos/${encodeURIComponent(material)}/${slide}`, f);
+  },
+  excluir: (material: string, slide: number) => chamar<{ ok: boolean }>('DELETE', `/material-fotos/${encodeURIComponent(material)}/${slide}`),
+};

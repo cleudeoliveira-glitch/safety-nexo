@@ -1493,3 +1493,18 @@ model Lixeira {
   @@index([consultoriaId, criadoEm])
   @@index([criadoEm])
 }
+
+// Foto que a consultoria coloca num slide do material de treinamento (uma por slide).
+// "material" é o código do material (ex.: nr35); o arquivo fica na guarda "fotos-material".
+model FotoMaterial {
+  id            String   @id @default(cuid())
+  consultoriaId String
+  material      String
+  slide         Int
+  caminho       String
+  legenda       String?
+  criadoEm      DateTime @default(now())
+
+  @@unique([consultoriaId, material, slide])
+  @@index([consultoriaId, material])
+}

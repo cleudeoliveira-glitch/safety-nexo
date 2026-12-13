@@ -7,6 +7,8 @@ import type { IconeSlide as NomeIconeSlide } from '@/components/SlideArte';
 import { FiguraTecnica } from '@/components/FigurasTreinamento';
 import { MATERIAIS, Material } from '@/lib/materiais';
 import { libera, planoMinimo, usePlano } from '@/lib/plano';
+import { fotosMaterial, type FotoMaterial } from '@/lib/api';
+import { lerToken } from '@/lib/sessao';
 
 type Aba = 'slides' | 'ficha' | 'roteiro' | 'prova';
 
@@ -20,6 +22,8 @@ export default function PaginaMaterial() {
   const [cheia, setCheia] = useState(false);
   const plano = usePlano();
   const liberado = libera(plano, 'slides');
+  const [fotos, setFotos] = useState<FotoMaterial[]>([]);
+  const [logado, setLogado] = useState(false);
 
   useEffect(() => {
     const ler = () => { setCodigo(window.location.hash.slice(1) || null); setN(0); setAba('slides'); setCheia(false); };
@@ -29,6 +33,13 @@ export default function PaginaMaterial() {
   }, []);
 
   const m = MATERIAIS.find((x) => x.codigo === codigo);
+  // Fotos próprias da consultoria: vêm do sistema quando há internet; sem sinal, os slides abrem só com os desenhos.
+  const carregarFotos = useCallback(() => {
+    if (!codigo || !liberado || !lerToken()) { setFotos([]); return; }
+    fotosMaterial.listar(codigo).then(setFotos).catch(() => setFotos([]));
+  }, [codigo, liberado]);
+  useEffect(() => { setLogado(!!lerToken()); carregarFotos(); }, [carregarFotos]);
+  const foto = fotos.find((f) => f.slide === n);
   const total = m ? (liberado ? m.slides.length : 1) : 0;
   const ir = useCallback((d: number) => setN((x) => Math.max(0, Math.min(total - 1, x + d))), [total]);
   const arrastar = useArrastar(ir);
@@ -78,7 +89,7 @@ export default function PaginaMaterial() {
             className="flex w-full items-center justify-center gap-2 rounded-card bg-primary px-5 py-3.5 text-base font-bold text-white shadow-sm print:hidden sm:w-auto">
             <IconeTelaCheia /> Ver só os slides (tela cheia)
           </button>
-          <div {...arrastar} className="touch-pan-y"><SlideTela m={m} n={n} /></div>
+          <div {...arrastar} className="touch-pan-y"><SlideTela m={m} n={n} foto={foto} /></div>
           <div className="flex items-center justify-between gap-2 print:hidden">
             <button onClick={() => ir(-1)} disabled={n === 0} className="rounded-card border border-border bg-white px-4 py-3 text-sm font-semibold disabled:opacity-40 sm:px-5">← Voltar</button>
             <span className="text-sm text-text/60">{n + 1} de {m.slides.length}</span>
@@ -86,10 +97,11 @@ export default function PaginaMaterial() {
           </div>
           <p className="text-center text-xs text-text/50 print:hidden sm:hidden">Dica: arraste o slide para o lado com o dedo para passar.</p>
           {liberado && <p className="rounded-card bg-background p-3 text-sm print:hidden"><strong>O que falar:</strong> {m.slides[n].fala}</p>}
+          {liberado && logado && <FotoDoSlide material={m.codigo} n={n} foto={foto} mudou={carregarFotos} />}
         </div>
       )}
 
-      {cheia && aba === 'slides' && <TelaCheia m={m} n={n} total={total} ir={ir} fechar={() => setCheia(false)} />}
+      {cheia && aba === 'slides' && <TelaCheia m={m} n={n} total={total} ir={ir} foto={foto} fechar={() => setCheia(false)} />}
 
       {aba === 'ficha' && m.ficha && (liberado ? <FichaTreinamento m={m} /> : null)}
 
@@ -175,7 +187,7 @@ function IconeTelaCheia({ sair = false }: { sair?: boolean }) {
 // Tela cheia: só os slides, sem menu nem o resto do sistema. Funciona em qualquer celular
 // (no iPhone o navegador não deixa "tela cheia" de verdade, então a tela cobre tudo por cima).
 // Sair: botão "Sair" no alto, tecla Esc ou o "voltar" do próprio celular.
-function TelaCheia({ m, n, total, ir, fechar }: { m: Material; n: number; total: number; ir: (d: number) => void; fechar: () => void }) {
+function TelaCheia({ m, n, total, ir, foto, fechar }: { m: Material; n: number; total: number; ir: (d: number) => void; foto?: FotoMaterial; fechar: () => void }) {
   const arrastar = useArrastar(ir);
   const [dica, setDica] = useState(true);
   const caixa = useRef<HTMLDivElement>(null);
@@ -230,7 +242,7 @@ function TelaCheia({ m, n, total, ir, fechar }: { m: Material; n: number; total:
 
       <div {...arrastar} className="relative flex flex-1 touch-pan-y overflow-y-auto px-2 pb-2 sm:px-6">
         <div className="m-auto w-full max-w-6xl rounded-2xl bg-white text-text">
-          <SlideTela m={m} n={n} />
+          <SlideTela m={m} n={n} foto={foto} />
         </div>
         {dica && (
           <p className="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-4 py-2 text-sm font-semibold text-white">
@@ -258,7 +270,7 @@ const COR_DOC = { petroleo: '#0E4A5B', agua: '#13808A', menta: '#34D399' };
 const DEGRADE_DOC = `linear-gradient(90deg, ${COR_DOC.petroleo} 0%, ${COR_DOC.agua} 55%, ${COR_DOC.menta} 100%)`;
 const FUNDO_CAPA = `radial-gradient(70% 120% at 100% 0%, rgba(52, 211, 153, 0.30), transparent 60%), linear-gradient(120deg, ${COR_DOC.petroleo} 0%, ${COR_DOC.petroleo} 25%, ${COR_DOC.agua} 100%)`;
 
-function SlideTela({ m, n }: { m: Material; n: number }) {
+function SlideTela({ m, n, foto }: { m: Material; n: number; foto?: FotoMaterial }) {
   const s = m.slides[n];
   const total = m.slides.length;
   const tema: NomeIconeSlide = m.icone ?? 'escudo';
@@ -284,10 +296,14 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
             ))}
           </ul>
         </div>
-        <div className="relative w-40 shrink-0 sm:w-56 xl:w-72">
-          <Trabalhador className="w-full" />
-          <div className="absolute -right-3 -top-3 w-16 sm:w-20 xl:w-24"><SeloTema nome={tema} claro className="w-full" /></div>
-        </div>
+        {foto ? (
+          <div className="w-full shrink-0 sm:w-72 xl:w-96"><FotoSlide foto={foto} claro /></div>
+        ) : (
+          <div className="relative w-40 shrink-0 sm:w-56 xl:w-72">
+            <Trabalhador className="w-full" />
+            <div className="absolute -right-3 -top-3 w-16 sm:w-20 xl:w-24"><SeloTema nome={tema} claro className="w-full" /></div>
+          </div>
+        )}
       </div>
       <Rodape m={m} n={n} claro />
     </section>
@@ -305,8 +321,8 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
             </li>
           ))}
         </ul>
-        <div className="w-36 shrink-0 text-center sm:w-44 xl:w-56">
-          <Trabalhador joia className="w-full" />
+        <div className={`shrink-0 text-center ${foto ? 'w-full sm:w-64 xl:w-80' : 'w-36 sm:w-44 xl:w-56'}`}>
+          {foto ? <FotoSlide foto={foto} /> : <Trabalhador joia className="w-full" />}
           <p className="mt-2 text-sm font-bold text-primary sm:text-base">Ficou alguma dúvida? Pergunte agora.</p>
         </div>
       </div>
@@ -350,17 +366,19 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
           )}
           {s.alerta && <Alerta texto={s.alerta} />}
           {s.exemplo && <p className="rounded-xl bg-primary p-3 text-base text-white"><strong className="text-menta">No dia a dia: </strong>{s.exemplo}</p>}
+          {foto && <FotoSlide foto={foto} />}
         </div>
       </div>
       <Rodape m={m} n={n} />
     </section>
   );
 
+  // Com foto, o slide também não fica preso ao formato de TV, para a foto e o texto caberem sem sobrepor.
   return (
-    <section className={`${base} min-h-[60vh] border border-border bg-white sm:min-h-[420px]`}>
+    <section className={`${foto ? base.replace('xl:aspect-video', '') : base} min-h-[60vh] border border-border bg-white sm:min-h-[420px]`}>
       <Enfeite />
-      <Topo m={m} n={n} s={s} icone={icone} />
-      <div className={`relative grid flex-1 content-center gap-4 py-5 ${s.exemplo ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6' : ''}`}>
+      <Topo m={m} n={n} s={s} icone={icone} semSelo={!!foto} />
+      <div className={`relative grid flex-1 content-center gap-4 py-5 ${s.exemplo || foto ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-6' : ''}`}>
         <div className="min-w-0">
           {s.errado ? (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -387,17 +405,99 @@ function SlideTela({ m, n }: { m: Material; n: number }) {
           )}
         </div>
         {s.alerta && <div className="lg:col-span-2"><Alerta texto={s.alerta} /></div>}
-        {s.exemplo && (
-          <aside className="relative flex flex-col justify-center overflow-hidden rounded-2xl bg-primary p-5 text-white">
-            <span className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-menta/20" aria-hidden />
-            <p className="relative flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-menta"><IconeSlide nome="lampada" className="h-5 w-5" />No dia a dia</p>
-            <p className="relative mt-2 break-words text-base leading-relaxed sm:text-lg">{s.exemplo}</p>
-          </aside>
+        {(s.exemplo || foto) && (
+          <div className="flex min-w-0 flex-col gap-3">
+            {foto && <FotoSlide foto={foto} />}
+            {s.exemplo && (
+              <aside className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-2xl bg-primary p-5 text-white">
+                <span className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-menta/20" aria-hidden />
+                <p className="relative flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-menta"><IconeSlide nome="lampada" className="h-5 w-5" />No dia a dia</p>
+                <p className="relative mt-2 break-words text-base leading-relaxed sm:text-lg">{s.exemplo}</p>
+              </aside>
+            )}
+          </div>
         )}
       </div>
       <Rodape m={m} n={n} />
     </section>
   );
+}
+
+// Foto da própria consultoria (obra, máquina ou EPI do cliente), com a legenda que ela escreveu.
+function FotoSlide({ foto, claro = false }: { foto: FotoMaterial; claro?: boolean }) {
+  return (
+    <figure className={`overflow-hidden rounded-2xl border-2 ${claro ? 'border-white/30 bg-white/10' : 'border-border bg-background'}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={foto.imagem} alt={foto.legenda ?? 'Foto do local de trabalho'} className="max-h-[45vh] w-full object-cover" />
+      {foto.legenda && <figcaption className={`px-3 py-2 text-sm font-medium ${claro ? 'text-white/90' : 'text-text/80'}`}>{foto.legenda}</figcaption>}
+    </figure>
+  );
+}
+
+// Abaixo do slide: a consultoria coloca, troca ou exclui a foto dela neste slide.
+// A foto é reduzida no próprio aparelho antes de subir (fica leve e abre rápido na TV).
+function FotoDoSlide({ material, n, foto, mudou }: { material: string; n: number; foto?: FotoMaterial; mudou: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [legenda, setLegenda] = useState('');
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [trabalhando, setTrabalhando] = useState(false);
+  const [erro, setErro] = useState('');
+  useEffect(() => { setAberto(false); setArquivo(null); setErro(''); setLegenda(foto?.legenda ?? ''); }, [n, foto]);
+
+  const enviar = async () => {
+    if (!arquivo) { setErro('Escolha a foto.'); return; }
+    setTrabalhando(true); setErro('');
+    try {
+      await fotosMaterial.salvar(material, n, await reduzirFoto(arquivo), legenda);
+      mudou();
+      setAberto(false);
+    } catch (e) { setErro((e as Error).message); } finally { setTrabalhando(false); }
+  };
+  const excluir = async () => {
+    if (!window.confirm('Excluir a foto deste slide? O desenho e o texto continuam.')) return;
+    setTrabalhando(true); setErro('');
+    try { await fotosMaterial.excluir(material, n); mudou(); } catch (e) { setErro((e as Error).message); } finally { setTrabalhando(false); }
+  };
+
+  return (
+    <div className="rounded-card border border-dashed border-border bg-white p-3 text-sm print:hidden">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold text-primary">Foto da sua consultoria neste slide</span>
+        <span className="text-text/60">{foto ? '(aparece só para a sua consultoria)' : 'Ex.: a obra, a máquina ou o EPI do cliente.'}</span>
+        <div className="ml-auto flex gap-2">
+          <button onClick={() => setAberto((x) => !x)} disabled={trabalhando} className="rounded-card border border-border px-3 py-2 font-semibold text-primary">{foto ? 'Trocar foto' : 'Colocar foto'}</button>
+          {foto && <button onClick={excluir} disabled={trabalhando} className="rounded-card border border-danger/40 px-3 py-2 font-semibold text-danger">Excluir foto</button>}
+        </div>
+      </div>
+      {aberto && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+          <label className="grid gap-1"><span className="text-text/70">Foto (JPG ou PNG)</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} className="text-sm" />
+          </label>
+          <label className="grid gap-1"><span className="text-text/70">Legenda (opcional)</span>
+            <input value={legenda} onChange={(e) => setLegenda(e.target.value)} maxLength={140} placeholder="Ex.: Andaime da obra Centro, montado certo" className="rounded-card border border-border px-3 py-2" />
+          </label>
+          <button onClick={enviar} disabled={trabalhando} className="rounded-card bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50">{trabalhando ? 'Enviando...' : 'Salvar foto'}</button>
+          <p className="text-xs text-text/60 sm:col-span-3">Use foto do jeito certo de fazer. Foto de situação de risco só como exemplo do que não fazer, e diga isso na legenda. Evite mostrar o rosto de trabalhadores sem autorização.</p>
+        </div>
+      )}
+      {erro && <p className="mt-2 text-danger">{erro}</p>}
+    </div>
+  );
+}
+
+async function reduzirFoto(arquivo: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(arquivo);
+    const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return blob ?? arquivo;
+  } catch {
+    return arquivo;
+  }
 }
 
 function Alerta({ texto }: { texto: string }) {
