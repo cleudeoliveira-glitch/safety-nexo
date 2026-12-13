@@ -167,7 +167,7 @@ export const CATALOGO: ModeloTreinamento[] = [
   },
   {
     nome: 'Primeiros socorros',
-    norma: 'NR-07',
+    norma: 'NR-01', // item 1.5.6.2: o plano de emergência prevê meios e responsáveis pelos primeiros socorros
     cargaHoraria: null,
     validadeMeses: null,
     conteudo: ['Avaliação da cena e acionamento do socorro (192 e 193)', 'Reanimação cardiopulmonar e uso do DEA', 'Engasgo', 'Hemorragias e ferimentos', 'Queimaduras', 'Fraturas e imobilização', 'Desmaio e convulsão', 'Uso do material de primeiros socorros da empresa'],
@@ -219,8 +219,8 @@ export const CATALOGO: ModeloTreinamento[] = [
   {
     nome: 'Treinamento inicial na construção civil',
     norma: 'NR-18',
-    cargaHoraria: null,
-    validadeMeses: null,
+    cargaHoraria: 4, // Anexo I, Quadro 1: básico inicial 4 h, presencial (18.14.3)
+    validadeMeses: 24, // periódico de 4 h a cada 2 anos
     conteudo: ['Condições e meio ambiente de trabalho no canteiro', 'Riscos da atividade e medidas de prevenção', 'Uso de EPC e EPI', 'Áreas de vivência', 'Procedimentos em emergência', 'Conteúdo do PGR da obra'],
   },
   {

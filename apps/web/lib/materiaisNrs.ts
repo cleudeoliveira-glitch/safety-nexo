@@ -4,12 +4,13 @@ import type { Material } from './materiais';
 // palestra curta onde a NR só pede que o trabalhador seja informado. Base para revisar e adaptar à empresa.
 export const MATERIAIS_NRS: Material[] = [
   {
-    codigo: 'nr01', icone: 'escudo', norma: 'NR-01', nome: 'Capacitação inicial em segurança e saúde', cargaHoraria: 'A NR-01 não fixa carga horária: defina no programa de capacitação, conforme os riscos do PGR.',
+    codigo: 'nr01', icone: 'escudo', norma: 'NR-01', combina: /^(?!.*socorr)/i, nome: 'Capacitação inicial em segurança e saúde', cargaHoraria: 'A NR-01 não fixa carga horária: defina no programa de capacitação, conforme os riscos do PGR.',
     publico: 'Todo trabalhador, antes de começar a trabalhar, e quem muda de função ou de setor.',
     slides: [
       { titulo: 'Bem-vindo: segurança desde o primeiro dia', pontos: ['Capacitação inicial da NR-01', 'Feita antes de começar no posto de trabalho', 'Riscos do seu setor e como se proteger'], fala: 'Apresente-se e peça que cada um diga o nome, a função e o setor onde vai trabalhar. Isso ajuda a puxar exemplos certos durante a conversa.' },
       { titulo: 'Por que este treinamento existe', pontos: ['A empresa precisa conhecer e controlar os riscos (PGR)', 'Quem trabalha precisa saber quais são e o que fazer', 'Ninguém começa sem essa orientação'], fala: 'Explique que o PGR é o documento em que a empresa lista os riscos de cada setor e o que faz para controlar. Mostre o trecho do setor deles, se tiver em mãos.', icone: 'documento', exemplo: 'Você não começaria a dirigir um carro novo sem saber onde fica o freio. No trabalho é igual: primeiro conhece os riscos, depois começa.' },
       { titulo: 'Os riscos do seu setor', pontos: ['Físicos: ruído, calor, vibração', 'Químicos: poeira, fumos, vapores, produtos', 'Biológicos: vírus, bactérias, fungos', 'Ergonômicos e de acidentes'], fala: 'Para cada tipo, peça um exemplo do próprio setor. Se ninguém lembrar, use o inventário do PGR e leia em voz alta os riscos daquele GHE.', icone: 'alerta', exemplo: 'Na padaria: calor do forno (físico), farinha no ar (químico), peso dos sacos (ergonômico) e faca e cilindro (acidente).' },
+      { titulo: 'Fatores psicossociais também são riscos', pontos: ['Desde maio de 2026 a NR-01 manda avaliar também os fatores psicossociais', 'Exemplos: metas impossíveis, jornada esgotante, conflitos, assédio, falta de apoio', 'Eles entram no PGR com medidas, como qualquer outro risco', 'Sentiu isso? Fale com o líder, o SESMT, a CIPA ou o canal de denúncia'], fala: 'Explique que a NR-01 foi atualizada (Portaria MTE 1.419/2024) e que o jeito como o trabalho é organizado também pode adoecer. Dê exemplos sem citar pessoas. Mostre os canais que a empresa tem para receber relatos, inclusive anônimos.', icone: 'cerebro', exemplo: 'Uma equipe que vive com meta que ninguém bate, hora extra todo dia e cobrança aos gritos está exposta a risco psicossocial. Isso entra no PGR e precisa de medida, não só de conversa.' },
       { titulo: 'Como a empresa controla', pontos: ['1º tirar o risco ou trocar por algo menos perigoso', '2º proteção coletiva: enclausurar, ventilar, isolar', '3º organizar o trabalho: pausas, rodízio, procedimentos', '4º EPI, quando o resto não basta'], fala: 'Mostre que o EPI é a última barreira e não a primeira. Dê um exemplo da empresa para cada degrau.', icone: 'escudo', exemplo: 'Trocar um produto de limpeza forte por um mais fraco que limpa igual tira o risco na fonte. É melhor do que só dar luva.', passos: true },
       { titulo: 'Seus deveres', pontos: ['Seguir as ordens de serviço e os procedimentos', 'Usar o EPI e cuidar dele', 'Fazer os exames médicos (ASO)', 'Avisar sobre riscos e quase acidentes'], fala: 'Entregue ou leia a ordem de serviço da função. Explique que ela resume os riscos e as regras daquele cargo, e que a pessoa assina dizendo que recebeu.', icone: 'prancheta', exemplo: 'A ordem de serviço que você assinou explica os riscos da sua função e o que fazer. Guarde uma cópia ou peça para ver quando quiser.' },
       { titulo: 'Seus direitos', pontos: ['Receber informação sobre os riscos', 'EPI de graça e adequado', 'Direito de recusa diante de risco grave e iminente', 'Participar da CIPA e das avaliações'], fala: 'Reforce o direito de recusa: se o risco é grave e imediato, a pessoa para, avisa o superior e não é punida por isso. Dê um exemplo concreto do setor.', icone: 'aperto', exemplo: 'Mandaram você entrar num tanque sem medir o ar? Você tem o direito de recusar e não pode ser punido por isso.' },
@@ -27,6 +28,7 @@ export const MATERIAIS_NRS: Material[] = [
       { pergunta: 'Diante de um risco grave e imediato, o trabalhador pode:', opcoes: ['Continuar e torcer', 'Parar, avisar o superior e não ser punido', 'Ir embora sem avisar', 'Esconder o problema'], certa: 1 },
       { pergunta: 'Um quase acidente deve ser:', opcoes: ['Esquecido', 'Comunicado', 'Comentado só com colegas', 'Anotado em casa'], certa: 1 },
       { pergunta: 'Para que serve investigar um acidente?', opcoes: ['Achar um culpado', 'Corrigir as causas para não acontecer de novo', 'Descontar do salário', 'Fechar o setor'], certa: 1 },
+      { pergunta: 'Metas impossíveis e cobrança com gritos são exemplos de:', opcoes: ['Risco físico', 'Fatores psicossociais, que também entram no PGR', 'Coisa normal do trabalho', 'Risco químico'], certa: 1 },
       { pergunta: 'Qual o telefone do SAMU?', opcoes: ['190', '192', '193', '199'], certa: 1 },
       { pergunta: 'O EPI fornecido pela empresa é:', opcoes: ['Pago pelo trabalhador', 'De graça', 'Pago pela metade', 'Opcional'], certa: 1 },
     ],
@@ -88,7 +90,7 @@ export const MATERIAIS_NRS: Material[] = [
     ],
   },
   {
-    codigo: 'nr18', icone: 'guindaste', norma: 'NR-18', nome: 'Treinamento inicial na construção civil', cargaHoraria: 'Feito antes de começar na obra. Confira na NR-18 a carga mínima e a reciclagem e registre no programa de capacitação.',
+    codigo: 'nr18', icone: 'guindaste', norma: 'NR-18', nome: 'Treinamento inicial na construção civil', cargaHoraria: 'Treinamento básico: inicial de 4 horas, antes de começar na obra, e periódico de 4 horas a cada 2 anos. Sempre presencial (NR-18, item 18.14.3 e Anexo I, Quadro 1).',
     publico: 'Todos que vão trabalhar no canteiro de obras, inclusive terceiros.',
     slides: [
       { titulo: 'Segurança no canteiro (NR-18)', pontos: ['Treinamento antes de começar na obra', 'Os riscos desta obra e como evitar', 'Regras que valem para todos, inclusive terceiros'], fala: 'Apresente-se e diga quem é o responsável pela segurança da obra. Pergunte há quanto tempo cada um trabalha em obra e qual foi o maior susto que já levou.' },
@@ -244,7 +246,7 @@ export const MATERIAIS_NRS: Material[] = [
   },
   // Segundo lote do item 7.
   {
-    codigo: 'nr07-ps', icone: 'cruz', norma: 'NR-07', nome: 'Primeiros socorros', cargaHoraria: 'A NR-07 pede material de primeiros socorros e pessoa treinada para usar. A carga horária fica no programa de capacitação.',
+    codigo: 'nr07-ps', icone: 'cruz', norma: 'NR-01', outrasNormas: ['NR-07'], combina: /socorr/i, nome: 'Primeiros socorros', cargaHoraria: 'Nenhuma NR fixa carga horária geral. A NR-01 (item 1.5.6.2) manda o plano de emergência prever meios, responsáveis e recursos para os primeiros socorros: defina a carga no programa de capacitação.',
     publico: 'Pessoas indicadas para prestar os primeiros socorros em cada turno e setor, e brigadistas.',
     slides: [
       { titulo: 'Primeiros socorros', pontos: ['O que fazer até o socorro chegar', 'Agir sem se colocar em risco', 'Pouca coisa, bem feita, salva vidas'], fala: 'Pergunte quem já precisou socorrer alguém e como se sentiu. Diga que o objetivo é ninguém travar na hora.' },

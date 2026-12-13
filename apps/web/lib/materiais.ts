@@ -3,10 +3,13 @@
 // Conteúdo-base escrito a partir do texto das NRs: o profissional responsável deve revisar e adaptar à empresa antes de aplicar.
 
 import type { IconeSlide } from '@/components/SlideArte';
+import type { NomeFigura } from '@/components/FigurasTreinamento';
 
 // icone: figurinha do slide · exemplo: caixa "No dia a dia" · passos: mostra os pontos numerados em sequência
 // errado: lista "Nunca faça", que aparece ao lado dos pontos (que viram "Faça assim").
-export type Slide = { titulo: string; pontos: string[]; fala: string; icone?: IconeSlide; exemplo?: string; passos?: boolean; errado?: string[] };
+// figuras: desenhos técnicos com as peças numeradas (até 2; com 2, mostra lado a lado, bom para certo x errado).
+// alerta: quadro amarelo de atenção.
+export type Slide = { titulo: string; pontos: string[]; fala: string; icone?: IconeSlide; exemplo?: string; passos?: boolean; errado?: string[]; figuras?: NomeFigura[]; alerta?: string };
 export type Questao = { pergunta: string; opcoes: [string, string, string, string]; certa: 0 | 1 | 2 | 3 };
 export type Material = {
   codigo: string; norma: string; nome: string; cargaHoraria: string; publico: string;
@@ -15,17 +18,35 @@ export type Material = {
   // Quando a NR tem vários treinamentos, só liga o material à turma cujo nome bate (ex.: NR-31 agrotóxicos).
   combina?: RegExp;
   icone?: IconeSlide;
+  // Outras normas com que turmas antigas foram cadastradas (para continuar achando o material).
+  outrasNormas?: string[];
+  ficha?: Ficha;
   slides: Slide[]; prova: Questao[];
+};
+
+// Ficha do treinamento: o que a norma pede e o que é orientação. Quando a norma não fixa algo, o texto diz isso.
+export type Ficha = {
+  base: string; // norma, portaria e itens usados
+  categoria: 'obrigatorio' | 'complementar';
+  objetivo: string;
+  requisitos: string;
+  reciclagem: string;
+  instrutor: string;
+  pratica: string;
+  avaliacao: string;
+  perguntas: string[]; // para conversar com a turma
+  demonstracoes: string[];
+  situacoes: string[]; // situações-problema para discutir
 };
 
 import { MATERIAIS_NRS } from './materiaisNrs';
 
 const PRIMEIRO_LOTE: Material[] = [
   {
-    codigo: 'nr35', icone: 'escada', norma: 'NR-35', nome: 'Trabalho em altura', cargaHoraria: 'Inicial: 8 horas, teórico e prático. Periódico: a cada 2 anos, 8 horas.',
+    codigo: 'nr35', icone: 'escada', norma: 'NR-35', nome: 'Trabalho em altura', cargaHoraria: 'Inicial: 8 horas, teórico e prático. Periódico: a cada 2 anos, 8 horas. Todos presenciais (item 35.4.5, Portaria MTE 1.259/2026).',
     publico: 'Quem trabalha acima de 2,00 m do nível inferior, onde haja risco de queda.',
     slides: [
-      { titulo: 'Trabalho em altura (NR-35)', pontos: ['Treinamento obrigatório para quem trabalha acima de 2 metros', 'Teoria + prática', 'Objetivo: ninguém cai'], fala: 'Apresente-se, diga quanto tempo vai durar e combine as regras: celular no silencioso e perguntas a qualquer hora. Pergunte quem já viu ou soube de uma queda. Use as respostas para mostrar que o assunto é real.' },
+      { titulo: 'Trabalho em altura (NR-35)', pontos: ['Treinamento obrigatório para quem trabalha acima de 2 metros', 'Teoria + prática, sempre presencial', 'Objetivo: ninguém cai'], fala: 'Apresente-se, diga quanto tempo vai durar e combine as regras: celular no silencioso e perguntas a qualquer hora. Pergunte quem já viu ou soube de uma queda. Use as respostas para mostrar que o assunto é real.' },
       { titulo: 'O que é trabalho em altura', pontos: ['Toda atividade acima de 2,00 m do nível inferior', 'Onde haja risco de queda', 'Exemplos: telhado, andaime, escada, plataforma, caminhão'], fala: 'Peça exemplos da própria empresa. Reforce que a altura conta a partir do nível de baixo, e não do chão onde a pessoa está.', icone: 'escada', exemplo: 'Trocar uma lâmpada do galpão em cima da escada, limpar a calha ou subir na carroceria do caminhão para amarrar a carga: tudo isso é trabalho em altura.' },
       { titulo: 'Quem pode trabalhar em altura', pontos: ['Capacitado: fez este treinamento', 'Autorizado pela empresa', 'Apto no ASO (exame médico)', 'Em boas condições no dia'], fala: 'Explique que capacitação sozinha não basta: precisa da autorização formal e da aptidão médica. Quem não estiver bem no dia (tontura, remédio, mal-estar) deve avisar e não sobe.', icone: 'prancheta', exemplo: 'O João fez o curso, mas tomou remédio para gripe que dá sono. Hoje ele não sobe. Avisar não é fraqueza, é cuidado.' },
       { titulo: 'Análise de risco e permissão de trabalho', pontos: ['Todo trabalho em altura começa pela análise de risco', 'Atividade fora da rotina: Permissão de Trabalho (PT)', 'Condições impeditivas: chuva, vento forte, raio, falta de luz', 'Na dúvida, pare e pergunte'], fala: 'Mostre um modelo de APR e de PT do sistema. Pergunte: quais condições fariam vocês pararem hoje? Liste no quadro.', icone: 'documento', exemplo: 'Começou a chuviscar no meio do serviço no telhado? Para tudo, desce e espera. A PT não vale com o tempo mudando.' },
@@ -78,29 +99,57 @@ const PRIMEIRO_LOTE: Material[] = [
     ],
   },
   {
-    codigo: 'nr06', icone: 'capacete', norma: 'NR-06', nome: 'Uso correto de EPI', cargaHoraria: 'A NR-06 não fixa carga horária: defina conforme os riscos e os EPIs da empresa.',
-    publico: 'Todos os trabalhadores que recebem EPI.',
+    codigo: 'nr06', icone: 'capacete', norma: 'NR-06', nome: 'Uso correto de EPI', cargaHoraria: 'A NR-06 não fixa carga horária: defina no programa de capacitação, conforme os riscos e os EPIs da empresa.',
+    publico: 'Todos os trabalhadores que recebem EPI, e os líderes que cobram o uso.',
+    ficha: {
+      base: 'NR-06 (Portaria MTP 2.175/2022, com a Portaria MTP 4.219/2022): itens 6.3.1, 6.5.1, 6.5.2, 6.6.1 e Anexo I. Certificado conforme a NR-01, item 1.7.',
+      categoria: 'obrigatorio',
+      objetivo: 'Ensinar o trabalhador a usar, ajustar, limpar, guardar e pedir a troca dos EPIs da função, entendendo do que cada um protege e onde ele deixa de proteger.',
+      requisitos: 'Nenhum pré-requisito. Leve para a sala os EPIs que a empresa realmente entrega e a ficha de entrega de cada um.',
+      reciclagem: 'A NR-06 não fixa. Refaça quando mudar o EPI, o risco ou o modelo, quando houver uso errado recorrente ou depois de acidente (treinamento eventual da NR-01, item 1.7).',
+      instrutor: 'A NR-06 não define quem ministra. Pela NR-01 (item 1.7), o treinamento tem um responsável técnico: profissional habilitado ou trabalhador qualificado no assunto. Na prática, SESMT ou técnico de segurança.',
+      pratica: 'A norma não fala em parte prática, mas o item 6.5.1 "b" manda orientar e treinar no uso adequado. Recomendação: cada participante coloca, ajusta e confere o próprio EPI na frente do instrutor.',
+      avaliacao: 'Prova no fim e certificado com os dados da NR-01 (nome, conteúdo, carga, data, local, instrutor e responsável técnico). A entrega de cada EPI fica registrada na ficha (6.5.1 "d").',
+      perguntas: ['Qual EPI você usa hoje e contra o que ele protege?', 'Alguém já tirou o EPI porque incomodava? O que dava para ajustar?', 'Como você sabe que está na hora de trocar o seu?'],
+      demonstracoes: ['Colocar o plug de espuma do jeito certo e do jeito errado, lado a lado', 'Teste de vedação do respirador em quem tem e em quem não tem barba', 'Mostrar onde fica o CA em cada EPI e consultar um número no CAEPI', 'Ajustar a carneira e a jugular do capacete'],
+      situacoes: ['A luva rasgou no meio do turno e o almoxarifado está fechado. O que fazer?', 'O colega novo recebeu a botina dois números maior. Ele deve usar assim mesmo?', 'O óculos embaça e o operador tira para enxergar. Como resolver sem ficar sem proteção?'],
+    },
     slides: [
-      { titulo: 'Equipamento de Proteção Individual (NR-06)', pontos: ['O que é EPI', 'Deveres da empresa e do trabalhador', 'Como usar, guardar e trocar'], fala: 'Comece pedindo que cada um mostre o EPI que usa hoje. Pergunte se está em bom estado.' },
-      { titulo: 'O que é EPI', pontos: ['Dispositivo de uso individual que protege contra riscos', 'Precisa ter Certificado de Aprovação (CA)', 'Entregue de graça pela empresa'], fala: 'Mostre onde fica o número do CA no EPI e explique que sem CA válido não é EPI.', icone: 'capacete', exemplo: 'Olhe dentro do capacete ou na etiqueta da luva: lá tem o número do CA. Se não tiver, aquilo não é EPI e não pode ser entregue como EPI.' },
-      { titulo: 'Primeiro, proteção coletiva', pontos: ['Eliminar ou reduzir o risco na fonte', 'Proteções coletivas e medidas de organização', 'EPI quando as outras medidas não bastam ou enquanto são implantadas'], fala: 'Explique que o EPI é a última barreira entre o risco e a pessoa.', icone: 'escudo', exemplo: 'Na marcenaria, o exaustor tira o pó do ar de todo mundo. A máscara entra junto, para o que ainda sobra.' },
-      { titulo: 'Deveres da empresa', pontos: ['Fornecer o EPI adequado ao risco, de graça', 'Orientar e treinar sobre uso, guarda e conservação', 'Exigir o uso', 'Trocar quando danificado ou extraviado', 'Registrar a entrega (ficha, livro ou sistema)'], fala: 'Mostre a ficha de EPI do sistema e a entrega com o rosto, se a empresa usa.', icone: 'predio', exemplo: 'Cada entrega é registrada com data, CA e assinatura. Na fiscalização, é esse registro que mostra que a empresa cumpriu a parte dela.' },
-      { titulo: 'Deveres do trabalhador', pontos: ['Usar só para a finalidade a que se destina', 'Cuidar da guarda e da conservação', 'Avisar quando o EPI estragar', 'Cumprir as orientações da empresa'], fala: 'Reforce que deixar de usar o EPI sem motivo pode gerar advertência, porque é uma regra de segurança.', icone: 'pessoa', exemplo: 'A luva rasgou na ponta do dedo? Não remenda com fita. Leva até o almoxarifado e troca.' },
-      { titulo: 'Usar do jeito certo', pontos: ['Tamanho adequado e bem ajustado', 'Protetor auditivo bem inserido', 'Óculos e máscara sem folga', 'Luva certa para o risco (corte, químico, calor)'], fala: 'Faça a prática: cada um coloca o protetor auricular e a máscara. Corrija na hora.', icone: 'abafador', exemplo: 'Protetor de espuma tem jeito certo: enrola fino, puxa a orelha para cima e segura dentro até expandir. Se ficar para fora, não protege.' },
-      { titulo: 'Guardar, limpar e trocar', pontos: ['Guardar em local limpo e seco', 'Limpar conforme o fabricante', 'Não emprestar EPI de uso pessoal', 'Trocar quando rasgar, quebrar ou perder a proteção'], fala: 'Mostre um EPI danificado e pergunte o que está errado.', icone: 'caixa', exemplo: 'Óculos jogado no painel do carro, no sol, fica riscado e embaçado. Aí a pessoa tira porque não enxerga, e fica sem proteção.' },
-      { titulo: 'Qual EPI para qual risco', pontos: ['Cabeça: capacete (queda de objetos, batidas)', 'Olhos e rosto: óculos ou protetor facial', 'Ouvidos: protetor auricular ou abafador', 'Mãos: luva certa para cada risco', 'Pés: botina ou bota', 'Respiração: máscara ou respirador'], fala: 'Passe por cada parte do corpo e pergunte à turma qual EPI usam ali e por quê. Mostre o EPI de verdade enquanto fala. Aproveite para conferir se os EPIs que eles usam batem com os riscos do setor no PGR.', icone: 'oculos', exemplo: 'Luva de raspa protege de corte e calor, mas não segura produto químico. Para químico, a luva é de nitrílica ou PVC. Uma luva não serve para tudo.' },
-      { titulo: 'Certo e errado com o EPI', pontos: ['Usar o tempo todo enquanto o risco existir', 'Conferir o CA e o estado antes de usar', 'Ajustar ao corpo e pedir outro tamanho se precisar'], fala: 'Leia cada item da coluna da direita e pergunte se alguém já viu isso acontecer. Sem expor ninguém, explique o que pode acontecer em cada caso.', icone: 'check', errado: ['Tirar "só um minutinho"', 'Cortar ou adaptar o EPI', 'Máscara sem vedar no rosto (barba grande atrapalha)', 'Protetor auricular pendurado no pescoço'] },
-      { titulo: 'Resumo', pontos: ['EPI tem CA e é de graça', 'Use, cuide e avise quando estragar', 'A empresa registra cada entrega', 'O EPI só protege se estiver no corpo'], fala: 'Tire as dúvidas, aplique a prova e registre a presença.' },
+      { titulo: 'Equipamento de Proteção Individual (NR-06)', pontos: ['O que é EPI e quando ele entra', 'Um a um: para que serve, limites, uso e cuidado', 'Deveres da empresa e de quem usa'], fala: 'Peça que cada um mostre o EPI que está usando agora. Pergunte se está em bom estado e se foi ajustado hoje. Use as respostas como ponto de partida.' },
+      { titulo: 'O EPI é a última barreira', pontos: ['EPI: dispositivo de uso individual que protege dos riscos do trabalho (6.3.1)', 'Antes dele vêm eliminar o risco, a proteção coletiva e a organização do trabalho', 'O EPI entra quando o resto não basta ou enquanto é implantado'], fala: 'Mostre a pirâmide de cima para baixo. Dê um exemplo da empresa para cada degrau. O EPI protege só quem está usando e só se estiver bem colocado.', icone: 'escudo', figuras: ['hierarquia'] },
+      { titulo: 'Todo EPI tem CA', pontos: ['Certificado de Aprovação: sem CA válido, não é EPI', 'O número vem gravado ou na etiqueta', 'Confira no CAEPI, o sistema do Ministério do Trabalho'], fala: 'Passe um EPI de mão em mão e peça que achem o CA. Se tiver internet, consulte um número no celular e mostre a validade e para que riscos ele foi aprovado.', icone: 'documento', figuras: ['ca'], alerta: 'CA vencido ou de outro produto: separe o EPI e avise o técnico de segurança.' },
+      { titulo: 'O que a empresa deve fazer', pontos: ['Comprar só EPI aprovado e adequado ao risco', 'Entregar de graça e em bom estado', 'Orientar e treinar o uso, a guarda e a conservação', 'Exigir o uso e registrar a entrega', 'Higienizar e fazer manutenção quando o fabricante indicar', 'Trocar na hora o EPI danificado ou perdido'], fala: 'Esses são os deveres do item 6.5.1. Mostre a ficha de entrega do sistema e explique que é ela que comprova, na fiscalização, que a empresa fez a parte dela.', icone: 'predio' },
+      { titulo: 'O que o trabalhador deve fazer', pontos: ['Usar o EPI entregue', 'Usar só para o que ele serve', 'Cuidar da limpeza, da guarda e da conservação', 'Avisar quando estragar, sumir ou mudar', 'Seguir as orientações da empresa'], fala: 'Esses são os deveres do item 6.6.1. Explique sem tom de ameaça: deixar de usar sem motivo é falta, mas o mais importante é que o EPI só protege no corpo.', icone: 'pessoa', exemplo: 'A luva rasgou na ponta do dedo? Não remenda com fita: leva até o almoxarifado e troca.' },
+      { titulo: 'Como o EPI é escolhido', pontos: ['Pela atividade e pelos riscos avaliados no PGR', 'Pela proteção que o Anexo I e o CA garantem', 'Pelo conforto e pelo tamanho, ouvindo quem usa', 'Pela combinação com os outros EPIs (óculos + respirador, capacete + abafador)'], fala: 'O item 6.5.2 manda considerar tudo isso e ouvir os usuários, a CIPA e o SESMT. Pergunte se algum EPI incomoda ou atrapalha outro. Anote: isso vira sugestão de troca de modelo.', icone: 'lupa' },
+      { titulo: 'Capacete', pontos: ['Protege de: queda de objetos, batidas e, nos de classe para eletricidade, de choque', 'Limite: não segura queda de grande altura sem jugular', 'Uso: carneira ajustada, aba para a frente, jugular quando houver altura ou vento', 'Cuidado: não fure, não pinte, não guarde no sol; trocou de pancada forte, troca o capacete'], fala: 'Monte e desmonte a carneira na frente da turma. Mostre a etiqueta com a data de fabricação e explique que o sol resseca o casco.', icone: 'capacete', figuras: ['capacete'] },
+      { titulo: 'Óculos de proteção', pontos: ['Protege de: partículas, respingos e luz forte (conforme a lente)', 'Limite: não é para solda elétrica; aí é máscara de solda', 'Uso: bem encostado, com proteção lateral', 'Cuidado: limpar com água e pano macio; guardar no estojo'], fala: 'Mostre a diferença entre lente incolor, escura e a de solda. Pergunte quem já tirou o óculos porque embaçou e discuta as saídas (antiembaçante, modelo ventilado).', icone: 'oculos', figuras: ['oculos'] },
+      { titulo: 'Protetor facial', pontos: ['Protege de: respingos de produto, partículas maiores e calor', 'Limite: sozinho, pode não bastar para impacto forte; veja o CA e a análise de risco', 'Uso: coroa ajustada, visor abaixado durante toda a tarefa', 'Cuidado: visor riscado ou trincado tira a visão: troque'], fala: 'Explique em que tarefas da empresa ele entra: esmerilhamento, manuseio de produto químico, cozinha industrial. Mostre como baixar e travar o visor.', icone: 'oculos', figuras: ['facial'] },
+      { titulo: 'Protetores auditivos', pontos: ['Protege de: ruído acima do limite (NR-15)', 'Limite: só protege se estiver vedando o tempo todo', 'Uso: tipo e tamanho que sirvam; colocar com as mãos limpas', 'Cuidado: espuma é descartável; silicone e concha se lavam e são de uso pessoal'], fala: 'Mostre os três tipos. Lembre que tirar o protetor por poucos minutos num lugar barulhento já derruba muito a proteção do dia.', icone: 'abafador', figuras: ['auditivos'] },
+      { titulo: 'Plug de inserção: certo e errado', pontos: ['Enrole a espuma bem fina', 'Puxe a orelha para cima e para trás', 'Coloque e segure uns segundos até expandir'], fala: 'Faça a prática: cada um coloca o plug e o colega confere. Peça que falem em voz baixa: com o plug certo, a própria voz fica abafada.', icone: 'ouvido', figuras: ['plug-certo', 'plug-errado'], passos: true },
+      { titulo: 'Respiradores', pontos: ['Protege de: poeiras, névoas, fumos, gases e vapores, conforme o filtro', 'Limite: não fornece oxigênio; em falta de ar ou espaço confinado, é outro equipamento', 'Uso: tamanho certo, clip nasal moldado, tirantes ajustados', 'Cuidado: PFF é descartável; filtro de semifacial tem prazo e saturação'], fala: 'Mostre a PFF2 e a semifacial com filtros. Explique que o filtro errado não protege: para vapor químico, filtro de partícula não serve. Essa escolha vem do PGR e do programa de proteção respiratória.', icone: 'mascara', figuras: ['respiradores'], alerta: 'Respirador purificador não protege onde falta oxigênio. Nesses casos, só equipamento com ar fornecido.' },
+      { titulo: 'Vedação: por que a barba atrapalha', pontos: ['Faça o teste de vedação toda vez que colocar', 'Barba e costeleta na borda deixam o ar passar', 'Quem precisa usar respirador de vedação facial deve estar barbeado na área de contato'], fala: 'Faça o teste com um voluntário: cobrir o respirador e inspirar; ele deve afundar um pouco no rosto. Explique com respeito que barba não é proibida, mas não combina com esse tipo de respirador. Existem outros modelos para esses casos.', icone: 'mascara', figuras: ['vedacao-certo', 'vedacao-errado'] },
+      { titulo: 'Luvas', pontos: ['Protege de: corte, abrasão, calor, químico, eletricidade, conforme o tipo', 'Limite: luva não serve para todos os riscos; leia o CA', 'Uso: tamanho certo; perto de partes girando, luva pode ser puxada', 'Cuidado: lave conforme o fabricante; luva furada ou endurecida, troque'], fala: 'Mostre as luvas que a empresa usa e pergunte para que serve cada uma. Reforce o risco de usar luva perto de furadeira, torno e eixos girando: ela pode ser agarrada e puxar a mão.', icone: 'luva', figuras: ['luvas'] },
+      { titulo: 'Calçados de segurança', pontos: ['Protege de: impacto e esmagamento nos dedos, perfuração, escorregão, umidade', 'Limite: biqueira não segura carga muito pesada; não substitui cuidado com empilhadeira', 'Uso: número certo, amarrado ou com elástico firme', 'Cuidado: seque à sombra; solado gasto escorrega, troque'], fala: 'Mostre a biqueira e a palmilha cortando um calçado velho, se tiver. Pergunte quem trabalha em piso molhado ou com óleo e confira se o solado é o indicado.', icone: 'bota', figuras: ['calcado'] },
+      { titulo: 'Perneira', pontos: ['Protege de: picada de cobra, batidas, respingos e farpas na canela', 'Limite: protege só a área coberta', 'Uso: por cima da calça, fechos bem presos, aba sobre o calçado', 'Cuidado: limpe a terra e guarde seca'], fala: 'Explique onde ela entra: roçada, campo, mato, solda (perneira de raspa). Mostre como prender os fechos de baixo para cima.', icone: 'bota', figuras: ['perneira'] },
+      { titulo: 'Vestimentas de proteção', pontos: ['Protege de: calor e fagulha, produto químico, arco elétrico, frio e chuva, conforme o tipo', 'Limite: vestimenta química tem tempo de uso; a de arco tem nível certo para cada risco', 'Uso: tamanho certo, fechada, sem dobrar as mangas', 'Cuidado: lave como o fabricante manda; nada de alvejante na antichama'], fala: 'Mostre as vestimentas da empresa e onde ficam as instruções de lavagem. Lembre que roupa comum de tecido sintético pode derreter no corpo em caso de fogo ou arco.', icone: 'pessoa', figuras: ['vestimentas'] },
+      { titulo: 'Cinturão de segurança', pontos: ['Protege de: queda com diferença de nível (Anexo I, grupo I)', 'Limite: só funciona ligado a talabarte ou trava-quedas e a uma ancoragem resistente', 'Uso: fitas ajustadas no peito e nas pernas, argola dorsal no meio das costas', 'Cuidado: inspecione antes de usar; segurou uma queda, sai de uso'], fala: 'Faça cada um vestir e ajustar o cinturão. Confira as fitas das pernas: deve caber a mão espalmada. O treinamento completo de altura é o da NR-35.', icone: 'mosquetao', figuras: ['cinturao'] },
+      { titulo: 'Limpar, guardar e trocar', pontos: ['Limpe como o fabricante orienta: cada EPI tem o seu jeito', 'Guarde limpo, seco, longe do sol e de produto químico', 'Não empreste o que é de uso pessoal (plug, respirador)', 'Troque quando rasgar, trincar, perder a vedação ou passar da validade'], fala: 'Mostre um EPI danificado e peça que a turma diga o que está errado. Combine onde cada um vai guardar o próprio EPI no fim do turno.', icone: 'caixa', exemplo: 'Óculos jogado no painel do carro, no sol, fica riscado e embaçado. Aí a pessoa tira porque não enxerga e fica sem proteção.' },
+      { titulo: 'Certo e errado com o EPI', pontos: ['Usar o tempo todo enquanto o risco existir', 'Conferir o CA e o estado antes de usar', 'Ajustar ao corpo e pedir outro tamanho se precisar', 'Avisar quando estragar'], fala: 'Leia cada item da coluna da direita e pergunte se alguém já viu acontecer. Sem expor ninguém, explique o que pode dar errado em cada caso.', icone: 'check', errado: ['Tirar "só um minutinho"', 'Cortar, furar ou adaptar o EPI', 'Respirador com barba na borda', 'Protetor auricular pendurado no pescoço', 'Usar luva perto de peça girando'] },
+      { titulo: 'Resumo', pontos: ['EPI tem CA, é de graça e é escolhido pelo risco', 'Cada EPI protege de alguns riscos, não de todos', 'Ajuste, limpe, guarde e peça a troca', 'A entrega fica registrada', 'O EPI só protege se estiver no corpo e bem colocado'], fala: 'Tire as dúvidas, aplique a prova e colha as assinaturas da lista de presença.' },
     ],
     prova: [
       { pergunta: 'Todo EPI precisa ter:', opcoes: ['Nota fiscal', 'Certificado de Aprovação (CA)', 'Cor laranja', 'Nome do trabalhador'], certa: 1 },
       { pergunta: 'Quem paga o EPI?', opcoes: ['O trabalhador', 'A empresa, de graça', 'Metade cada um', 'O sindicato'], certa: 1 },
-      { pergunta: 'O EPI deve ser usado:', opcoes: ['Quando o chefe estiver olhando', 'Sempre que houver o risco', 'Só na primeira semana', 'Quando der vontade'], certa: 1 },
-      { pergunta: 'Se o EPI estragar, o trabalhador deve:', opcoes: ['Continuar usando', 'Avisar e pedir a troca', 'Jogar fora e ficar sem', 'Consertar com fita'], certa: 1 },
-      { pergunta: 'A ordem certa de proteção é:', opcoes: ['EPI antes de tudo', 'Proteção coletiva primeiro, EPI como complemento', 'Só EPI', 'Só treinamento'], certa: 1 },
-      { pergunta: 'A empresa deve registrar a entrega do EPI em:', opcoes: ['Lugar nenhum', 'Ficha, livro ou sistema eletrônico', 'Só de boca', 'Grupo de WhatsApp'], certa: 1 },
-      { pergunta: 'Emprestar o protetor auricular para um colega é:', opcoes: ['Recomendado', 'Errado, é de uso pessoal', 'Obrigatório', 'Indiferente'], certa: 1 },
-      { pergunta: 'O EPI deve ser guardado em:', opcoes: ['Qualquer lugar', 'Local limpo e seco', 'No chão da obra', 'Dentro do carro no sol'], certa: 1 },
+      { pergunta: 'Na ordem das medidas de prevenção, o EPI vem:', opcoes: ['Antes de tudo', 'Depois de eliminar o risco, da proteção coletiva e da organização do trabalho', 'No lugar da proteção coletiva', 'Só para visitantes'], certa: 1 },
+      { pergunta: 'A peça do capacete que deixa um espaço entre o casco e a cabeça é:', opcoes: ['A aba', 'A jugular', 'A suspensão (carneira)', 'O casco'], certa: 2 },
+      { pergunta: 'Para solda elétrica, o certo é usar:', opcoes: ['Óculos incolor', 'Máscara de solda', 'Protetor auricular', 'Nenhum EPI'], certa: 1 },
+      { pergunta: 'O plug de espuma protege quando:', opcoes: ['Fica com metade para fora', 'É colocado inteiro dentro do canal, depois de enrolado', 'Fica pendurado no pescoço', 'É usado só no fim do turno'], certa: 1 },
+      { pergunta: 'Por que a barba atrapalha o respirador?', opcoes: ['Porque esquenta', 'Porque o ar passa pela borda sem ser filtrado', 'Porque suja o filtro', 'Não atrapalha'], certa: 1 },
+      { pergunta: 'Respirador com filtro (PFF2 ou semifacial) pode ser usado onde falta oxigênio?', opcoes: ['Sim, sempre', 'Não: aí precisa de equipamento com ar fornecido', 'Só por 5 minutos', 'Sim, se for PFF3'], certa: 1 },
+      { pergunta: 'A luva de raspa serve para:', opcoes: ['Produto químico', 'Abrasão e calor moderado', 'Eletricidade', 'Todos os riscos'], certa: 1 },
+      { pergunta: 'Usar luva perto de peça girando (torno, furadeira) pode:', opcoes: ['Melhorar a pegada', 'Fazer a mão ser puxada', 'Proteger do ruído', 'Nada'], certa: 1 },
+      { pergunta: 'Um cinturão que segurou uma queda deve:', opcoes: ['Ser lavado e usado de novo', 'Sair de uso', 'Ir para o estoque reserva', 'Ser emprestado'], certa: 1 },
+      { pergunta: 'Se o EPI estragar, o trabalhador deve:', opcoes: ['Continuar usando', 'Avisar e pedir a troca', 'Consertar com fita', 'Ficar sem'], certa: 1 },
     ],
   },
   {
@@ -160,4 +209,5 @@ const PRIMEIRO_LOTE: Material[] = [
 export const MATERIAIS: Material[] = [...PRIMEIRO_LOTE, ...MATERIAIS_NRS].sort((a, b) => a.norma.localeCompare(b.norma));
 
 export const materialDa = (norma: string | null | undefined, nome = '') =>
-  MATERIAIS.find((m) => m.norma === norma && (!m.combina || m.combina.test(nome)));
+  MATERIAIS.find((m) => m.norma === norma && (!m.combina || m.combina.test(nome)))
+  ?? MATERIAIS.find((m) => !!norma && m.outrasNormas?.includes(norma) && (!m.combina || m.combina.test(nome)));
