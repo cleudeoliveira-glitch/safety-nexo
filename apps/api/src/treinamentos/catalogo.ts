@@ -310,8 +310,9 @@ export const CATALOGO: ModeloTreinamento[] = [
   {
     nome: 'Trabalho aquaviário',
     norma: 'NR-30',
-    cargaHoraria: null,
-    validadeMeses: null,
+    // Inicial presencial de no mínimo 4 h (30.17.3.1) e periódico a cada 2 anos (30.17.3.2).
+    cargaHoraria: 4,
+    validadeMeses: 24,
     conteudo: ['Riscos a bordo', 'Equipamentos de salvatagem', 'Combate a incêndio a bordo', 'Abandono da embarcação', 'Primeiros socorros'],
   },
   {
@@ -375,8 +376,9 @@ export const CATALOGO: ModeloTreinamento[] = [
   {
     nome: 'Indústria naval: segurança nas atividades',
     norma: 'NR-34',
-    cargaHoraria: null,
-    validadeMeses: null,
+    // Admissional de no mínimo 6 h (34.3.4.1); periódico anual de no mínimo 4 h (34.3.4.2).
+    cargaHoraria: 6,
+    validadeMeses: 12,
     conteudo: ['Riscos da construção e reparação naval', 'Trabalho a quente', 'Trabalho em altura e espaço confinado a bordo', 'Movimentação de cargas', 'Emergência'],
   },
   {
@@ -390,14 +392,16 @@ export const CATALOGO: ModeloTreinamento[] = [
   {
     nome: 'Plataformas de petróleo: segurança a bordo',
     norma: 'NR-37',
-    cargaHoraria: null,
-    validadeMeses: null,
+    // Básico de no mínimo 6 h antes do 1º embarque; reciclagem de 4 h a cada 5 anos (37.9).
+    cargaHoraria: 6,
+    validadeMeses: 60,
     conteudo: ['Riscos da plataforma', 'Plano de resposta a emergências', 'Salvatagem e abandono', 'Combate a incêndio', 'Permissão de trabalho'],
   },
   {
     nome: 'Limpeza urbana e manejo de resíduos sólidos',
     norma: 'NR-38',
-    cargaHoraria: null,
+    // Inicial de 8 h: 4 h de teoria e 4 h de prática (38.9.3 e 38.9.10); periódico definido pela organização (38.9.9).
+    cargaHoraria: 8,
     validadeMeses: null,
     conteudo: ['Riscos da coleta e varrição', 'Trânsito e circulação junto ao veículo coletor', 'Ergonomia e manuseio de resíduos', 'Riscos biológicos e perfurocortantes', 'Uso de EPIs e uniformes', 'Hidratação e exposição ao sol'],
   },

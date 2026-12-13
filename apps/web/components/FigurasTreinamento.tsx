@@ -2196,6 +2196,160 @@ const FIGURAS = {
       { nome: 'Luva de malha de aço na mão que segura a peça, quando a análise indicar. Nunca em máquina', ponto: [330, 175], marca: [330, 60] },
     ],
   },
+  caldeira: {
+    titulo: 'Caldeira e seus dispositivos de segurança (13.4.1.2)',
+    desenho: (
+      <g>
+        <rect x="60" y="110" width="240" height="140" rx="60" fill="#CBD5E1" stroke={L} strokeWidth="3" />
+        <path d="M70 250 h20 v30 M270 250 h20 v30 M50 280 H320" stroke="#475569" strokeWidth="6" />
+        <rect x="20" y="170" width="40" height="50" fill="#F97316" stroke={L} />
+        <path d="M30 195 q5 -12 10 0 q5 -12 10 0" stroke="#FACC15" strokeWidth="3" fill="none" />
+        <path d="M120 110 V70 H150" stroke="#475569" strokeWidth="6" fill="none" />
+        <rect x="150" y="58" width="30" height="24" rx="4" fill="#DC2626" stroke={L} />
+        <path d="M165 58 V40" stroke="#DC2626" strokeWidth="5" />
+        <path d="M220 110 V85" stroke="#475569" strokeWidth="5" />
+        <circle cx="220" cy="68" r="18" fill="#F8FAFC" stroke={L} strokeWidth="3" />
+        <path d="M220 68 l10 -8" stroke="#DC2626" strokeWidth="3" />
+        <rect x="305" y="130" width="16" height="80" rx="4" fill={VIDRO} stroke={L} strokeWidth="2" />
+        <rect x="307" y="165" width="12" height="43" fill="#38BDF8" />
+        <path d="M300 140 h5 M300 200 h5" stroke={L} strokeWidth="3" />
+        <rect x="335" y="150" width="50" height="40" rx="4" fill="#FACC15" stroke={L} />
+        <text x="360" y="174" textAnchor="middle" fontSize="10" fontWeight="700" fill={L}>nível</text>
+        <rect x="110" y="190" width="110" height="40" rx="4" fill="#F8FAFC" stroke={L} />
+        <text x="165" y="207" textAnchor="middle" fontSize="10" fontWeight="700" fill={L}>PMTA 10 kgf/cm²</text>
+        <text x="165" y="222" textAnchor="middle" fontSize="9" fill={L}>categoria B</text>
+        <path d="M60 140 H30 V110" stroke="#2563EB" strokeWidth="5" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Válvula de segurança ajustada até a PMTA (alínea a)', ponto: [165, 50], marca: [100, 25] },
+      { nome: 'Manômetro: indica a pressão do vapor (alínea b)', ponto: [220, 68], marca: [290, 30] },
+      { nome: 'Visor de nível da água', ponto: [313, 185], marca: [340, 110] },
+      { nome: 'Controle automático de nível com intertravamento (alínea e)', ponto: [360, 190], marca: [380, 240] },
+      { nome: 'Placa de identificação com a PMTA e a categoria (13.4.1.3)', ponto: [165, 230], marca: [180, 290] },
+      { nome: 'Alimentação de água', ponto: [30, 115], marca: [25, 60] },
+      { nome: 'Fornalha (queimador)', ponto: [40, 195], marca: [25, 260] },
+    ],
+  },
+  forno: {
+    titulo: 'Forno industrial (NR-14)',
+    desenho: (
+      <g>
+        <rect x="80" y="90" width="220" height="170" fill="#7C2D12" stroke={L} strokeWidth="3" />
+        <rect x="100" y="110" width="180" height="130" fill="#FDBA74" stroke="#9A3412" strokeWidth="4" />
+        <path d="M150 240 q10 -40 20 -10 q10 -50 20 -5 q10 -40 20 0" fill="#F97316" />
+        <rect x="170" y="20" width="40" height="70" fill="#64748B" stroke={L} />
+        <path d="M180 18 q-10 -12 0 -18 M200 18 q10 -12 0 -18" stroke="#94A3B8" strokeWidth="3" fill="none" />
+        <rect x="20" y="200" width="60" height="26" rx="4" fill="#94A3B8" stroke={L} />
+        <circle cx="45" cy="190" r="10" fill="#16A34A" stroke={L} />
+        <path d="M300 260 H360 V170 H300" stroke="#475569" strokeWidth="5" fill="none" />
+        <path d="M310 260 V170 M330 260 V170 M350 260 V170" stroke="#475569" strokeWidth="2" />
+        <path d="M0 260 H400" stroke="#78716C" strokeWidth="4" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Revestimento refratário: segura o calor dentro (14.3.1)', ponto: [100, 175], marca: [30, 120] },
+      { nome: 'Chaminé dimensionada para os gases saírem (14.3.4)', ponto: [190, 50], marca: [270, 30] },
+      { nome: 'Queimador com proteção contra falha de chama e retrocesso (14.3.3)', ponto: [45, 210], marca: [30, 285] },
+      { nome: 'Escada e plataforma seguras para acesso (14.3.2.1)', ponto: [330, 220], marca: [385, 140] },
+    ],
+  },
+  paiol: {
+    titulo: 'Depósito de explosivos (paiol) — NR-19, item 5',
+    desenho: (
+      <g>
+        <path d="M0 270 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="60" y="80" width="280" height="190" fill="#D6D3D1" stroke={L} strokeWidth="3" />
+        <rect x="75" y="95" width="250" height="175" fill="#F5F5F4" stroke={L} strokeWidth="2" />
+        <path d="M50 80 L200 30 L350 80" fill="#A8A29E" stroke={L} strokeWidth="3" />
+        {[0, 1, 2].map((i) => <rect key={i} x={95 + i * 55} y="190" width="45" height="80" fill="#C8A26B" stroke={L} />)}
+        <path d="M265 190 V270 M320 190 V270" stroke="#94A3B8" strokeDasharray="5 4" strokeWidth="2" />
+        <path d="M120 95 V185" stroke="#DC2626" strokeWidth="2" />
+        <text x="128" y="145" fontSize="11" fontWeight="700" fill="#991B1B">≥ 0,70 m</text>
+        <rect x="290" y="105" width="26" height="18" rx="3" fill="#0E4A5B" />
+        <circle cx="303" cy="114" r="4" fill="#4ADE80" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Paredes duplas com vão de pelo menos 0,50 m (5.1.1), material que não queima (5.2)', ponto: [68, 180], marca: [20, 140] },
+      { nome: 'Pilha até 60% da área e 0,70 m livres até o teto (5.6)', ponto: [120, 140], marca: [180, 70] },
+      { nome: 'Área livre para circular e inspecionar', ponto: [290, 230], marca: [370, 230] },
+      { nome: 'Monitoramento eletrônico permanente (5.3)', ponto: [303, 114], marca: [370, 60] },
+    ],
+  },
+  'acesso-navio': {
+    titulo: 'Acesso seguro à embarcação',
+    desenho: (
+      <g>
+        <rect x="0" y="230" width="400" height="70" fill="#0EA5E9" fillOpacity="0.5" />
+        <rect x="0" y="200" width="150" height="30" fill="#A8A29E" stroke={L} />
+        <path d="M230 60 H400 V230 H250 Z" fill="#475569" stroke={L} strokeWidth="2" />
+        <path d="M120 200 L250 100" stroke="#F59E0B" strokeWidth="8" />
+        <path d="M118 185 L248 85" stroke="#F59E0B" strokeWidth="3" />
+        <path d="M130 205 Q190 230 250 112" stroke="#94A3B8" strokeWidth="2" strokeDasharray="4 4" fill="none" />
+        <path d="M140 210 L240 120 M150 214 L246 130 M165 218 L250 140" stroke="#94A3B8" strokeWidth="1.5" />
+        <Boneco x={175} y={170} s={0.8} />
+        <path d="M168 120 h14 v20 h-14z" fill="#F97316" />
+        <circle cx="60" cy="185" r="14" fill="none" stroke="#F97316" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Escada de portaló firme, com corrimão dos dois lados', ponto: [200, 135], marca: [180, 40] },
+      { nome: 'Rede de proteção embaixo da escada (NR-29, 29.9.7.3.4)', ponto: [190, 214], marca: [200, 285] },
+      { nome: 'Colete salva-vidas quando há risco de cair na água', ponto: [175, 130], marca: [90, 100] },
+      { nome: 'Boia com retinida à mão no cais', ponto: [60, 185], marca: [25, 150] },
+    ],
+  },
+  'trabalho-quente': {
+    titulo: 'Trabalho a quente com permissão e observador',
+    desenho: (
+      <g>
+        <path d="M0 270 H400" stroke="#78716C" strokeWidth="4" />
+        <Boneco x={150} y={268} s={1.1} />
+        <rect x="136" y="122" width="28" height="22" rx="4" fill="#111827" />
+        <path d="M168 200 L215 225" stroke="#334155" strokeWidth="6" />
+        <path d="M218 228 l10 -10 M220 230 l14 -2 M218 232 l8 12" stroke="#FACC15" strokeWidth="3" />
+        <rect x="225" y="230" width="60" height="40" fill="#94A3B8" stroke={L} />
+        <path d="M60 150 H110 V270 H60Z" fill="#B45309" fillOpacity="0.25" stroke="#B45309" strokeWidth="3" />
+        <Boneco x={330} y={268} s={1.1} cor="#475569" />
+        <rect x="355" y="210" width="20" height="45" rx="6" fill="#DC2626" stroke={L} />
+        <rect x="250" y="40" width="80" height="60" rx="4" fill="#F8FAFC" stroke={L} strokeWidth="2" />
+        <text x="290" y="62" textAnchor="middle" fontSize="11" fontWeight="800" fill={L}>PT</text>
+        <path d="M262 75 h56 M262 88 h40" stroke="#94A3B8" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Área limpa, seca e sem combustível nem inflamável por perto', ponto: [255, 255], marca: [250, 290] },
+      { nome: 'Manta ou biombo protegendo de fagulhas', ponto: [85, 200], marca: [30, 130] },
+      { nome: 'Soldador com máscara de solda, luvas e avental de raspa', ponto: [150, 130], marca: [100, 60] },
+      { nome: 'Observador com extintor, do começo até depois do fim', ponto: [365, 230], marca: [385, 160] },
+      { nome: 'Permissão de trabalho preenchida e no local', ponto: [290, 70], marca: [370, 40] },
+    ],
+  },
+  'coleta-caminhao': {
+    titulo: 'Coleta de lixo com segurança (NR-38)',
+    desenho: (
+      <g>
+        <path d="M0 270 H400" stroke="#78716C" strokeWidth="4" />
+        <rect x="140" y="110" width="200" height="130" rx="10" fill="#16A34A" stroke={L} strokeWidth="3" />
+        <path d="M340 150 H385 V240 H340" fill="#15803D" stroke={L} strokeWidth="3" />
+        <rect x="350" y="160" width="25" height="30" fill={VIDRO} />
+        <rect x="100" y="120" width="40" height="120" fill="#166534" stroke={L} strokeWidth="3" />
+        <rect x="80" y="235" width="60" height="10" fill="#475569" />
+        {[180, 300, 360].map((x) => <circle key={x} cx={x} cy="250" r="20" fill="#111827" />)}
+        <Boneco x={55} y={268} s={0.9} />
+        <rect x="20" y="225" width="22" height="30" rx="4" fill="#475569" />
+        <circle cx="300" cy="80" r="22" fill="#F8FAFC" stroke="#DC2626" strokeWidth="5" />
+        <text x="300" y="86" textAnchor="middle" fontSize="13" fontWeight="900" fill={L}>10</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Plataforma: sobe e desce só com o caminhão parado (38.6.2.2.1)', ponto: [110, 240], marca: [110, 290] },
+      { nome: 'Ninguém na plataforma enquanto o compactador funciona (38.6.2.1.2)', ponto: [120, 180], marca: [40, 120] },
+      { nome: 'Velocidade de até 10 km/h no setor de coleta (38.6.2.2.2)', ponto: [300, 80], marca: [380, 40] },
+      { nome: 'Saco colocado no caminhão só com o veículo parado (38.6.3)', ponto: [40, 235], marca: [20, 180] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;

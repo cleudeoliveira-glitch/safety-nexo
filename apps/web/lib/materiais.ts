@@ -40,6 +40,7 @@ export type Ficha = {
 };
 
 import { MATERIAIS_NRS } from './materiaisNrs';
+import { MATERIAIS_NRS2 } from './materiaisNrs2';
 
 const PRIMEIRO_LOTE: Material[] = [
   {
@@ -284,7 +285,7 @@ const PRIMEIRO_LOTE: Material[] = [
   },
 ];
 
-export const MATERIAIS: Material[] = [...PRIMEIRO_LOTE, ...MATERIAIS_NRS].sort((a, b) => a.norma.localeCompare(b.norma));
+export const MATERIAIS: Material[] = [...PRIMEIRO_LOTE, ...MATERIAIS_NRS, ...MATERIAIS_NRS2].sort((a, b) => a.norma.localeCompare(b.norma));
 
 export const materialDa = (norma: string | null | undefined, nome = '') =>
   MATERIAIS.find((m) => m.norma === norma && (!m.combina || m.combina.test(nome)))
