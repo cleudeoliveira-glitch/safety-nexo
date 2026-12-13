@@ -346,7 +346,7 @@ function SlideTela({ m, n, foto }: { m: Material; n: number; foto?: FotoMaterial
               {s.pontos.map((p, i) => (
                 <li key={p} className="flex items-center gap-3 text-base sm:text-lg">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-menta">{i + 1}</span>
-                  <span className="min-w-0 break-words">{p}</span>
+                  <span className="min-w-0 break-words">{p.replace(/^\d+\.\s*/, '')}</span>
                 </li>
               ))}
             </ol>
