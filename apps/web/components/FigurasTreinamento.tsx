@@ -61,6 +61,60 @@ function Orelha({ plug }: { plug: 'dentro' | 'fora' }) {
   );
 }
 
+
+// Trabalhador simples (de pé), com cinturão. A origem é o ponto entre os pés; a argola dorsal fica em (0, -90).
+function Boneco({ x, y, s = 1, girar = 0, cor = '#0E4A5B' }: { x: number; y: number; s?: number; girar?: number; cor?: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${girar}) scale(${s})`}>
+      <path d="M0 -50 L-12 0 M0 -50 L12 0" stroke={cor} strokeWidth="8" strokeLinecap="round" />
+      <path d="M0 -94 L0 -50" stroke={cor} strokeWidth="11" strokeLinecap="round" />
+      <path d="M0 -88 L-20 -62 M0 -88 L20 -64" stroke={cor} strokeWidth="7" strokeLinecap="round" />
+      <path d="M-5 -93 L-4 -54 M5 -93 L4 -54 M-6 -76 H6 M-4 -54 L-9 -44 M4 -54 L9 -44" stroke="#F59E0B" strokeWidth="3" />
+      <circle cx="0" cy="-106" r="11" fill="#E8C4A0" stroke={L} strokeWidth="1.5" />
+      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#F5B83D" stroke={L} strokeWidth="1.5" />
+    </g>
+  );
+}
+
+// Mosquetão: corpo, gatilho e trava. Centro em (x, y).
+function Mosq({ x, y, girar = 0, s = 1, aberto = false }: { x: number; y: number; girar?: number; s?: number; aberto?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${girar}) scale(${s})`}>
+      <path d="M12 -22 Q12 -32 2 -32 H-6 Q-16 -32 -16 -20 V20 Q-16 32 -4 32 H2 Q12 32 12 22" stroke="#64748B" strokeWidth="5" fill="none" strokeLinecap="round" />
+      {aberto ? <path d="M12 -22 L-2 12" stroke="#111827" strokeWidth="4" strokeLinecap="round" /> : <path d="M12 -22 V22" stroke="#111827" strokeWidth="4" />}
+      {!aberto && <rect x="7" y="6" width="10" height="14" rx="2" fill="#94A3B8" stroke="#111827" strokeWidth="1" />}
+    </g>
+  );
+}
+
+function Absorvedor({ x, y }: { x: number; y: number }) {
+  return <g><rect x={x - 15} y={y} width="30" height="50" rx="6" fill="#1E3A8A" stroke={L} strokeWidth="2" /><path d={`M${x - 9} ${y + 12} h18 M${x - 9} ${y + 24} h18 M${x - 9} ${y + 36} h18`} stroke="#93C5FD" strokeWidth="2" /></g>;
+}
+
+function Seta({ d, cor }: { d: string; cor: string }) {
+  return <path d={d} stroke={cor} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" markerEnd={`url(#ponta-${cor.slice(1)})`} />;
+}
+function Pontas() {
+  return (
+    <defs>
+      {['DC2626', '10B981', '0E4A5B'].map((c) => (
+        <marker key={c} id={`ponta-${c}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill={`#${c}`} /></marker>
+      ))}
+    </defs>
+  );
+}
+
+function Escada({ pe, topo, degraus = 9 }: { pe: [number, number]; topo: [number, number]; degraus?: number }) {
+  const [x1, y1] = pe; const [x2, y2] = topo; const lado = 14;
+  const linhas = Array.from({ length: degraus }, (_, i) => { const k = (i + 1) / (degraus + 1); return [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k]; });
+  return (
+    <g stroke="#B45309" strokeWidth="5" strokeLinecap="round">
+      <path d={`M${x1 - lado} ${y1} L${x2 - lado} ${y2} M${x1 + lado} ${y1} L${x2 + lado} ${y2}`} />
+      {linhas.map(([x, y], i) => <path key={i} d={`M${x - lado} ${y} H${x + lado}`} strokeWidth="3.5" />)}
+    </g>
+  );
+}
+
 const FIGURAS = {
   hierarquia: {
     titulo: 'Ordem das medidas de prevenção (NR-01)',
@@ -361,6 +415,288 @@ const FIGURAS = {
       { nome: 'Fita subpélvica: segura o corpo sentado na hora da queda', ponto: [200, 210], marca: [260, 290] },
       { nome: 'Argola dorsal: ponto principal para o talabarte de retenção de queda', ponto: [340, 72], marca: [392, 30] },
       { nome: 'Etiqueta: CA, data de fabricação e instruções. Sem etiqueta legível, não use', ponto: [247, 155], marca: [300, 200] },
+    ],
+  },
+
+  'riscos-queda': {
+    titulo: 'Onde a queda acontece',
+    desenho: (
+      <g>
+        <Pontas />
+        <path d="M0 280 H400" stroke={L} strokeWidth="3" />
+        <rect x="20" y="120" width="170" height="160" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <rect x="20" y="112" width="170" height="10" fill="#94A3B8" />
+        <path d="M60 112 h40" stroke="#475569" strokeWidth="10" />
+        <path d="M70 116 h20" stroke="#111827" strokeWidth="6" />
+        <Boneco x={170} y={112} s={0.7} />
+        <path d="M220 170 L300 120 L380 170Z" fill="#B45309" stroke={L} strokeWidth="2" />
+        <path d="M300 120 L300 170 M260 145 L300 170 M340 145 L300 170" stroke="#7C2D12" strokeWidth="1.5" />
+        <rect x="230" y="170" width="140" height="110" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <path d="M316 140 l14 10 -6 6 z" fill="#fff" stroke="#DC2626" strokeWidth="2" />
+        <Escada pe={[200, 278]} topo={[240, 175]} degraus={6} />
+        <path d="M125 112 l10 -14" stroke="#64748B" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Beirada de laje ou telhado sem guarda-corpo', ponto: [188, 116], marca: [215, 70] },
+      { nome: 'Abertura no piso sem tampa ou proteção', ponto: [80, 114], marca: [60, 70] },
+      { nome: 'Telha ou forro frágil: não aguenta o peso da pessoa', ponto: [323, 148], marca: [360, 100] },
+      { nome: 'Escada mal apoiada, curta ou sem amarração', ponto: [222, 220], marca: [270, 250] },
+      { nome: 'Material solto na beirada: pode cair em quem passa', ponto: [130, 104], marca: [130, 60] },
+    ],
+  },
+  'guarda-corpo': {
+    titulo: 'Guarda-corpo com rodapé (NR-18, item 18.9.4.2)',
+    desenho: (
+      <g>
+        <rect x="20" y="230" width="300" height="24" fill="#94A3B8" stroke={L} strokeWidth="2" />
+        <path d="M320 230 V290" stroke={L} strokeWidth="2" strokeDasharray="5 5" />
+        {[40, 140, 240].map((x) => <rect key={x} x={x} y="80" width="10" height="150" fill="#475569" />)}
+        <rect x="30" y="80" width="230" height="9" fill="#F59E0B" stroke={L} />
+        <rect x="30" y="150" width="230" height="8" fill="#F59E0B" stroke={L} />
+        <rect x="30" y="212" width="230" height="18" fill="#FACC15" stroke={L} />
+        <g stroke="#94A3B8" strokeWidth="1"><path d="M55 92 L130 210 M80 92 L135 175 M155 92 L230 210 M180 92 L235 175" /></g>
+        <path d="M290 84 V230 M282 84 H298 M282 230 H298" stroke="#0E4A5B" strokeWidth="2" />
+        <text x="300" y="160" fontSize="14" fontWeight="700" fill="#0E4A5B">1,20 m</text>
+        <path d="M272 154 V230" stroke="#0E4A5B" strokeWidth="2" strokeDasharray="4 3" />
+        <text x="226" y="196" fontSize="13" fontWeight="700" fill="#0E4A5B" textAnchor="end">0,70 m</text>
+        <text x="350" y="226" fontSize="13" fontWeight="700" fill="#0E4A5B">0,15 m</text>
+        <path d="M262 221 H345" stroke="#0E4A5B" strokeWidth="1.5" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Travessão superior a 1,20 m do piso', ponto: [150, 84], marca: [150, 40] },
+      { nome: 'Travessão intermediário a 0,70 m', ponto: [110, 154], marca: [100, 120] },
+      { nome: 'Rodapé de pelo menos 0,15 m: segura ferramenta e material', ponto: [100, 221], marca: [70, 280] },
+      { nome: 'Tela ou fechamento entre os travessões, quando houver risco de queda de material', ponto: [95, 120], marca: [30, 40] },
+      { nome: 'Montantes firmes, fixados na estrutura', ponto: [45, 190], marca: [15, 190] },
+    ],
+  },
+  'spiq-tipos': {
+    titulo: 'Tipos de proteção individual contra quedas (35.6.4)',
+    desenho: (
+      <g>
+        <path d="M10 200 H120" stroke={L} strokeWidth="4" /><path d="M120 200 V290" stroke="#DC2626" strokeWidth="2" strokeDasharray="5 4" />
+        <circle cx="20" cy="194" r="5" fill="#475569" />
+        <Boneco x={80} y={200} s={0.65} />
+        <path d="M20 194 Q50 170 80 142" stroke="#1E3A8A" strokeWidth="3" fill="none" />
+        <path d="M140 270 H250" stroke={L} strokeWidth="4" /><path d="M150 40 H260" stroke="#475569" strokeWidth="8" />
+        <Boneco x={215} y={270} s={0.65} />
+        <path d="M200 44 L215 211" stroke="#1E3A8A" strokeWidth="3" />
+        <rect x="204" y="110" width="16" height="30" rx="4" fill="#1E3A8A" />
+        <rect x="320" y="30" width="18" height="260" fill="#A16207" stroke={L} />
+        <Boneco x={300} y={260} s={0.65} girar={14} />
+        <path d="M296 202 Q330 196 340 214" stroke="#1E3A8A" strokeWidth="4" fill="none" />
+        <path d="M296 206 Q310 222 322 212" stroke="#1E3A8A" strokeWidth="4" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Restrição de movimentação: o talabarte é curto e não deixa chegar à beirada', ponto: [50, 172], marca: [40, 100] },
+      { nome: 'Retenção de queda: se cair, o sistema segura e o absorvedor reduz o tranco', ponto: [212, 125], marca: [170, 100] },
+      { nome: 'Posicionamento: a pessoa fica apoiada no talabarte com as mãos livres; precisa de retenção junto se houver risco de queda', ponto: [330, 205], marca: [375, 150] },
+    ],
+  },
+  talabartes: {
+    titulo: 'Talabarte simples e duplo (em Y)',
+    desenho: (
+      <g>
+        <Mosq x={80} y={40} />
+        <path d="M80 70 V120" stroke="#F59E0B" strokeWidth="7" />
+        <Absorvedor x={80} y={120} />
+        <path d="M80 170 V225" stroke="#F59E0B" strokeWidth="7" />
+        <Mosq x={80} y={255} />
+        <path d="M200 40 q-20 0 -20 22 v10 M200 40 q22 0 22 26 l-6 4" stroke="#64748B" strokeWidth="7" fill="none" />
+        <path d="M340 40 q-20 0 -20 22 v10 M340 40 q22 0 22 26 l-6 4" stroke="#64748B" strokeWidth="7" fill="none" />
+        <path d="M184 80 L262 190 M330 80 L278 190" stroke="#F59E0B" strokeWidth="7" />
+        <Absorvedor x={270} y={185} />
+        <path d="M270 235 V250" stroke="#F59E0B" strokeWidth="7" />
+        <Mosq x={270} y={270} s={0.9} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Conector (mosquetão) com trava', ponto: [90, 40], marca: [140, 30] },
+      { nome: 'Fita ou corda do talabarte: sem nó, sem emenda e sem ligar um talabarte no outro (35.6.11.1.1)', ponto: [80, 95], marca: [20, 95] },
+      { nome: 'Absorvedor de energia: abre na queda e reduz o tranco no corpo', ponto: [95, 145], marca: [150, 150] },
+      { nome: 'Talabarte duplo: muda de ponto sempre com um gancho preso', ponto: [222, 130], marca: [190, 175] },
+      { nome: 'Gancho de abertura grande, para estruturas maiores', ponto: [340, 42], marca: [390, 90] },
+      { nome: 'Ponta que vai na argola do cinturão indicada pelo fabricante', ponto: [270, 280], marca: [330, 285] },
+    ],
+  },
+  'trava-quedas': {
+    titulo: 'Trava-quedas retrátil e trava-quedas em linha vertical',
+    desenho: (
+      <g>
+        <path d="M20 30 H180" stroke="#475569" strokeWidth="10" />
+        <circle cx="100" cy="62" r="24" fill="#DC2626" stroke={L} strokeWidth="2" /><circle cx="100" cy="62" r="8" fill="#FCA5A5" />
+        <path d="M100 38 V30" stroke={L} strokeWidth="4" />
+        <path d="M100 86 L110 180" stroke="#64748B" strokeWidth="3" />
+        <Boneco x={112} y={285} s={0.85} />
+        <path d="M250 22 H350" stroke="#475569" strokeWidth="10" />
+        <path d="M300 26 V270" stroke="#1E3A8A" strokeWidth="5" />
+        <rect x="290" y="262" width="20" height="18" fill="#475569" />
+        <rect x="291" y="140" width="18" height="34" rx="5" fill="#F59E0B" stroke={L} strokeWidth="2" />
+        <path d="M309 157 Q322 168 318 186" stroke="#64748B" strokeWidth="3" fill="none" />
+        <Boneco x={320} y={285} s={0.85} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Trava-quedas retrátil: o cabo acompanha o movimento e trava num tranco', ponto: [100, 62], marca: [180, 80] },
+      { nome: 'Ancoragem sempre acima do trabalhador', ponto: [60, 30], marca: [30, 80] },
+      { nome: 'Cabo ou fita que recolhe sozinho', ponto: [105, 130], marca: [40, 150] },
+      { nome: 'Linha de vida vertical (corda ou cabo) com peso ou tensão embaixo', ponto: [300, 230], marca: [370, 230] },
+      { nome: 'Trava-quedas deslizante: sobe junto e trava na queda; só na corda indicada pelo fabricante', ponto: [300, 157], marca: [250, 120] },
+      { nome: 'Extensor curto até a argola do cinturão', ponto: [318, 180], marca: [372, 160] },
+    ],
+  },
+  'linha-horizontal': {
+    titulo: 'Linha de vida horizontal',
+    desenho: (
+      <g>
+        <path d="M0 250 H400" stroke={L} strokeWidth="4" />
+        <rect x="30" y="140" width="14" height="110" fill="#475569" /><rect x="356" y="140" width="14" height="110" fill="#475569" />
+        <path d="M44 148 H356" stroke="#94A3B8" strokeWidth="4" />
+        <rect x="64" y="141" width="34" height="14" rx="4" fill="#F59E0B" stroke={L} />
+        <rect x="300" y="140" width="40" height="16" rx="4" fill="#1E3A8A" stroke={L} />
+        <Boneco x={200} y={250} s={0.85} />
+        <path d="M200 173 L206 150" stroke="#1E3A8A" strokeWidth="3" />
+        <circle cx="206" cy="148" r="6" fill="none" stroke="#64748B" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Ancoragens das pontas: projetadas e instaladas por profissional', ponto: [37, 190], marca: [37, 100] },
+      { nome: 'Cabo de aço ou fita da linha', ponto: [250, 148], marca: [250, 100] },
+      { nome: 'Tensor: deixa a linha com a tensão do projeto', ponto: [81, 148], marca: [110, 100] },
+      { nome: 'Absorvedor da linha, quando o projeto prevê', ponto: [320, 148], marca: [330, 100] },
+      { nome: 'Talabarte do trabalhador correndo na linha', ponto: [204, 160], marca: [270, 200] },
+    ],
+  },
+  ancoragem: {
+    titulo: 'Pontos e dispositivos de ancoragem (Anexo II)',
+    desenho: (
+      <g>
+        <path d="M10 60 H230" stroke="#475569" strokeWidth="26" />
+        <path d="M100 47 q-18 13 0 26 q18 -13 0 -26" stroke="#F59E0B" strokeWidth="7" fill="none" />
+        <path d="M100 73 V100" stroke="#F59E0B" strokeWidth="7" />
+        <circle cx="100" cy="110" r="10" fill="none" stroke="#64748B" strokeWidth="5" />
+        <rect x="280" y="20" width="110" height="270" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <rect x="270" y="120" width="12" height="22" fill="#64748B" />
+        <circle cx="258" cy="131" r="13" fill="none" stroke="#64748B" strokeWidth="6" />
+        <rect x="300" y="170" width="70" height="44" rx="4" fill="#fff" stroke={L} />
+        <path d="M308 184 h54 M308 196 h40" stroke="#94A3B8" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Ancoragem estrutural: viga ou estrutura que aguenta a carga, avaliada por profissional', ponto: [180, 60], marca: [180, 120] },
+      { nome: 'Fita de ancoragem: dispositivo portátil passado em volta da estrutura', ponto: [100, 85], marca: [40, 140] },
+      { nome: 'Olhal fixo: dispositivo de ancoragem instalado na parede ou laje', ponto: [258, 131], marca: [220, 200] },
+      { nome: 'Identificação e registro de inspeção: inicial e no máximo a cada 12 meses', ponto: [335, 192], marca: [335, 260] },
+    ],
+  },
+  'mosquetao-certo': {
+    titulo: 'Conector usado do jeito certo', tom: 'certo',
+    desenho: (<g><Pontas /><Mosq x={200} y={150} s={3} /><Seta d="M200 30 V48" cor="#10B981" /><Seta d="M200 270 V252" cor="#10B981" /></g>),
+    pecas: [
+      { nome: 'Força no sentido do corpo (eixo maior)', ponto: [200, 52], marca: [130, 40] },
+      { nome: 'Gatilho fechado e trava rosqueada ou automática', ponto: [236, 190], marca: [300, 200] },
+    ],
+  },
+  'mosquetao-errado': {
+    titulo: 'Conector usado do jeito errado', tom: 'errado',
+    desenho: (<g><Pontas /><Mosq x={200} y={150} s={3} aberto /><Seta d="M90 150 H150" cor="#DC2626" /><Seta d="M320 150 H260" cor="#DC2626" /></g>),
+    pecas: [
+      { nome: 'Força atravessada no corpo: a resistência cai muito', ponto: [150, 150], marca: [110, 90] },
+      { nome: 'Gatilho aberto ou sem trava', ponto: [222, 140], marca: [300, 70] },
+    ],
+  },
+  zlq: {
+    titulo: 'Zona livre de queda (ZLQ)',
+    desenho: (
+      <g>
+        <Pontas />
+        <path d="M20 40 H160" stroke="#475569" strokeWidth="10" />
+        <path d="M0 140 H120" stroke={L} strokeWidth="4" />
+        <circle cx="100" cy="45" r="5" fill="#111827" />
+        <Boneco x={70} y={140} s={0.8} />
+        <path d="M100 45 L120 120 L130 200" stroke="#1E3A8A" strokeWidth="2.5" strokeDasharray="5 4" fill="none" />
+        <Boneco x={135} y={280} s={0.8} cor="#64748B" />
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        <g stroke="#0E4A5B" strokeWidth="2">
+          <path d="M230 45 V110 M222 45 H238 M222 110 H238" />
+          <path d="M230 110 V160 M222 160 H238" />
+          <path d="M230 160 V250 M222 250 H238" />
+          <path d="M230 250 V290 M222 290 H238" />
+          <path d="M300 45 V290" strokeDasharray="4 3" />
+        </g>
+        <text x="308" y="175" fontSize="14" fontWeight="700" fill="#0E4A5B">ZLQ</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Comprimento do talabarte', ponto: [230, 78], marca: [265, 78] },
+      { nome: 'Abertura do absorvedor de energia (dado do fabricante)', ponto: [230, 135], marca: [265, 135] },
+      { nome: 'Altura da pessoa, da argola até os pés', ponto: [230, 205], marca: [265, 205] },
+      { nome: 'Margem de segurança até o chão ou obstáculo', ponto: [230, 270], marca: [265, 270] },
+      { nome: 'Se o espaço abaixo for menor que a ZLQ, a pessoa bate no chão mesmo usando cinto', ponto: [130, 200], marca: [60, 230] },
+    ],
+  },
+  'fator-queda': {
+    titulo: 'Fator de queda: onde fica a ancoragem',
+    desenho: (
+      <g>
+        <path d="M0 270 H400" stroke={L} strokeWidth="4" />
+        {[70, 200, 330].map((x, i) => (
+          <g key={x}>
+            <rect x={x + 26} y="40" width="10" height="230" fill="#CBD5E1" />
+            <Boneco x={x} y={270} s={0.95} />
+            <circle cx={x + 31} cy={[60, 184, 262][i]} r="6" fill="#111827" />
+            <path d={`M${x} 184 Q${x + 18} ${[110, 190, 236][i]} ${x + 31} ${[60, 184, 262][i]}`} stroke="#1E3A8A" strokeWidth="3" fill="none" />
+            <text x={x} y="30" textAnchor="middle" fontSize="15" fontWeight="800" fill={['#10B981', '#D97706', '#DC2626'][i]}>{['Fator 0', 'Fator 1', 'Fator 2'][i]}</text>
+          </g>
+        ))}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Ancoragem acima da cabeça: a queda é mínima. É o melhor', ponto: [101, 60], marca: [140, 80] },
+      { nome: 'Ancoragem na altura da argola das costas: queda maior', ponto: [231, 184], marca: [270, 150] },
+      { nome: 'Ancoragem no pé: a queda dobra e o tranco é o maior. Evite', ponto: [361, 262], marca: [380, 210] },
+    ],
+  },
+  'escada-certo': {
+    titulo: 'Escada de encosto bem usada', tom: 'certo',
+    desenho: (
+      <g>
+        <rect x="240" y="80" width="150" height="210" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M150 290 H400" stroke={L} strokeWidth="4" />
+        <path d="M240 80 H400" stroke="#475569" strokeWidth="6" />
+        <Escada pe={[180, 288]} topo={[236, 30]} degraus={12} />
+        <path d="M222 78 l18 6" stroke="#475569" strokeWidth="4" />
+        <Boneco x={205} y={190} s={0.75} girar={-12} />
+        <path d="M150 290 V230 M150 290 H180" stroke="#0E4A5B" strokeWidth="2" strokeDasharray="4 3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Passa 1 m acima do ponto de desembarque', ponto: [232, 50], marca: [180, 40] },
+      { nome: 'Amarrada ou travada no topo', ponto: [232, 80], marca: [170, 110] },
+      { nome: 'Três pontos de contato ao subir e descer', ponto: [200, 135], marca: [120, 150] },
+      { nome: 'Pés em piso firme, com sapatas; inclinação de mais ou menos 1 para 4', ponto: [180, 286], marca: [100, 260] },
+    ],
+  },
+  'escada-errado': {
+    titulo: 'Escada de encosto mal usada', tom: 'errado',
+    desenho: (
+      <g>
+        <rect x="260" y="80" width="130" height="210" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M60 290 H400" stroke={L} strokeWidth="4" />
+        <Escada pe={[90, 288]} topo={[250, 110]} degraus={10} />
+        <rect x="80" y="276" width="24" height="12" fill="#A16207" />
+        <Boneco x={210} y={160} s={0.75} girar={-20} />
+        <rect x="215" y="62" width="40" height="28" fill="#94A3B8" stroke={L} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Curta: não passa do ponto de desembarque', ponto: [250, 110], marca: [300, 40] },
+      { nome: 'Deitada demais: escorrega na base', ponto: [150, 225], marca: [120, 160] },
+      { nome: 'Calçada com tábua ou tijolo', ponto: [92, 282], marca: [40, 240] },
+      { nome: 'Subindo com as mãos ocupadas', ponto: [232, 76], marca: [180, 40] },
     ],
   },
 } satisfies Record<string, Figura>;
