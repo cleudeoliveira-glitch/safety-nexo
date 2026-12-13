@@ -699,6 +699,172 @@ const FIGURAS = {
       { nome: 'Subindo com as mãos ocupadas', ponto: [232, 76], marca: [180, 40] },
     ],
   },
+
+  'andaime-fachadeiro': {
+    titulo: 'Andaime fachadeiro',
+    desenho: (
+      <g>
+        <rect x="300" y="10" width="100" height="280" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        {[60, 160].map((x) => <g key={x}><path d={`M${x} 270 V40 M${x + 80} 270 V40`} stroke="#475569" strokeWidth="6" /></g>)}
+        {[270, 190, 110, 40].map((y) => <path key={y} d={`M56 ${y} H244`} stroke="#475569" strokeWidth="5" />)}
+        {[190, 110, 40].map((y) => <rect key={y} x="56" y={y - 8} width="188" height="8" fill="#94A3B8" />)}
+        <path d="M60 270 L140 190 M160 190 L240 110" stroke="#64748B" strokeWidth="3" />
+        <path d="M56 12 H244 M56 26 H244" stroke="#F59E0B" strokeWidth="4" />
+        <path d="M60 40 V8 M140 40 V8 M160 40 V8 M240 40 V8" stroke="#475569" strokeWidth="4" />
+        <rect x="56" y="22" width="188" height="10" fill="#FACC15" />
+        <path d="M240 150 H300 M240 70 H300" stroke="#DC2626" strokeWidth="4" />
+        {[60, 140, 160, 240].map((x) => <g key={x}><rect x={x - 10} y="276" width="20" height="8" fill="#334155" /><path d={`M${x} 270 V276`} stroke="#334155" strokeWidth="4" /></g>)}
+      </g>
+    ),
+    pecas: [
+      { nome: 'Quadros (montantes) prumados e travados', ponto: [60, 150], marca: [25, 150] },
+      { nome: 'Piso metálico completo, travado, sem vão', ponto: [150, 104], marca: [150, 140] },
+      { nome: 'Guarda-corpo e rodapé em todo o perímetro, menos na face de trabalho (18.12.1)', ponto: [100, 18], marca: [30, 60] },
+      { nome: 'Diagonais (contraventamento)', ponto: [200, 150], marca: [200, 230] },
+      { nome: 'Amarração na fachada, conforme projeto', ponto: [270, 150], marca: [270, 210] },
+      { nome: 'Base ajustável ou sapata em piso firme e nivelado', ponto: [140, 280], marca: [100, 245] },
+    ],
+  },
+  'andaime-multidirecional': {
+    titulo: 'Andaime multidirecional (Portaria MTE 836/2026)',
+    desenho: (
+      <g>
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        {[80, 200, 320].map((x) => <path key={x} d={`M${x} 280 V20`} stroke="#475569" strokeWidth="7" />)}
+        {[80, 200, 320].map((x) => [250, 170, 90].map((y) => <circle key={x + '-' + y} cx={x} cy={y} r="9" fill="#F59E0B" stroke={L} strokeWidth="1.5" />))}
+        {[250, 170, 90].map((y) => <path key={y} d={`M80 ${y} H320`} stroke="#64748B" strokeWidth="5" />)}
+        <rect x="76" y="82" width="248" height="8" fill="#94A3B8" />
+        <path d="M80 250 L200 170 M200 250 L320 170" stroke="#64748B" strokeWidth="3" />
+        <path d="M80 30 H320" stroke="#F59E0B" strokeWidth="5" /><path d="M80 58 H320" stroke="#F59E0B" strokeWidth="5" />
+        <rect x="76" y="70" width="248" height="12" fill="#FACC15" />
+        <path d="M350 30 V90 M342 30 H358 M342 90 H358" stroke="#0E4A5B" strokeWidth="2" />
+        <text x="362" y="64" fontSize="12" fontWeight="700" fill="#0E4A5B">1,0 a</text>
+        <text x="362" y="78" fontSize="12" fontWeight="700" fill="#0E4A5B">1,20 m</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Montante (poste vertical)', ponto: [80, 130], marca: [40, 130] },
+      { nome: 'Roseta: nó onde se encaixam as outras peças', ponto: [200, 170], marca: [240, 210] },
+      { nome: 'Horizontal (travessa)', ponto: [140, 250], marca: [140, 280] },
+      { nome: 'Diagonal: trava o conjunto', ponto: [260, 210], marca: [300, 240] },
+      { nome: 'Guarda-corpo: travessão superior de 1,0 a 1,20 m, intermediário a meia altura', ponto: [150, 30], marca: [150, 12] },
+      { nome: 'Rodapé de no mínimo 0,15 m', ponto: [260, 76], marca: [260, 125] },
+    ],
+  },
+  balancim: {
+    titulo: 'Andaime suspenso (balancim)',
+    desenho: (
+      <g>
+        <rect x="0" y="0" width="70" height="300" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <path d="M60 18 H260" stroke="#475569" strokeWidth="10" />
+        <rect x="236" y="8" width="30" height="22" fill="#64748B" />
+        <path d="M110 22 V190 M230 22 V190" stroke="#94A3B8" strokeWidth="3" />
+        <path d="M300 18 V280" stroke="#1E3A8A" strokeWidth="3" />
+        <rect x="290" y="8" width="20" height="14" fill="#475569" />
+        <rect x="90" y="190" width="160" height="12" fill="#94A3B8" stroke={L} />
+        <path d="M90 150 H250 M90 170 H250 M90 150 V202 M250 150 V202" stroke="#F59E0B" strokeWidth="4" />
+        <rect x="95" y="180" width="26" height="22" fill="#334155" /><rect x="219" y="180" width="26" height="22" fill="#334155" />
+        <Boneco x={170} y={190} s={0.75} />
+        <path d="M170 123 Q240 100 300 115" stroke="#64748B" strokeWidth="2.5" fill="none" />
+        <rect x="294" y="105" width="12" height="20" rx="3" fill="#F59E0B" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Viga ou dispositivo de sustentação no topo, conforme projeto', ponto: [160, 18], marca: [160, 50] },
+      { nome: 'Cabos de aço de sustentação', ponto: [110, 90], marca: [130, 70] },
+      { nome: 'Guincho ou talha com trava', ponto: [108, 190], marca: [70, 240] },
+      { nome: 'Plataforma com guarda-corpo e largura útil de no mínimo 0,65 m', ponto: [170, 202], marca: [170, 250] },
+      { nome: 'Linha de vida vertical presa em estrutura independente do andaime', ponto: [300, 200], marca: [350, 200] },
+      { nome: 'Trava-quedas ligado ao cinturão do trabalhador', ponto: [300, 115], marca: [355, 80] },
+    ],
+  },
+  'protecao-periferia': {
+    titulo: 'Proteção da periferia e contra queda de materiais',
+    desenho: (
+      <g>
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        <rect x="120" y="40" width="200" height="250" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        {[100, 160, 220].map((y) => <rect key={y} x="120" y={y} width="200" height="8" fill="#94A3B8" />)}
+        {[100, 160, 220].map((y) => <path key={y} d={`M320 ${y} V${y - 38} M320 ${y - 36} H340 M320 ${y - 18} H340`} stroke="#F59E0B" strokeWidth="4" />)}
+        <path d="M340 40 V230" stroke="#16A34A" strokeWidth="2" strokeDasharray="3 3" />
+        <rect x="336" y="40" width="10" height="190" fill="#16A34A" opacity="0.25" />
+        <path d="M120 228 L60 205 L56 214 L120 238" fill="#64748B" stroke={L} strokeWidth="1.5" />
+        <path d="M20 290 V250 M80 290 V250 M20 255 H80" stroke="#DC2626" strokeWidth="3" strokeDasharray="6 4" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Guarda-corpo e rodapé em toda a periferia, desde a primeira laje', ponto: [330, 80], marca: [375, 70] },
+      { nome: 'Tela na fachada: segura material pequeno', ponto: [341, 180], marca: [380, 180] },
+      { nome: 'Plataforma de proteção (bandeja): segura o que cair', ponto: [80, 210], marca: [50, 170] },
+      { nome: 'Área de baixo isolada e sinalizada', ponto: [50, 255], marca: [50, 280 - 60] },
+    ],
+  },
+  'escada-coletiva': {
+    titulo: 'Escada de acesso coletiva (18.8)',
+    desenho: (
+      <g>
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${60 + i * 34} ${290 - i * 26} h34 v-26`} stroke="#475569" strokeWidth="4" fill="none" />)}
+        <rect x="332" y="82" width="68" height="8" fill="#94A3B8" />
+        <path d="M70 230 L340 30" stroke="#F59E0B" strokeWidth="5" />
+        {[70, 160, 250, 340].map((x, i) => <path key={x} d={`M${x} ${[230, 163, 97, 30][i]} V${[290, 238, 186, 82][i]}`} stroke="#F59E0B" strokeWidth="3" />)}
+        <path d="M60 290 V264 M52 264 H68 M52 290 H68" stroke="#0E4A5B" strokeWidth="2" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Degraus iguais, com no máximo 0,20 m de altura', ponto: [60, 277], marca: [25, 240] },
+      { nome: 'Largura de no mínimo 0,80 m', ponto: [180, 212], marca: [210, 260] },
+      { nome: 'Corrimão e guarda-corpo dos lados abertos', ponto: [200, 135], marca: [150, 100] },
+      { nome: 'Patamar a cada 2,90 m de altura, no máximo', ponto: [360, 86], marca: [370, 140] },
+      { nome: 'Escada ou rampa sempre que o desnível passar de 0,40 m', ponto: [94, 278], marca: [120, 220 + 40] },
+    ],
+  },
+  escavacao: {
+    titulo: 'Escavação e vala',
+    desenho: (
+      <g>
+        <path d="M0 80 H120 L120 280 H280 L280 80 H400" fill="none" stroke={L} strokeWidth="3" />
+        <path d="M0 80 H120 V280 H0Z M280 80 H400 V280 H280Z" fill="#C2A178" />
+        <rect x="120" y="80" width="10" height="200" fill="#92400E" /><rect x="270" y="80" width="10" height="200" fill="#92400E" />
+        {[120, 180, 240].map((y) => <path key={y} d={`M130 ${y} H270`} stroke="#475569" strokeWidth="6" />)}
+        <path d="M330 80 Q360 40 395 80Z" fill="#A16207" />
+        <path d="M280 72 H330" stroke="#0E4A5B" strokeWidth="2" />
+        <text x="290" y="66" fontSize="12" fontWeight="700" fill="#0E4A5B">1 m livre</text>
+        <Escada pe={[160, 278]} topo={[175, 60]} degraus={9} />
+        <Boneco x={230} y={280} s={0.7} />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Acima de 1,25 m: só com liberação de profissional habilitado (18.7.2.3)', ponto: [125, 200], marca: [60, 200] },
+      { nome: 'Escoramento ou talude conforme o projeto, inspecionado todo dia', ponto: [200, 120], marca: [220, 40] },
+      { nome: 'Faixa de pelo menos 1 m na borda sem terra, material ou máquina (18.7.2.7)', ponto: [305, 76], marca: [330, 130] },
+      { nome: 'Terra retirada longe da borda', ponto: [360, 65], marca: [380, 30] },
+      { nome: 'Escada perto de quem trabalha, para sair rápido', ponto: [168, 170], marca: [60, 130] },
+    ],
+  },
+  escoramento: {
+    titulo: 'Formas e escoramento de laje',
+    desenho: (
+      <g>
+        <path d="M0 290 H400" stroke={L} strokeWidth="4" />
+        <rect x="30" y="50" width="340" height="20" fill="#CBD5E1" stroke={L} />
+        <rect x="30" y="70" width="340" height="10" fill="#B45309" />
+        {[60, 160, 260, 350].map((x) => <rect key={x} x={x - 5} y="80" width="10" height="14" fill="#7C2D12" />)}
+        <path d="M30 98 H370" stroke="#7C2D12" strokeWidth="8" />
+        {[60, 160, 260, 350].map((x) => <g key={x}><path d={`M${x} 102 V280`} stroke="#475569" strokeWidth="7" /><path d={`M${x - 12} 284 H${x + 12}`} stroke="#334155" strokeWidth="6" /><path d={`M${x - 8} 190 H${x + 8}`} stroke="#F59E0B" strokeWidth="6" /></g>)}
+        <path d="M60 260 L160 140 M160 260 L260 140" stroke="#94A3B8" strokeWidth="3" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Assoalho (forma) onde vai o concreto', ponto: [200, 75], marca: [200, 25] },
+      { nome: 'Vigas e longarinas que distribuem o peso', ponto: [120, 98], marca: [110, 130] },
+      { nome: 'Escoras (metálicas ou de madeira), no espaçamento do projeto', ponto: [260, 230], marca: [310, 240] },
+      { nome: 'Regulagem e pino travados', ponto: [160, 190], marca: [210, 170] },
+      { nome: 'Contraventamento: impede que as escoras tombem', ponto: [110, 200], marca: [30, 180] },
+      { nome: 'Base firme e nivelada; nada de escora em cima de tijolo', ponto: [350, 284], marca: [385, 250] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;
