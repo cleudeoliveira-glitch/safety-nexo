@@ -1118,6 +1118,230 @@ const FIGURAS = {
       { nome: 'Extintores, portas e saídas sempre desobstruídos (11.3.2)', ponto: [357, 190], marca: [370, 130] },
     ],
   },
+  'zonas-perigo': {
+    titulo: 'Onde a máquina pega: zonas de perigo',
+    desenho: (
+      <g>
+        <Pontas />
+        {/* 1 engrenagens */}
+        <circle cx="70" cy="75" r="38" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <circle cx="140" cy="75" r="30" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        {Array.from({ length: 12 }).map((_, i) => { const a = (i * Math.PI) / 6; return <rect key={`a${i}`} x={70 + Math.cos(a) * 40 - 5} y={75 + Math.sin(a) * 40 - 5} width="10" height="10" fill="#94A3B8" stroke={L} transform={`rotate(${i * 30} ${70 + Math.cos(a) * 40} ${75 + Math.sin(a) * 40})`} />; })}
+        {Array.from({ length: 10 }).map((_, i) => { const a = (i * Math.PI) / 5; return <rect key={`b${i}`} x={140 + Math.cos(a) * 32 - 5} y={75 + Math.sin(a) * 32 - 5} width="10" height="10" fill="#94A3B8" stroke={L} transform={`rotate(${i * 36} ${140 + Math.cos(a) * 32} ${75 + Math.sin(a) * 32})`} />; })}
+        <circle cx="70" cy="75" r="6" fill={L} /><circle cx="140" cy="75" r="6" fill={L} />
+        <Seta d="M40 30 Q70 15 98 32" cor="#0E4A5B" /><Seta d="M172 120 Q150 130 120 115" cor="#0E4A5B" />
+        <path d="M104 52 L106 98" stroke="#DC2626" strokeWidth="4" strokeDasharray="4 3" />
+        {/* 2 correia e polia */}
+        <circle cx="250" cy="70" r="34" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <circle cx="360" cy="70" r="18" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M250 36 L360 52 M250 104 L360 88" stroke={L} strokeWidth="6" />
+        <Seta d="M290 30 L330 36" cor="#0E4A5B" />
+        <path d="M228 98 q10 14 26 8" stroke="#DC2626" strokeWidth="4" fill="none" strokeDasharray="4 3" />
+        {/* 3 rolos */}
+        <circle cx="80" cy="200" r="30" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <circle cx="80" cy="262" r="30" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M10 231 H150" stroke="#F59E0B" strokeWidth="4" />
+        <Seta d="M118 182 Q125 198 116 214" cor="#0E4A5B" /><Seta d="M118 280 Q125 264 116 248" cor="#0E4A5B" />
+        <path d="M40 231 L60 231" stroke="#DC2626" strokeWidth="6" />
+        {/* 4 prensa */}
+        <rect x="240" y="150" width="120" height="16" fill="#475569" />
+        <rect x="270" y="166" width="60" height="44" fill="#64748B" stroke={L} />
+        <Seta d="M300 135 V160" cor="#0E4A5B" />
+        <rect x="250" y="250" width="100" height="18" fill="#475569" />
+        <rect x="270" y="232" width="60" height="18" fill="#94A3B8" stroke={L} />
+        <path d="M262 214 H338 M262 228 H338" stroke="#DC2626" strokeWidth="3" strokeDasharray="5 4" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Engrenagens: o ponto onde os dentes se encontram puxa dedo e luva', ponto: [105, 75], marca: [190, 20] },
+      { nome: 'Correia e polia: puxa roupa, pano e mão para dentro', ponto: [240, 104], marca: [200, 130] },
+      { nome: 'Rolos girando um contra o outro: puxam e esmagam', ponto: [50, 231], marca: [20, 175] },
+      { nome: 'Prensa e partes que fecham: esmagamento e corte', ponto: [300, 220], marca: [385, 205] },
+    ],
+  },
+  'protecao-fixa': {
+    titulo: 'Proteção fixa (12.5.4, a)',
+    desenho: (
+      <g>
+        <rect x="40" y="60" width="200" height="190" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <circle cx="140" cy="155" r="55" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <circle cx="140" cy="155" r="10" fill={L} />
+        <rect x="60" y="80" width="160" height="150" rx="6" fill="#FACC15" fillOpacity="0.35" stroke="#CA8A04" strokeWidth="4" />
+        {Array.from({ length: 9 }).map((_, i) => <path key={`v${i}`} d={`M${76 + i * 16} 84 V226`} stroke="#CA8A04" strokeWidth="2" />)}
+        {Array.from({ length: 8 }).map((_, i) => <path key={`h${i}`} d={`M64 ${98 + i * 16} H216`} stroke="#CA8A04" strokeWidth="2" />)}
+        {[[68, 88], [212, 88], [68, 222], [212, 222]].map(([x, y]) => <g key={`${x}${y}`}><circle cx={x} cy={y} r="7" fill="#64748B" stroke={L} /><path d={`M${x - 4} ${y} H${x + 4}`} stroke="#F8FAFC" strokeWidth="2" /></g>)}
+        <rect x="270" y="150" width="90" height="20" rx="4" fill="#94A3B8" stroke={L} transform="rotate(-35 315 160)" />
+        <path d="M300 190 L340 130" stroke="#475569" strokeWidth="6" strokeLinecap="round" />
+        <text x="315" y="225" textAnchor="middle" fontSize="13" fill={L}>só sai com ferramenta</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Tela ou chapa presa em volta da parte perigosa', ponto: [140, 120], marca: [140, 30] },
+      { nome: 'Parafusos: a proteção só sai com ferramenta', ponto: [212, 88], marca: [270, 70] },
+      { nome: 'Abertura pequena: o dedo não alcança a parte que gira', ponto: [100, 190], marca: [20, 270] },
+      { nome: 'Tirou para manutenção? Volta antes de ligar', ponto: [320, 150], marca: [370, 100] },
+    ],
+  },
+  'protecao-movel': {
+    titulo: 'Proteção móvel com intertravamento (12.5.4, b)',
+    desenho: (
+      <g>
+        <rect x="30" y="50" width="250" height="210" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <circle cx="140" cy="155" r="50" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <circle cx="140" cy="155" r="9" fill={L} />
+        <path d="M60 70 L60 240 L170 220 L170 90 Z" fill={VIDRO} fillOpacity="0.8" stroke="#0E4A5B" strokeWidth="3" />
+        <rect x="52" y="90" width="12" height="24" fill="#475569" /><rect x="52" y="200" width="12" height="24" fill="#475569" />
+        <rect x="160" y="140" width="22" height="12" fill="#F59E0B" stroke={L} />
+        <rect x="236" y="128" width="30" height="38" rx="3" fill="#FACC15" stroke={L} strokeWidth="2" />
+        <path d="M244 140 h14 M244 150 h14" stroke={L} strokeWidth="2" />
+        <path d="M266 147 Q300 147 310 100 L330 100" stroke="#475569" strokeWidth="3" fill="none" />
+        <rect x="320" y="60" width="60" height="80" rx="4" fill="#F1F5F9" stroke={L} strokeWidth="2" />
+        <text x="350" y="92" textAnchor="middle" fontSize="11" fill={L}>painel</text>
+        <circle cx="350" cy="115" r="10" fill="#DC2626" />
+        <text x="200" y="290" textAnchor="middle" fontSize="13" fontWeight="700" fill="#0E4A5B">abriu a porta → a máquina para e não parte</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Porta (proteção móvel): abre sem ferramenta', ponto: [110, 160], marca: [110, 25] },
+      { nome: 'Dobradiças', ponto: [58, 102], marca: [15, 102] },
+      { nome: 'Atuador preso na porta', ponto: [171, 146], marca: [200, 110] },
+      { nome: 'Chave de intertravamento: sem o atuador, corta o comando', ponto: [251, 140], marca: [250, 90] },
+      { nome: 'Ligação com o painel de segurança da máquina', ponto: [330, 100], marca: [380, 180] },
+    ],
+  },
+  'dispositivos-seguranca': {
+    titulo: 'Dispositivos que detectam a pessoa ou exigem as duas mãos',
+    desenho: (
+      <g>
+        {/* cortina de luz */}
+        <rect x="20" y="40" width="16" height="190" rx="3" fill="#FACC15" stroke={L} />
+        <rect x="140" y="40" width="16" height="190" rx="3" fill="#FACC15" stroke={L} />
+        {Array.from({ length: 10 }).map((_, i) => <path key={i} d={`M36 ${55 + i * 18} H140`} stroke="#DC2626" strokeWidth="1.5" strokeDasharray="4 4" />)}
+        <text x="88" y="255" textAnchor="middle" fontSize="12" fill={L}>cortina de luz</text>
+        {/* bimanual */}
+        <rect x="185" y="150" width="120" height="50" rx="6" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <circle cx="212" cy="175" r="14" fill="#16A34A" stroke={L} /><circle cx="278" cy="175" r="14" fill="#16A34A" stroke={L} />
+        <circle cx="245" cy="168" r="9" fill="#DC2626" stroke="#FACC15" strokeWidth="4" />
+        <path d="M190 150 Q200 120 230 120 M300 150 Q290 120 260 120" stroke="#94A3B8" strokeWidth="3" fill="none" />
+        <text x="245" y="225" textAnchor="middle" fontSize="12" fill={L}>comando bimanual</text>
+        {/* tapete */}
+        <path d="M300 240 L370 240 L360 270 L290 270 Z" fill="#334155" stroke={L} />
+        <path d="M305 248 H364 M302 256 H362 M298 264 H360" stroke="#FACC15" strokeWidth="2" />
+        <text x="330" y="290" textAnchor="middle" fontSize="12" fill={L}>tapete de segurança</text>
+        <path d="M350 80 v60" stroke="#94A3B8" strokeWidth="2" strokeDasharray="3 3" />
+        <rect x="330" y="50" width="40" height="30" rx="4" fill="#FACC15" stroke={L} />
+        <text x="350" y="100" textAnchor="middle" fontSize="11" fill={L}>scanner</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Cortina de luz: se a mão corta os feixes, a máquina para', ponto: [88, 110], marca: [88, 20] },
+      { nome: 'Comando bimanual: as duas mãos ocupadas, longe da zona de perigo', ponto: [212, 175], marca: [210, 100] },
+      { nome: 'Scanner a laser: vigia a área em volta', ponto: [350, 65], marca: [300, 40] },
+      { nome: 'Tapete de segurança: pisou, a máquina para', ponto: [330, 255], marca: [385, 220] },
+    ],
+  },
+  'parada-emergencia': {
+    titulo: 'Parada de emergência (12.6)',
+    desenho: (
+      <g>
+        <rect x="30" y="50" width="140" height="170" rx="10" fill="#FACC15" stroke={L} strokeWidth="2" />
+        <circle cx="100" cy="125" r="48" fill="#DC2626" stroke="#7F1D1D" strokeWidth="4" />
+        <ellipse cx="85" cy="108" rx="16" ry="9" fill="#F87171" />
+        <text x="100" y="200" textAnchor="middle" fontSize="13" fontWeight="800" fill={L}>EMERGÊNCIA</text>
+                {/* cabo de emergência na esteira */}
+        <rect x="200" y="200" width="190" height="24" rx="12" fill="#475569" />
+        <circle cx="212" cy="212" r="10" fill="#94A3B8" /><circle cx="378" cy="212" r="10" fill="#94A3B8" />
+        <path d="M200 160 H390" stroke="#DC2626" strokeWidth="4" />
+        <rect x="200" y="150" width="20" height="24" fill="#FACC15" stroke={L} />
+        <path d="M290 160 v-30 M290 130 l-8 10 M290 130 l8 10" stroke="#0E4A5B" strokeWidth="3" fill="none" />
+        <text x="300" y="120" textAnchor="middle" fontSize="12" fill={L}>puxe em qualquer ponto</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Botão tipo cogumelo, vermelho sobre fundo amarelo, à vista e ao alcance (12.6.2)', ponto: [100, 125], marca: [100, 25] },
+      { nome: 'Depois de apertado fica travado: a máquina só volta com novo comando', ponto: [140, 160], marca: [190, 60] },
+      { nome: 'Cabo de emergência ao longo da esteira', ponto: [260, 160], marca: [250, 270] },
+      { nome: 'Chave do cabo: para a esteira de qualquer ponto', ponto: [210, 162], marca: [190, 110] },
+    ],
+  },
+  bloqueio: {
+    titulo: 'Bloqueio e etiqueta na manutenção (12.11.3)',
+    desenho: (
+      <g>
+        <rect x="30" y="40" width="150" height="220" rx="6" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <rect x="70" y="90" width="70" height="90" rx="4" fill="#94A3B8" stroke={L} />
+        <rect x="95" y="140" width="20" height="34" fill={L} />
+        <text x="105" y="84" textAnchor="middle" fontSize="11" fill={L}>DESLIGA</text>
+        {/* garra múltipla */}
+        <path d="M105 180 v18 q0 14 -14 14 h-6" stroke="#DC2626" strokeWidth="6" fill="none" />
+        <rect x="70" y="205" width="70" height="24" rx="4" fill="#DC2626" />
+        {[82, 105, 128].map((x) => <circle key={x} cx={x} cy="217" r="6" fill="#F8FAFC" />)}
+        {/* cadeados */}
+        <g><rect x="74" y="232" width="18" height="16" rx="2" fill="#F59E0B" stroke={L} /><path d="M77 232 v-8 q6 -8 12 0 v8" stroke="#475569" strokeWidth="3" fill="none" /></g>
+        <g><rect x="118" y="232" width="18" height="16" rx="2" fill="#2563EB" stroke={L} /><path d="M121 232 v-8 q6 -8 12 0 v8" stroke="#475569" strokeWidth="3" fill="none" /></g>
+        {/* etiqueta */}
+        <path d="M136 240 L210 250" stroke="#475569" strokeWidth="2" />
+        <rect x="210" y="160" width="160" height="120" rx="6" fill="#DC2626" stroke={L} strokeWidth="2" />
+        <circle cx="226" cy="176" r="5" fill="#F8FAFC" />
+        <text x="290" y="190" textAnchor="middle" fontSize="16" fontWeight="800" fill="#F8FAFC">NÃO OPERE</text>
+        <text x="225" y="214" fontSize="11" fill="#F8FAFC">Nome: ____________</text>
+        <text x="225" y="232" fontSize="11" fill="#F8FAFC">Data/hora: _________</text>
+        <text x="225" y="250" fontSize="11" fill="#F8FAFC">Motivo: ___________</text>
+        <text x="225" y="268" fontSize="11" fill="#F8FAFC">Setor: ____________</text>
+        {/* energias */}
+        <text x="290" y="60" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0E4A5B">energia zero:</text>
+        <text x="290" y="80" textAnchor="middle" fontSize="12" fill={L}>elétrica · ar · óleo · mola</text>
+        <text x="290" y="100" textAnchor="middle" fontSize="12" fill={L}>peso suspenso · calor</text>
+      </g>
+    ),
+    pecas: [
+      { nome: 'Chave geral desligada na posição "desliga"', ponto: [105, 150], marca: [105, 25] },
+      { nome: 'Garra múltipla: cada pessoa da equipe põe o seu cadeado', ponto: [82, 217], marca: [15, 200] },
+      { nome: 'Cadeado pessoal: a chave fica com quem está trabalhando', ponto: [83, 240], marca: [40, 285] },
+      { nome: 'Etiqueta com nome, data, hora e motivo (12.11.3, b)', ponto: [365, 172], marca: [388, 140] },
+      { nome: 'Descarregue toda energia acumulada e teste a partida antes de pôr a mão (12.11.3, a)', ponto: [236, 76], marca: [205, 40] },
+    ],
+  },
+  'protecao-certo': {
+    titulo: 'Proteção fechada e funcionando',
+    tom: 'certo',
+    desenho: (
+      <g>
+        <rect x="60" y="60" width="280" height="190" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <circle cx="180" cy="155" r="55" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M90 75 V235 H270 V75 Z" fill={VIDRO} fillOpacity="0.8" stroke="#0E4A5B" strokeWidth="3" />
+        <rect x="262" y="140" width="22" height="12" fill="#F59E0B" stroke={L} />
+        <rect x="284" y="128" width="30" height="38" rx="3" fill="#FACC15" stroke={L} strokeWidth="2" />
+        <circle cx="320" cy="90" r="14" fill="#16A34A" stroke={L} />
+        <path d="M313 90 l5 5 l9 -10" stroke="#F8FAFC" strokeWidth="3" fill="none" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Porta fechada antes de ligar', ponto: [180, 100], marca: [180, 30] },
+      { nome: 'Chave de segurança no lugar, sem nada calçando', ponto: [299, 147], marca: [370, 180] },
+      { nome: 'Sinal verde: proteção conferida no início do turno', ponto: [320, 90], marca: [370, 60] },
+    ],
+  },
+  'protecao-errado': {
+    titulo: 'Proteção burlada',
+    tom: 'errado',
+    desenho: (
+      <g>
+        <rect x="60" y="60" width="280" height="190" fill="#E2E8F0" stroke={L} strokeWidth="2" />
+        <circle cx="180" cy="155" r="55" fill="#CBD5E1" stroke={L} strokeWidth="2" />
+        <path d="M90 75 L30 95 V255 L90 235 Z" fill={VIDRO} fillOpacity="0.8" stroke="#0E4A5B" strokeWidth="3" />
+        <rect x="284" y="128" width="30" height="38" rx="3" fill="#FACC15" stroke={L} strokeWidth="2" />
+        <rect x="270" y="136" width="56" height="22" fill="#A8A29E" fillOpacity="0.9" stroke="#57534E" transform="rotate(-8 298 147)" />
+        <path d="M30 130 Q60 120 70 135" stroke="#475569" strokeWidth="3" fill="none" />
+        <path d="M195 40 L215 90 M215 40 L195 90" stroke="#DC2626" strokeWidth="6" />
+      </g>
+    ),
+    pecas: [
+      { nome: 'Porta aberta com a parte girando exposta', ponto: [150, 150], marca: [150, 30] },
+      { nome: 'Sensor calçado com fita ou peça improvisada', ponto: [298, 147], marca: [370, 190] },
+      { nome: 'Porta amarrada aberta com arame', ponto: [50, 128], marca: [20, 60] },
+    ],
+  },
 } satisfies Record<string, Figura>;
 
 export type NomeFigura = keyof typeof FIGURAS;
