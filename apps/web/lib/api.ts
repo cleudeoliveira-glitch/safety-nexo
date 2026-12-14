@@ -225,9 +225,9 @@ export function enviarLogoEmpresa(empresaId: string, arquivo: File) {
 // Pede um PDF à API e devolve o arquivo para baixar.
 // Antes, mostra o documento inteiro na tela: o PDF só é gerado depois que a pessoa autoriza.
 async function baixarPdf(caminho: string, nome: string): Promise<Blob> {
-  // PGR, PCMSO, LTCAT, ASO, ordem de serviço, APR, PT e certificados: junto com a prévia vem a lista do que
+  // PGR, PCMSO, LTCAT, ASO, ordem de serviço, APR, PT, certificados, CAT, ficha de EPI, CIPA e plano de emergência: junto com a prévia vem a lista do que
   // falta conferir pela norma. Se falhar, a prévia abre sem ela.
-  const conferido = /\/documentos\/(pgr|pcmso|ltcat)$|\/asos\/[^/]+\/pdf$|\/colaboradores\/[^/]+\/os$|\/aprs\/[^/]+\/pdf$|\/permissoes\/[^/]+\/pdf$|\/turmas\/[^/]+\/certificados$/.test(caminho);
+  const conferido = /\/documentos\/(pgr|pcmso|ltcat)$|\/asos\/[^/]+\/pdf$|\/colaboradores\/[^/]+\/os$|\/aprs\/[^/]+\/pdf$|\/permissoes\/[^/]+\/pdf$|\/turmas\/[^/]+\/certificados$|\/cats\/[^/]+\/pdf$|\/colaboradores\/[^/]+\/ficha-epi$|\/cipa\/pdf$|\/emergencia\/plano$/.test(caminho);
   const avisos: Promise<AvisoAntes[]> = conferido
     ? fetch(`${API_URL}${caminho}/antes-de-gerar`, { headers: cabecalhos() }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
     : Promise.resolve([]);
