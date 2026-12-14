@@ -126,33 +126,34 @@ function PainelInicial() {
         <BoasVindas cliente={empresaCliente} />
       ) : (
         <>
-          <section className="fundo-destaque relative overflow-hidden rounded-3xl p-6 text-white shadow-lg shadow-primary/20 md:p-8">
-            <div className="relative flex flex-wrap items-center justify-between gap-6">
-              <div className="min-w-0">
-                <p className="text-sm font-medium uppercase tracking-wider text-white/70">Empresa em foco</p>
-                <h1 className="mt-1 text-2xl font-bold md:text-3xl">{painel?.empresa.razaoSocial ?? (empresas ? 'Carregando empresa…' : 'Carregando…')}</h1>
-                <p className="mt-2 max-w-xl text-white/80">
+          <section className="fundo-destaque relative overflow-hidden rounded-3xl p-4 text-white shadow-lg shadow-primary/20 sm:p-6 md:p-8">
+            {/* No celular o cartão fica mais baixo: título menor, botões lado a lado e o percentual numa faixa fina. */}
+            <div className="relative flex flex-wrap items-center justify-between gap-4 sm:gap-6">
+              <div className="min-w-0 w-full sm:w-auto">
+                <p className="text-xs font-medium uppercase tracking-wider text-white/70 sm:text-sm">Empresa em foco</p>
+                <h1 className="mt-1 break-words text-lg font-bold leading-snug sm:text-2xl md:text-3xl">{painel?.empresa.razaoSocial ?? (empresas ? 'Carregando empresa…' : 'Carregando…')}</h1>
+                <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
                   {painel
                     ? percentual === 100
                       ? 'Tudo preenchido. Os documentos já podem sair em PDF.'
                       : `Você completou ${percentual}% do cadastro desta empresa. Veja abaixo o que falta.`
                     : 'Buscando os dados da empresa…'}
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <Link href={empresaId ? '/emitir' : '/empresas/nova'} data-tour="gerar" className="rounded-xl bg-white px-5 py-3 font-semibold text-primary shadow-sm transition hover:bg-menta">
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:flex sm:flex-wrap sm:gap-3">
+                  <Link href={empresaId ? '/emitir' : '/empresas/nova'} data-tour="gerar" className="flex items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center text-sm font-semibold text-primary shadow-sm transition hover:bg-menta sm:px-5 sm:py-3 sm:text-base">
                     Emitir documento
                   </Link>
                   {empresaId && (
-                    <Link href={base} className="rounded-xl border border-white/40 px-5 py-3 font-semibold text-white transition hover:bg-white/10">
-                      Abrir cadastro da empresa
+                    <Link href={base} className="flex items-center justify-center rounded-xl border border-white/40 px-3 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-white/10 sm:px-5 sm:py-3 sm:text-base">
+                      <span className="sm:hidden">Ver cadastro</span><span className="hidden sm:inline">Abrir cadastro da empresa</span>
                     </Link>
                   )}
                 </div>
               </div>
-              <div data-tour="saude" className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
-                <div className="flex h-28 w-28 items-center justify-center rounded-full" style={{ background: `conic-gradient(#6CF0C2 ${percentual}%, rgba(255,255,255,0.18) 0)` }}>
-                  <div className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-primary">
-                    <span className="text-2xl font-bold">{percentual}%</span>
+              <div data-tour="saude" className="flex w-full items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur sm:w-auto sm:gap-4 sm:p-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full sm:h-28 sm:w-28" style={{ background: `conic-gradient(#6CF0C2 ${percentual}%, rgba(255,255,255,0.18) 0)` }}>
+                  <div className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-primary sm:h-[88px] sm:w-[88px]">
+                    <span className="text-base font-bold sm:text-2xl">{percentual}%</span>
                   </div>
                 </div>
                 <div>
@@ -192,7 +193,7 @@ function PainelInicial() {
                   return (
                     <li key={pendencia.titulo} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
                       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tom.ponto}`} />
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-[70%] sm:basis-auto">
                         <p className="font-medium">{pendencia.titulo}</p>
                         <p className="text-sm text-text/60">{pendencia.detalhe}</p>
                       </div>

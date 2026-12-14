@@ -397,8 +397,8 @@ export const VIVENCIAS_DDS: Record<string, VivenciaDds> = {
     dinamica: "Com um voluntário deitado no chão (num lugar limpo), mostre a posição certa: deitado de costas, pernas elevadas, roupa afrouxada e ambiente arejado. A equipe repete. Lição: desmaiou, deita e eleva as pernas; não dê nada para beber.",
   },
   "Engasgo": {
-    situacao: "No refeitório, um funcionário engasgou com um pedaço de carne. Os colegas davam tapas nas costas e ele continuava sem ar.",
-    dinamica: "Mostre a manobra de Heimlich com um voluntário, só a posição das mãos, sem fazer força: atrás da pessoa, punho fechado acima do umbigo, a outra mão por cima. A equipe treina em duplas a posição. Lição: pessoa engasgada que não fala nem tosse precisa da manobra.",
+    situacao: "No refeitório, um funcionário engasgou com um pedaço de carne. Os colegas ficaram parados sem saber o que fazer e ele continuava sem ar.",
+    dinamica: "Com um voluntário, mostre só as posições, sem bater nem apertar de verdade: pessoa inclinada para frente e 5 tapas entre as escápulas; depois, por trás, punho fechado um pouco acima do umbigo, a outra mão por cima, 5 compressões para dentro e para cima. A equipe treina em duplas. Lição: quem não fala nem tosse precisa de 5 tapas e 5 compressões, repetindo até sair (diretrizes AHA 2025).",
   },
   "Parada cardíaca": {
     situacao: "Um funcionário caiu no pátio sem respirar. Ninguém começou a massagem até a ambulância chegar, 15 minutos depois.",

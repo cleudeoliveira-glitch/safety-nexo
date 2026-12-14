@@ -27,11 +27,26 @@ export default function PaginaMaterial() {
   const [logado, setLogado] = useState(false);
 
   useEffect(() => {
-    const ler = () => { setCodigo(window.location.hash.slice(1) || null); setN(0); setAba('slides'); setCheia(false); };
+    // Só recomeça do slide 1 quando o treinamento muda (o "voltar" que fecha a tela cheia não pode zerar o slide).
+    let atual: string | null | undefined;
+    const ler = () => {
+      const novo = window.location.hash.slice(1) || null;
+      if (novo === atual) return;
+      atual = novo;
+      setCodigo(novo); setN(0); setAba('slides'); setCheia(false);
+    };
     ler();
     window.addEventListener('hashchange', ler);
-    return () => window.removeEventListener('hashchange', ler);
+    window.addEventListener('popstate', ler);
+    return () => { window.removeEventListener('hashchange', ler); window.removeEventListener('popstate', ler); };
   }, []);
+
+  // Volta à lista e deixa o endereço limpo (/material). O botão voltar do celular ou do navegador traz o treinamento de novo.
+  function voltarParaLista() {
+    window.location.hash = '';
+    history.replaceState(history.state, '', window.location.pathname);
+    window.scrollTo({ top: 0 });
+  }
 
   const m = MATERIAIS.find((x) => x.codigo === codigo);
   // Fotos próprias da consultoria: vêm do sistema quando há internet; sem sinal, os slides abrem só com os desenhos.
@@ -60,7 +75,8 @@ export default function PaginaMaterial() {
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6 print:max-w-none print:p-0">
       <div className="print:hidden">
-        <Link href="/material" className="text-sm text-primary">← Todos os materiais</Link>
+        {/* Antes era um Link para /material: o endereço mudava, mas a tela (que se guia pelo "#") não sabia e ficava parada no treinamento. */}
+        <a href="/material" onClick={(e) => { e.preventDefault(); voltarParaLista(); }} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary">← Todos os materiais</a>
         <h1 className="mt-2 text-2xl font-semibold text-primary">{m.norma} · {m.nome}</h1>
         <p className="text-sm text-text/60">{m.cargaHoraria} {m.publico}</p>
       </div>
