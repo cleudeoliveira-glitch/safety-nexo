@@ -75,7 +75,7 @@ export function PreviaDocumento() {
           <p className="hidden text-sm text-text/70 md:block">Leia com calma: {pedido.nome}. Se estiver tudo certo, autorize. Se não, volte e corrija.</p>
           <p className="mt-1 text-xs text-text/60 md:hidden">{pedido.nome}: leia com calma. Tabelas largas deslizam para o lado. O PDF sai em folha A4.</p>
         </div>
-        {pedido.avisos.length > 0 && <AvisosAntes avisos={pedido.avisos} />}
+        {pedido.avisos.length > 0 && <AvisosAntes avisos={pedido.avisos} corrigir={(link) => { responder(false); window.location.assign(link); }} />}
         <iframe title={`Pré-visualização: ${pedido.nome}`} srcDoc={html} sandbox="" className="min-h-0 w-full flex-1 bg-background" />
         <div className="flex gap-2 border-t border-border p-3 sm:justify-end">
           <button type="button" onClick={() => responder(false)} className="flex-1 rounded-card border border-border bg-white px-3 py-3 text-sm font-semibold text-text hover:border-primary sm:flex-none sm:px-4">
@@ -98,7 +98,7 @@ const COR_AVISO: Record<AvisoAntes['tipo'], [string, string]> = {
 
 // Conferência antes de gerar: o que falta no cadastro aparece aqui, sem precisar ler o documento inteiro.
 // Abre sozinha quando falta algo; se for só informação, fica fechada numa linha.
-function AvisosAntes({ avisos }: { avisos: AvisoAntes[] }) {
+function AvisosAntes({ avisos, corrigir }: { avisos: AvisoAntes[]; corrigir: (link: string) => void }) {
   const faltas = avisos.filter((a) => a.tipo === 'FALTA').length;
   const atencao = avisos.filter((a) => a.tipo === 'ATENCAO').length;
   const resumo = faltas || atencao
@@ -111,11 +111,13 @@ function AvisosAntes({ avisos }: { avisos: AvisoAntes[] }) {
         {avisos.map((a, i) => (
           <li key={i} className="flex gap-2">
             <span className={`h-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${COR_AVISO[a.tipo][1]}`}>{COR_AVISO[a.tipo][0]}</span>
-            <span>{a.texto} <span className="text-text/60">{a.corrigir}</span></span>
+            <span>{a.texto} <span className="text-text/60">{a.corrigir}</span>
+              {a.link && <button type="button" onClick={() => corrigir(a.link!)} className="ml-1 whitespace-nowrap font-semibold text-primary underline">Corrigir agora →</button>}
+            </span>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-text/60">Dá para gerar assim mesmo. Se quiser corrigir antes, toque em &quot;Voltar e corrigir&quot;.</p>
+      <p className="mt-2 text-xs text-text/60">Dá para gerar assim mesmo. Para corrigir, toque em &quot;Corrigir agora&quot; no aviso ou em &quot;Voltar e corrigir&quot;.</p>
     </details>
   );
 }

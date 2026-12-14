@@ -11,7 +11,18 @@ import { compararRetratos, lerRetrato, tirarRetrato } from './retrato';
 // Conferência rápida antes de gerar o PGR, o PCMSO ou o LTCAT.
 // Aparece no alto da pré-visualização: a pessoa vê o que falta antes de autorizar o PDF.
 // Não trava nada: quem decide se gera assim mesmo é a responsável técnica.
-export type AvisoAntes = { tipo: 'FALTA' | 'ATENCAO' | 'INFO'; texto: string; corrigir: string };
+export type AvisoAntes = { tipo: 'FALTA' | 'ATENCAO' | 'INFO'; texto: string; corrigir: string; link?: string };
+
+// Botão "Corrigir" da prévia: leva direto para a tela onde se acerta o que o aviso pede.
+export function linkParaCorrigir(empresaId: string, corrigir: string, texto = ''): string | undefined {
+  const base = `/empresas/${empresaId}`;
+  if (/médico/i.test(texto) && /aba Dados/.test(corrigir)) return `${base}#medico`;
+  if (/aba Dados/.test(corrigir)) return `${base}#dados`;
+  if (/^Prevenção/.test(corrigir)) return `${base}/prevencao`;
+  if (/^Colaboradores/.test(corrigir)) return `${base}/colaboradores`;
+  if (corrigir.startsWith(CADASTRO) || /no GHE|nos GHEs|valor medido|PPP e o S-2240/.test(corrigir)) return `${base}#ghes`;
+  return undefined;
+}
 export const DOCUMENTOS_CONFERIDOS = ['pgr', 'pcmso', 'ltcat'] as const;
 export type DocConferido = (typeof DOCUMENTOS_CONFERIDOS)[number];
 
@@ -55,7 +66,7 @@ export class AntesDeGerarService {
     const ativos = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true } });
     const divergencia = avisoDivergencia(contarTrabalhadores(empresa, ativos));
     const avisos: AvisoAntes[] = [];
-    const add = (tipo: AvisoAntes['tipo'], texto: string, corrigir: string) => avisos.push({ tipo, texto, corrigir });
+    const add = (tipo: AvisoAntes['tipo'], texto: string, corrigir: string) => avisos.push({ tipo, texto, corrigir, link: linkParaCorrigir(empresaId, corrigir, texto) });
     const ghes = empresa.ghes;
 
     if (!ghes.length) {
@@ -122,7 +133,7 @@ export class AntesDeGerarService {
     }
 
     if (empresa._count.colaboradores) add('ATENCAO', `${qt(empresa._count.colaboradores, 'colaborador sem GHE entra', 'colaboradores sem GHE entram')} no total de trabalhadores, mas não aparece(m) em nenhum grupo nem no inventário de riscos.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
-    if (divergencia) avisos.push(divergencia);
+    if (divergencia) avisos.push({ ...divergencia, link: `/empresas/${empresaId}#dados` });
     const ordem = { FALTA: 0, ATENCAO: 1, INFO: 2 };
     return avisos.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
   }

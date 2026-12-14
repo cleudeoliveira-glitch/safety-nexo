@@ -3,7 +3,7 @@
 // O PDF de verdade só é pedido depois que a pessoa clica em "Está correto, gerar PDF".
 
 // Avisos da conferência antes de gerar (PGR, PCMSO e LTCAT): aparecem no alto da pré-visualização.
-export type AvisoAntes = { tipo: 'FALTA' | 'ATENCAO' | 'INFO'; texto: string; corrigir: string };
+export type AvisoAntes = { tipo: 'FALTA' | 'ATENCAO' | 'INFO'; texto: string; corrigir: string; link?: string };
 export type PedidoPrevia = { nome: string; html: string; avisos: AvisoAntes[]; responder: (autorizou: boolean) => void };
 type Ouvinte = (pedido: PedidoPrevia) => void;
 
