@@ -98,6 +98,7 @@ model Empresa {
   implantacaoNaoAplica String[] @default([])
   // Empresa de demonstração (fictícia): não conta no plano, não manda e-mail nem eSocial, e os PDFs saem com a faixa de exemplo.
   exemplo        Boolean      @default(false)
+  estabelecimentos Estabelecimento[]
   createdAt      DateTime      @default(now())
   colaboradores  Colaborador[]
   ghes           Ghe[]
@@ -1524,4 +1525,21 @@ model FotoMaterial {
 
   @@unique([consultoriaId, material, slide])
   @@index([consultoriaId, material])
+}
+
+// Estabelecimento (local) da empresa: matriz, loja, obra ou filial cadastrada dentro da mesma empresa.
+// Opcional. A CIPA é dimensionada por estabelecimento (NR-05, 5.4.1). O GHE se liga a ele pela "unidade".
+model Estabelecimento {
+  id              String   @id @default(cuid())
+  empresaId       String
+  empresa         Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nome            String
+  cnpj            String?
+  endereco        String?
+  numFuncionarios Int      @default(0)
+  grauRisco       Int?     // vazio = o mesmo da empresa
+  createdAt       DateTime @default(now())
+
+  @@unique([empresaId, nome])
+  @@index([empresaId])
 }

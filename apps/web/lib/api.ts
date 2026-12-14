@@ -188,6 +188,15 @@ export const copiarDadosDe = (empresaId: string, d: { origemId: string; gheIds?:
 export const atualizarGhe = (empresaId: string, gheId: string, dados: DadosGhe) => chamar<Ghe>('PUT', `/empresas/${empresaId}/ghes/${gheId}`, dados);
 export const copiarGhe = (empresaId: string, gheId: string) => chamar<Ghe>('POST', `/empresas/${empresaId}/ghes/${gheId}/copiar`);
 export const excluirGhe = (empresaId: string, gheId: string) => chamar<{ ok: boolean; nome: string }>('DELETE', `/empresas/${empresaId}/ghes/${gheId}`);
+// Estabelecimentos (locais) da empresa: matriz, lojas, obras. Opcional; a CIPA é por estabelecimento (NR-05, 5.4.1).
+export type Estabelecimento = { id: string; nome: string; cnpj: string | null; endereco: string | null; numFuncionarios: number; grauRisco: number | null };
+export type DadosEstabelecimento = { nome: string; cnpj?: string; endereco?: string; numFuncionarios: number; grauRisco?: number | null };
+export const estabelecimentos = {
+  listar: (e: string) => chamar<Estabelecimento[]>('GET', `/empresas/${e}/estabelecimentos`),
+  criar: (e: string, d: DadosEstabelecimento) => chamar<Estabelecimento>('POST', `/empresas/${e}/estabelecimentos`, d),
+  atualizar: (e: string, id: string, d: DadosEstabelecimento) => chamar<Estabelecimento>('PUT', `/empresas/${e}/estabelecimentos/${id}`, d),
+  excluir: (e: string, id: string) => chamar<{ ok: boolean }>('DELETE', `/empresas/${e}/estabelecimentos/${id}`),
+};
 export const criarEmpresaExemplo = () => chamar<Empresa>('POST', '/empresas/exemplo');
 export const excluirEmpresa = (empresaId: string, confirmacao: string) => chamar<{ ok: boolean }>('POST', `/empresas/${empresaId}/excluir`, { confirmacao });
 export const criarGhe = (empresaId: string, dados: DadosGhe) =>

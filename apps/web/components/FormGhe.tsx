@@ -28,11 +28,12 @@ type Props = {
   textoBotao: string;
   salvar: (dados: DadosGhe) => Promise<boolean>;
   cancelar?: () => void;
+  unidades?: string[]; // estabelecimentos da empresa: viram a lista do campo Unidade
 };
 
 const vazio = (): FuncaoGhe => ({ nome: '', cbo: '', atividades: '' });
 
-export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantidade, quantidadeObrigatoria, textoBotao, salvar, cancelar }: Props) {
+export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantidade, quantidadeObrigatoria, textoBotao, salvar, cancelar, unidades = [] }: Props) {
   const [setor, setSetor] = useState(inicial?.setor ?? '');
   const [nome, setNome] = useState(inicial?.nome ?? '');
   const [codigo, setCodigo] = useState(inicial?.codigo ?? '');
@@ -108,7 +109,11 @@ export function FormGhe({ chave, parte = 'novo', inicial, cargos, digitarQuantid
           placeholder={inicial ? '' : 'Em branco, fica "GHE 01 · Setor"'} dica={inicial ? undefined : 'Deixe em branco para o sistema numerar sozinho.'} />
         <Campo id={id('gc')} rotulo="Código (opcional)" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ex.: GHE-03" maxLength={30}
           dica="Se você usa código, ele aparece na frente do nome nos documentos." />
-        <Campo id={id('gu')} rotulo="Unidade (opcional)" value={unidade} onChange={(e) => setUnidade(e.target.value)} placeholder="Ex.: Matriz, Filial Campinas, Obra Rua A" />
+        <div>
+          <Campo id={id('gu')} rotulo="Unidade (opcional)" value={unidade} onChange={(e) => setUnidade(e.target.value)} placeholder={unidades.length ? 'Escolha o local ou escreva' : 'Ex.: Matriz, Filial Campinas, Obra Rua A'}
+            list={unidades.length ? id('gu-lista') : undefined} dica={unidades.length ? 'Os locais cadastrados em Dados e responsáveis aparecem na lista.' : undefined} />
+          {unidades.length > 0 && <datalist id={id('gu-lista')}>{unidades.map((u) => <option key={u} value={u} />)}</datalist>}
+        </div>
         <Campo id={id('gs')} rotulo="Setor" required value={setor} onChange={(e) => setSetor(e.target.value)} placeholder="Ex.: Administrativo, Produção, Soldagem" />
       </div>
       </>)}

@@ -9,7 +9,10 @@ import { montarEndereco } from '@/lib/buscaCepCnpj';
 import { AreaTexto, Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import { AssistenteImplantacao } from '@/components/AssistenteImplantacao';
 import { AvisoEmpresaExemplo } from '@/components/EmpresaExemplo';
+import { Estabelecimentos } from '@/components/Estabelecimentos';
 import {
+  Estabelecimento,
+  estabelecimentos,
   atualizarEmpresa,
   AcessoEmpresa,
   criarAcesso,
@@ -79,6 +82,10 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [ghes, setGhes] = useState<Ghe[]>([]);
   const [colaboradores, setColaboradores] = useState<Colaborador[]>([]);
+  // Locais da empresa (estabelecimentos): sugerem a unidade do GHE.
+  const [unidades, setUnidades] = useState<string[]>([]);
+  const aoMudarLocais = useCallback((l: Estabelecimento[]) => setUnidades(l.map((x) => x.nome)), []);
+  useEffect(() => { if (!ehEmpresa()) estabelecimentos.listar(empresaId).then(aoMudarLocais).catch(() => undefined); }, [empresaId, aoMudarLocais]);
   const [cliente, setCliente] = useState(false);
   const [acessos, setAcessos] = useState<AcessoEmpresa[]>([]);
   const [convite, setConvite] = useState<Convite | null>(null);
@@ -308,7 +315,7 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
         <details className="rounded-card border border-primary/30 bg-primary/5 p-4" open={ghes.length === 0}>
           <summary className="cursor-pointer font-semibold text-primary">+ Novo GHE (por setor e função)</summary>
           <div className="mt-4">
-            <FormGhe chave="novo" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!colaboradores.some((c) => !c.dataDesligamento)} textoBotao="Salvar e ir para as exposições"
+            <FormGhe unidades={unidades} chave="novo" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!colaboradores.some((c) => !c.dataDesligamento)} textoBotao="Salvar e ir para as exposições"
               salvar={async (dados) => {
                 let novo: Ghe | null = null;
                 const ok = await salvarGhe(async () => { novo = await criarGhe(empresaId, dados); }, `GHE do setor ${dados.setor} cadastrado. Agora a etapa 3: os riscos a que o grupo fica exposto.`);
@@ -352,12 +359,12 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
 
               {etapa === 'grupo' && (
                 <div className="mt-3 rounded-card border border-border bg-background/60 p-4">
-                  <FormGhe chave={`${ghe.id}-grupo`} parte="grupo" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!ghe._count.colaboradores} inicial={inicial} textoBotao="Salvar e ir para a equipe" salvar={salvarParte('equipe')} />
+                  <FormGhe unidades={unidades} chave={`${ghe.id}-grupo`} parte="grupo" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!ghe._count.colaboradores} inicial={inicial} textoBotao="Salvar e ir para a equipe" salvar={salvarParte('equipe')} />
                 </div>
               )}
               {etapa === 'equipe' && (
                 <div className="mt-3 rounded-card border border-border bg-background/60 p-4">
-                  <FormGhe chave={`${ghe.id}-equipe`} parte="equipe" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!ghe._count.colaboradores} inicial={inicial} textoBotao="Salvar e ir para as exposições" salvar={salvarParte('exposicoes')} />
+                  <FormGhe unidades={unidades} chave={`${ghe.id}-equipe`} parte="equipe" cargos={cargos} digitarQuantidade quantidadeObrigatoria={!ghe._count.colaboradores} inicial={inicial} textoBotao="Salvar e ir para as exposições" salvar={salvarParte('exposicoes')} />
                 </div>
               )}
               {etapa === 'conferir' && <ConferirGhe ghe={ghe} colaboradores={colaboradores} irPara={(e) => irPara(ghe.id, e)} />}
@@ -515,6 +522,8 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
         })()}
       </Cartao>
       )}
+
+      {!cliente && aba === 'dados' && <Estabelecimentos empresaId={empresaId} grauEmpresa={empresa.grauRisco} aoMudar={aoMudarLocais} />}
 
       {!cliente && aba === 'dados' && (
       <Cartao titulo="Médico responsável pelo PCMSO" id="medico">

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Aviso, Botao, Campo, Cartao } from '@/components/ui';
-import { buscarCipa, Cipa, gerarCipa, salvarArquivo, salvarCipa } from '@/lib/api';
-import { Conclusao, conclusaoCipa } from '@/lib/calculos/cipa';
+import { buscarCipa, Cipa, Estabelecimento, estabelecimentos, gerarCipa, salvarArquivo, salvarCipa } from '@/lib/api';
+import { Conclusao, conclusaoCipa, dimensionarCipa } from '@/lib/calculos/cipa';
 
 const dataBr = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 
@@ -57,6 +57,32 @@ function ResumoCipa({ cipa, conclusao }: { cipa: Cipa; conclusao: Conclusao }) {
   );
 }
 
+// Empresa com mais de um local: a CIPA de cada estabelecimento pelo Quadro I (NR-05, item 5.4.1).
+// O dimensionamento de cima e o PDF continuam usando o número da empresa (o local principal).
+function CipaPorLocal({ locais, grauEmpresa, sesmt, mei }: { locais: Estabelecimento[]; grauEmpresa: number | null; sesmt: boolean; mei: boolean }) {
+  if (!locais.length) return null;
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <p className="mb-2 text-sm font-semibold text-primary">CIPA por estabelecimento (NR-05, item 5.4.1)</p>
+      <table className="w-full text-sm">
+        <thead><tr className="text-left text-text/60"><th className="py-1 pr-3">Local</th><th className="py-1 pr-3">Empregados</th><th className="py-1 pr-3">Grau</th><th className="py-1">O que precisa</th></tr></thead>
+        <tbody>
+          {locais.map((l) => {
+            const grau = l.grauRisco ?? grauEmpresa;
+            const d = dimensionarCipa(grau, l.numFuncionarios);
+            const c = conclusaoCipa(d, l.numFuncionarios, { atendidaSesmt: sesmt, mei });
+            const texto = c === 'SEM_GRAU' ? 'Falta o grau de risco' : c === 'SEM_EMPREGADOS' ? 'Falta o número de empregados'
+              : c === 'CIPA' && d.situacao === 'CIPA' ? `CIPA: ${d.efetivos} efetivo(s) e ${d.suplentes} suplente(s) eleitos, mais os indicados`
+              : c === 'MEI' ? 'Dispensada (MEI, 5.4.13.2)' : c === 'SESMT' ? 'SESMT cumpre o papel (5.4.13.1)' : 'Representante nomeado (5.4.13)';
+            return <tr key={l.id} className="border-t border-border"><td className="py-1.5 pr-3 font-medium">{l.nome}</td><td className="py-1.5 pr-3">{l.numFuncionarios}</td><td className="py-1.5 pr-3">{grau ?? '—'}</td><td className="py-1.5">{texto}</td></tr>;
+          })}
+        </tbody>
+      </table>
+      <p className="mt-1 text-xs text-text/55">Os locais e os empregados de cada um ficam no cadastro da empresa, em Dados e responsáveis.</p>
+    </div>
+  );
+}
+
 // Dados usados na conta, de onde vieram e a regra aplicada.
 function MemoriaCipa({ cipa, empresaId, cliente }: { cipa: Cipa; empresaId: string; cliente: boolean }) {
   return (
@@ -67,7 +93,7 @@ function MemoriaCipa({ cipa, empresaId, cliente }: { cipa: Cipa; empresaId: stri
         <li>Empregados no estabelecimento: <strong>{cipa.numFuncionarios || 'não informado'}</strong>, número informado nos dados da empresa
           {!cliente && <> (<a className="font-semibold text-primary underline" href={`/empresas/${empresaId}#dados`}>mudar</a>)</>}. Filial com outro CNPJ entra como outra empresa.</li>
         {cipa.faixa && cipa.grauRisco && <li>Faixa usada: <strong>{cipa.faixa} empregados</strong>, linha do grau {cipa.grauRisco} do Quadro I da NR-05.</li>}
-        <li>A CIPA é dimensionada por estabelecimento (NR-05, item 5.4.1). Se a empresa tem mais de um endereço, conte só os empregados deste local; cada filial com CNPJ próprio entra como outra empresa no sistema.</li>
+        <li>A CIPA é dimensionada por estabelecimento (NR-05, item 5.4.1). Se a empresa tem mais de um endereço, cadastre os locais em Dados e responsáveis: a conta de cada um aparece abaixo. Filial com CNPJ próprio também pode entrar como outra empresa.</li>
         <li>Abaixo do Quadro I: representante nomeado (item 5.4.13), dispensado se a empresa for atendida por SESMT (5.4.13.1) ou for MEI (5.4.13.2).</li>
         <li>Norma: NR-05, Portaria MTP nº 422/2021, com a prevenção do assédio da Lei 14.457/2022.</li>
       </ul>
@@ -86,6 +112,8 @@ export function DimensionamentoCipa({ empresaId, nomeEmpresa, cliente, irParaEle
   const [sesmt, setSesmt] = useState(false);
   const [mei, setMei] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [locais, setLocais] = useState<Estabelecimento[]>([]);
+  useEffect(() => { if (!cliente) estabelecimentos.listar(empresaId).then(setLocais).catch(() => setLocais([])); }, [empresaId, cliente]);
   const carregar = useCallback(() => buscarCipa(empresaId).then((c) => { setCipa(c); setSesmt(c.atendidaSesmt); setMei(!!c.mei); }).catch((e: Error) => setAviso({ tipo: 'erro', texto: e.message })), [empresaId]);
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -126,6 +154,7 @@ export function DimensionamentoCipa({ empresaId, nomeEmpresa, cliente, irParaEle
       )}
       <ResumoCipa cipa={cipa} conclusao={conclusao} />
       {!cliente && mudou && <p className="mt-2 text-xs text-warning">O resultado acima já considera as respostas. Toque em Salvar CIPA para guardar.</p>}
+      {!cliente && <CipaPorLocal locais={locais} grauEmpresa={cipa.grauRisco} sesmt={sesmt} mei={mei} />}
       <MemoriaCipa cipa={cipa} empresaId={empresaId} cliente={cliente} />
       {cipa.dimensionamento.situacao !== 'SEM_GRAU' && !cliente && (
         <form
