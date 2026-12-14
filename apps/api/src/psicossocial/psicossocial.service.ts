@@ -129,10 +129,13 @@ export class PsicossocialService {
     const ghes = await this.prisma.ghe.findMany({ where: { empresaId }, select: { nome: true, setor: true, funcoes: true }, orderBy: { nome: 'asc' } });
     if (comPgr) for (const g of ghes) if (!porSetor.has(g.nome)) porSetor.set(g.nome, []);
     const setores = [...porSetor.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([s, l]) => linha(s, l));
+    const ocultos = new Set(setores.filter((x) => x.oculto && x.respostas > 0).map((x) => x.setor));
     return {
       avaliacao: { ...a, link: `${WEB()}/psicossocial/${a.token}` },
       questionario: { id: q.id, sigla: q.sigla, nome: q.nome, fonte: q.fonte, dimensoes: q.dimensoes, escala: q.escala, validado: q.validado, comPgr },
-      total: linha(TODOS, respostas.map((r) => r.valores as Record<string, number>)),
+      // O total não soma os setores ocultos: senão, total menos os setores visíveis revelaria a média do setor pequeno.
+      total: linha(TODOS, respostas.filter((r) => !ocultos.has(r.setor)).map((r) => r.valores as Record<string, number>)),
+      totalSemOcultos: ocultos.size > 0,
       setores,
       ghes: ghes.map((g) => ({ nome: g.nome, setor: g.setor, funcoes: lerFuncoes(g.funcoes).map((f) => f.nome) })),
       acoes,
