@@ -69,6 +69,12 @@ textarea:focus {
   border-color: #10b981 !important;
   box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
 }
+/* Campo com erro (ver mensagem embaixo dele): borda vermelha, mesmo com o foco. */
+.campo-sn[aria-invalid='true'],
+.campo-sn[aria-invalid='true']:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+}
 .campo-sn:disabled,
 input:disabled,
 select:disabled,
