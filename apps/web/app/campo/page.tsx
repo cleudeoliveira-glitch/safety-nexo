@@ -9,7 +9,7 @@ import { RostoCampo } from '@/components/RostoCampo';
 import { AjudaDaTela, BotaoComoUsar } from '@/components/AjudaDaTela';
 import { ListasGuardadas } from '@/components/ListasGuardadas';
 import { reduzirFoto } from '@/components/Foto';
-import { FotoGuardada, guardarFotos } from '@/lib/fotos-offline';
+import { apagarFotos, FotoGuardada, guardarFotos } from '@/lib/fotos-offline';
 import { Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import { EtapaApr, ItemInspecao } from '@/lib/api';
 import { libera, planoMinimo, usePlano } from '@/lib/plano';
@@ -40,9 +40,9 @@ export default function CampoPage() {
   const [buscaDds, setBuscaDds] = useState('');
   const [presentes, setPresentes] = useState<string[]>([]);
 
-  const atualizar = useCallback(() => setPendentes(lerPendentes()), []);
+  const atualizar = useCallback(() => lerPendentes().then(setPendentes).catch(() => undefined), []);
   const sincronizar = useCallback(async () => {
-    const r = await enviarPendentes(); atualizar();
+    const r = await enviarPendentes(); await atualizar();
     if (r.enviados) setAviso({ tipo: 'ok', texto: `${r.enviados} registro(s) enviado(s) ao sistema.${r.falhas ? ` ${r.falhas} com problema: veja abaixo.` : ''}` });
   }, [atualizar]);
 
@@ -72,12 +72,15 @@ export default function CampoPage() {
 
   function salvar(tipo: Pendente['tipo'], titulo: string, dados: Record<string, unknown>) {
     if (!empresa) throw new Error('Escolha a empresa.');
-    const novo = guardarPendente({ tipo, empresaId: empresa.id, empresaNome: empresa.razaoSocial, titulo, dados });
-    if (tipo === 'inspecao' && fotos.length) guardarFotos(novo.id, fotos).catch(() => setAviso({ tipo: 'erro', texto: 'As fotos não couberam no aparelho. A inspeção foi guardada sem elas.' }));
-    atualizar(); setChave((k) => k + 1); setRespostas({}); setEtapas([{ etapa: '', riscos: '', medidas: '', epis: '' }]);
-    setFotos([]); setTemaDds(''); setPresentes([]);
-    setAviso({ tipo: 'ok', texto: navigator.onLine ? 'Guardado. Enviando agora…' : 'Guardado no aparelho. Será enviado sozinho quando a internet voltar.' });
-    if (navigator.onLine) sincronizar();
+    const fotosAgora = fotos;
+    // O formulário só é limpo depois que o aparelho confirmou que guardou.
+    guardarPendente({ tipo, empresaId: empresa.id, empresaNome: empresa.razaoSocial, titulo, dados }).then(async (novo) => {
+      if (tipo === 'inspecao' && fotosAgora.length) await guardarFotos(novo.id, fotosAgora).catch(() => setAviso({ tipo: 'erro', texto: 'As fotos não couberam no aparelho. A inspeção foi guardada sem elas.' }));
+      await atualizar(); setChave((k) => k + 1); setRespostas({}); setEtapas([{ etapa: '', riscos: '', medidas: '', epis: '' }]);
+      setFotos([]); setTemaDds(''); setPresentes([]);
+      setAviso({ tipo: 'ok', texto: navigator.onLine ? 'Guardado. Enviando agora…' : 'Guardado no aparelho. Será enviado sozinho quando a internet voltar.' });
+      if (navigator.onLine) sincronizar();
+    }).catch((e: Error) => setAviso({ tipo: 'erro', texto: e.message }));
   }
   const plano = usePlano();
   const tentar = (f: () => void) => { try { f(); } catch (e) { setAviso({ tipo: 'erro', texto: (e as Error).message }); } };
@@ -116,8 +119,8 @@ export default function CampoPage() {
                 <p className="text-xs text-text/60">Preenchida em {quando(p.criadoEm)}</p>
                 {p.erro && (
                   <p className="text-xs text-danger">O sistema recusou: {p.erro}{' '}
-                    <button className="underline" onClick={() => { tirarErro(p.id); atualizar(); sincronizar(); }}>Tentar de novo</button>{' '}
-                    <button className="underline" onClick={() => confirm('Descartar este registro?') && (removerPendente(p.id), atualizar())}>Descartar</button>
+                    <button className="underline" onClick={async () => { await tirarErro(p.id); await atualizar(); sincronizar(); }}>Tentar de novo</button>{' '}
+                    <button className="underline" onClick={async () => { if (!confirm('Descartar este registro?')) return; await removerPendente(p.id); await apagarFotos(p.id); await atualizar(); }}>Descartar</button>
                   </p>
                 )}
               </li>

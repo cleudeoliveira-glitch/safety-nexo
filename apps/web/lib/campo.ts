@@ -4,6 +4,8 @@ import { apagarFotos, lerFotos } from './fotos-offline';
 import { carregarFaceApi, configRosto } from './rosto';
 import { guardarRostosCampo } from './rosto-offline';
 import { novoIdEnvio, umaAbaPorVez } from './envio-offline';
+import { LOJAS, usarLoja } from './banco-campo';
+import { criarFila } from './fila-campo';
 
 const BASE = 'safety-nexo:campo';
 const PENDENTES = 'safety-nexo:campo-pendentes';
@@ -28,7 +30,21 @@ const ler = <T,>(chave: string, padrao: T): T => { try { const b = localStorage.
 const gravar = (chave: string, v: unknown) => { try { localStorage.setItem(chave, JSON.stringify(v)); return true; } catch { return false; } };
 
 export const lerBase = () => ler<BaseCampo | null>(BASE, null);
-export const lerPendentes = () => ler<Pendente[]>(PENDENTES, []);
+
+// Fila do que falta enviar: no IndexedDB do aparelho (ver fila-campo.ts).
+const fila = criarFila<Pendente>(
+  {
+    todos: async () => ((await usarLoja(LOJAS.pendentes, 'readonly', (s) => s.getAll())) as Pendente[] | undefined) ?? [],
+    gravar: async (itens) => { await usarLoja(LOJAS.pendentes, 'readwrite', (s) => { for (const i of itens) s.put(i, i.id); }); },
+    apagar: async (id) => { await usarLoja(LOJAS.pendentes, 'readwrite', (s) => s.delete(id)); },
+  },
+  {
+    ler: () => { try { return localStorage.getItem(PENDENTES); } catch { return null; } },
+    gravar: (t) => { try { localStorage.setItem(PENDENTES, t); return true; } catch { return false; } },
+    apagar: () => { try { localStorage.removeItem(PENDENTES); } catch { /* nada */ } },
+  },
+);
+export const lerPendentes = () => fila.ler();
 export const esquecerBase = () => { try { localStorage.removeItem(BASE); } catch { /* nada */ } };
 
 // Com internet: baixa empresas e checklists para usar depois sem sinal.
@@ -58,16 +74,15 @@ export async function prepararCampo(): Promise<BaseCampo> {
   return base;
 }
 
-export function guardarPendente(p: Omit<Pendente, 'id' | 'criadoEm'>) {
-  const lista = lerPendentes();
-  const novo = { ...p, id: novoIdEnvio(), criadoEm: new Date().toISOString() };
-  if (!gravar(PENDENTES, [...lista, novo])) throw new Error('O aparelho está sem espaço para guardar. Libere espaço e tente de novo.');
+export async function guardarPendente(p: Omit<Pendente, 'id' | 'criadoEm'>) {
+  const novo: Pendente = { ...p, id: novoIdEnvio(), criadoEm: new Date().toISOString() };
+  await fila.guardar(novo);
   return novo;
 }
 
-export function removerPendente(id: string) { gravar(PENDENTES, lerPendentes().filter((p) => p.id !== id)); }
+export const removerPendente = (id: string) => fila.remover(id);
 
-const marcarErro = (id: string, erro: string) => gravar(PENDENTES, lerPendentes().map((x) => (x.id === id ? { ...x, erro } : x)));
+const marcarErro = (id: string, erro: string) => fila.mudar(id, (x) => ({ ...x, erro }));
 
 // Manda o que estava guardado. Erro de internet: tenta de novo depois. Erro de dado: fica marcado para corrigir.
 // Cada registro leva o próprio código (idEnvio): se a internet cair no meio, o reenvio não cria outro.
@@ -80,7 +95,7 @@ async function enviarAgora(): Promise<{ enviados: number; falhas: number }> {
   enviando = true;
   let enviados = 0; let falhas = 0;
   try {
-    for (const p of lerPendentes()) {
+    for (const p of await lerPendentes()) {
       if (p.erro) { falhas++; continue; }
       try {
         if (p.tipo === 'inspecao') {
@@ -95,24 +110,24 @@ async function enviarAgora(): Promise<{ enviados: number; falhas: number }> {
             try { await enviarFotosInspecao(p.empresaId, feita.id, fotos); }
             catch (e) {
               if (e instanceof TypeError) break; // sem conexão: a inspeção e as fotos continuam guardadas
-              marcarErro(p.id, `A inspeção já foi registrada, mas as fotos não subiram (${(e as Error).message}). As fotos continuam no aparelho: toque em tentar de novo.`); falhas++;
+              await marcarErro(p.id, `A inspeção já foi registrada, mas as fotos não subiram (${(e as Error).message}). As fotos continuam no aparelho: toque em tentar de novo.`); falhas++;
               continue;
             }
           }
-          removerPendente(p.id); enviados++;
+          await removerPendente(p.id); enviados++;
           await apagarFotos(p.id);
           continue;
         }
         if (p.tipo === 'dds') await criarDds(p.empresaId, { ...(p.dados as Parameters<typeof criarDds>[1]), idEnvio: p.id });
         else await criarApr(p.empresaId, { ...(p.dados as Parameters<typeof criarApr>[1]), idEnvio: p.id });
-        removerPendente(p.id); enviados++;
+        await removerPendente(p.id); enviados++;
       } catch (e) {
         if (e instanceof TypeError) break; // sem conexão: para e tenta depois
-        marcarErro(p.id, (e as Error).message); falhas++;
+        await marcarErro(p.id, (e as Error).message); falhas++;
       }
     }
   } finally { enviando = false; }
   return { enviados, falhas };
 }
 
-export function tirarErro(id: string) { gravar(PENDENTES, lerPendentes().map((x) => (x.id === id ? { ...x, erro: undefined } : x))); }
+export const tirarErro = (id: string) => fila.mudar(id, (x) => ({ ...x, erro: undefined }));
