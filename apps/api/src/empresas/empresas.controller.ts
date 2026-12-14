@@ -1,7 +1,7 @@
 import { SoDono } from '../auth/so-dono.decorator';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ConsultoriaId } from '../common/consultoria.decorator';
-import { ExcluirEmpresaDto, CopiarDadosDto, CodigoExameDto, EsocialColaboradorDto, AvaliacaoRiscoDto, PericulosidadeDto, CreateColaboradorDto, CreateEmpresaDto, CreateExameGheDto, CreateGheDto, CreateGheRiscoDto, UpdateGheRiscoDto, MedicoPcmsoDto, UpdateEmpresaDto } from './dto';
+import { ExcluirEmpresaDto, CopiarDadosDto, CodigoExameDto, EsocialColaboradorDto, AvaliacaoRiscoDto, PericulosidadeDto, CreateColaboradorDto, CreateEmpresaDto, CreateExameGheDto, CreateGheDto, CreateGheRiscoDto, UpdateGheRiscoDto, MedicoPcmsoDto, NaoAplicaDto, UpdateEmpresaDto } from './dto';
 import { EmpresasService } from './empresas.service';
 import { Sessao, SessaoUsuario } from '../common/sessao.decorator';
 import { PermiteEmpresa } from '../auth/permite-empresa.decorator';
@@ -27,6 +27,16 @@ export class EmpresasController {
   @Get(':empresaId')
   buscar(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string) {
     return this.empresas.buscar(consultoriaId, empresaId);
+  }
+
+  @Get(':empresaId/implantacao')
+  implantacao(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string) {
+    return this.empresas.implantacao(consultoriaId, empresaId);
+  }
+
+  @Put(':empresaId/implantacao/:passo')
+  marcarNaoAplica(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string, @Param('passo') passo: string, @Body() dto: NaoAplicaDto) {
+    return this.empresas.marcarNaoAplica(consultoriaId, empresaId, passo, dto.naoAplica);
   }
 
   @Patch(':empresaId')

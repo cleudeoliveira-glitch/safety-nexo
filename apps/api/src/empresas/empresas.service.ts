@@ -7,6 +7,7 @@ import { conferirCpfRepetido } from '../common/documentos-br';
 import { PrismaService } from '../prisma/prisma.service';
 import { CodigoExameDto, EsocialColaboradorDto, AvaliacaoRiscoDto, PericulosidadeDto, CreateColaboradorDto, CreateEmpresaDto, CreateExameGheDto, CopiarDadosDto, CreateGheDto, CreateGheRiscoDto, UpdateGheRiscoDto, MedicoPcmsoDto, UpdateEmpresaDto } from './dto';
 import { chaveFuncao, FuncaoGhe, lerFuncoes } from './ghe-ambiente';
+import { PASSOS_IMPLANTACAO, passosImplantacao, passosResolvidos } from './implantacao';
 import { examesPelosRiscos } from './exames-por-risco';
 
 @Injectable()
@@ -54,6 +55,41 @@ export class EmpresasService {
     });
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
     return empresa;
+  }
+
+  // Assistente de implantação: onde a empresa está nos 10 passos (ver implantacao.ts).
+  async implantacao(consultoriaId: string, empresaId: string) {
+    const e = await this.prisma.empresa.findFirst({
+      where: { id: empresaId, consultoriaId },
+      select: {
+        cnae: true, grauRisco: true, numFuncionarios: true, endereco: true, implantacaoNaoAplica: true,
+        responsavelTecnicoNome: true, responsavelTecnicoRegistro: true, medicoPcmsoNome: true, medicoPcmsoCrm: true,
+        ghes: { select: { setor: true, funcoes: true, riscos: { select: { medidasControle: true, medidasEpc: true, medidasEpi: true } }, _count: { select: { exames: true } } } },
+      },
+    });
+    if (!e) throw new NotFoundException('Empresa não encontrada');
+    const [colaboradoresAtivos, colaboradoresSemGhe, acoes, pgr] = await Promise.all([
+      this.prisma.colaborador.count({ where: { empresaId, dataDesligamento: null } }),
+      this.prisma.colaborador.count({ where: { empresaId, dataDesligamento: null, gheId: null } }),
+      this.prisma.acaoCorretiva.count({ where: { empresaId } }),
+      this.prisma.documento.findFirst({ where: { empresaId, tipo: 'PGR' }, select: { id: true } }),
+    ]);
+    const passos = passosImplantacao({
+      empresa: e,
+      ghes: e.ghes.map((g) => ({ setor: g.setor, funcoes: g.funcoes, riscos: g.riscos, exames: g._count.exames })),
+      colaboradoresAtivos, colaboradoresSemGhe, acoes, pgrEmitido: !!pgr, naoSeAplica: e.implantacaoNaoAplica,
+    });
+    return { passos, resolvidos: passosResolvidos(passos), total: passos.length };
+  }
+
+  // Marca ou desmarca "Não se aplica" num passo. Não apaga nada do cadastro.
+  async marcarNaoAplica(consultoriaId: string, empresaId: string, passo: string, naoAplica: boolean) {
+    const e = await this.buscar(consultoriaId, empresaId);
+    if (!(PASSOS_IMPLANTACAO as readonly string[]).includes(passo)) throw new BadRequestException('Passo do assistente desconhecido.');
+    const atual = new Set(e.implantacaoNaoAplica);
+    if (naoAplica) atual.add(passo); else atual.delete(passo);
+    await this.prisma.empresa.update({ where: { id: empresaId }, data: { implantacaoNaoAplica: [...atual] } });
+    return this.implantacao(consultoriaId, empresaId);
   }
 
   async listarColaboradores(consultoriaId: string, empresaId: string, comSituacao = false) {

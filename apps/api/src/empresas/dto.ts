@@ -368,3 +368,8 @@ export class CopiarDadosDto {
 export class ExcluirEmpresaDto {
   @IsString() @Length(1, 300) confirmacao!: string;
 }
+
+// Assistente de implantação: marca ou desmarca "Não se aplica" num passo.
+export class NaoAplicaDto {
+  @IsBoolean() naoAplica!: boolean;
+}

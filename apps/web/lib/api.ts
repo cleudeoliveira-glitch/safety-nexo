@@ -171,6 +171,12 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Prom
 export const listarEmpresas = () => chamar<Empresa[]>('GET', '/empresas');
 export const buscarEmpresa = (id: string) => chamar<Empresa>('GET', `/empresas/${id}`);
 export const criarEmpresa = (dados: Partial<Empresa>) => chamar<Empresa>('POST', '/empresas', dados);
+// Assistente de implantação: os 10 passos da empresa (calculados no motor, ver api/src/empresas/implantacao.ts).
+export type SituacaoPasso = 'CONCLUIDO' | 'ANDAMENTO' | 'PENDENTE' | 'NAO_SE_APLICA';
+export type PassoImplantacao = { id: string; numero: number; titulo: string; explicacao: string; situacao: SituacaoPasso; falta: string | null; rota: string; norma: string; podeNaoAplicar: boolean; automatico?: boolean };
+export type Implantacao = { passos: PassoImplantacao[]; resolvidos: number; total: number };
+export const buscarImplantacao = (empresaId: string) => chamar<Implantacao>('GET', `/empresas/${empresaId}/implantacao`);
+export const marcarNaoAplica = (empresaId: string, passo: string, naoAplica: boolean) => chamar<Implantacao>('PUT', `/empresas/${empresaId}/implantacao/${passo}`, { naoAplica });
 export const atualizarEmpresa = (id: string, dados: Partial<Empresa>) => chamar<Empresa>('PATCH', `/empresas/${id}`, dados);
 export const carregarPainel = (empresaId: string) => chamar<Painel>('GET', `/empresas/${empresaId}/painel`);
 export const buscarCnae = (codigo: string) => chamar<CnaeInfo>('GET', `/cnae/${encodeURIComponent(codigo)}`);
