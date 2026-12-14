@@ -74,7 +74,7 @@ export class CreateEntregaEpiDto {
   dataEntrega!: string;
 }
 
-export const MOTIVOS_DEVOLUCAO = ['TROCA', 'DANIFICADO', 'SAIDA_EMPRESA', 'OUTRO'] as const;
+export const MOTIVOS_DEVOLUCAO = ['TROCA', 'DANIFICADO', 'EXTRAVIO', 'DESCARTE', 'SAIDA_EMPRESA', 'OUTRO'] as const;
 
 export class DevolucaoEpiDto {
   @IsDateString({}, { message: 'Informe a data da devolução.' })

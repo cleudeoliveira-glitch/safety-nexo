@@ -1,0 +1,6 @@
+ALTER TABLE "EstoqueEpi" ADD COLUMN "vidaUtilEstimada" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "EstoqueEpi" ADD COLUMN "lote" TEXT;
+ALTER TABLE "EstoqueEpi" ADD COLUMN "fabricacao" TIMESTAMP(3);
+ALTER TABLE "EstoqueEpi" ADD COLUMN "aquisicao" TIMESTAMP(3);
+ALTER TABLE "EntregaEpi" ADD COLUMN "vidaUtilEstimada" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "EntregaEpi" ADD COLUMN "lote" TEXT;

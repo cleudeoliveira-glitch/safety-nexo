@@ -1,11 +1,11 @@
 import { documentoHtml, escape, Moldura } from '../documentos/layout';
 
 export type EntregaPdf = {
-  epi: string; ca: string; validadeCa: Date | null; fabricante?: string | null; quantidade: number; motivo: string; dataEntrega: Date;
+  epi: string; ca: string; validadeCa: Date | null; fabricante?: string | null; lote?: string | null; quantidade: number; motivo: string; dataEntrega: Date;
   devolvidoEm?: Date | null; motivoDevolucao?: string | null; confirmacao?: string | null;
 };
 
-const DEVOLUCAO: Record<string, string> = { TROCA: 'troca', DANIFICADO: 'danificado', SAIDA_EMPRESA: 'saída da empresa', OUTRO: 'outro motivo' };
+const DEVOLUCAO: Record<string, string> = { TROCA: 'troca', DANIFICADO: 'danificado', EXTRAVIO: 'extravio (perdido)', DESCARTE: 'descartado', SAIDA_EMPRESA: 'saída da empresa', OUTRO: 'outro motivo' };
 
 const MOTIVOS: Record<string, string> = {
   ENTREGA_INICIAL: 'Entrega inicial',
@@ -37,7 +37,7 @@ export function renderFichaEpiHtml(
           .map(
             (e) => `<tr>
               <td>${data(e.dataEntrega)}</td>
-              <td>${escape(e.epi)}${e.fabricante ? `<br><small>${escape(e.fabricante)}</small>` : ''}</td>
+              <td>${escape(e.epi)}${e.fabricante || e.lote ? `<br><small>${[e.fabricante && escape(e.fabricante), e.lote && `lote ${escape(e.lote)}`].filter(Boolean).join(' · ')}</small>` : ''}</td>
               <td>${escape(e.ca)}</td>
               <td>${data(e.validadeCa)}</td>
               <td>${e.quantidade}</td>
