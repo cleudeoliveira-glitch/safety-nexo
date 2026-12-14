@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { ChavesApi } from '@/components/ChavesApi';
 import { Icone, NomeIcone } from '@/components/Icone';
 import { Aviso } from '@/components/ui';
 import { conta, Integracoes } from '@/lib/api';
@@ -53,6 +54,11 @@ export default function PaginaIntegracoes() {
       texto: 'Traz os funcionários de TOTVS, Senior, Sólides ou qualquer sistema de RH pela planilha exportada. Ninguém precisa digitar de novo.',
       detalhe: `${dados.uso.colaboradores} colaborador(es) cadastrado(s) nas suas empresas.`,
       link: { href: naEmpresa('/conectores#rh'), rotulo: 'Importar funcionários' },
+    },
+    {
+      nome: 'RH e folha (API)', icone: 'nuvem', situacao: 'pronto',
+      texto: 'O sistema da folha manda os funcionários sozinho e consulta o ASO, sem planilha. Crie a chave no quadro mais abaixo.',
+      link: { href: '#api', rotulo: 'Criar chave da API' },
     },
     {
       nome: 'Terceirizadas', icone: 'aperto', situacao: 'pronto',
@@ -129,6 +135,7 @@ export default function PaginaIntegracoes() {
             </section>
           );
         })}
+        {dados && <ChavesApi />}
       </div>
     </main>
   );
