@@ -3,12 +3,15 @@
 // Regra: o desenho mostra a peça como ela é de verdade e com o nome usado na norma ou no mercado.
 // Quando o desenho é uma comparação, "tom" diz se a cena é o jeito certo ou o errado.
 
-import type { ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 
-type Peca = { nome: string; ponto: [number, number]; marca: [number, number] };
-type Figura = { titulo: string; vb?: string; desenho: ReactNode; pecas: Peca[]; tom?: 'certo' | 'errado' };
+import type { Figura } from '@/components/FigurasTraco';
+import { FIGURAS_SOCORRO } from '@/components/FigurasSocorro';
+import { Chao, Gente } from '@/components/FigurasTraco';
 
 const L = '#1F2937'; // contorno
+// Arredonda contas de seno e cosseno: servidor e navegador davam a última casa diferente e o Next acusava erro.
+const r1 = (n: number) => Math.round(n * 10) / 10;
 const VIDRO = '#BFE3F2';
 
 // Luva base (mão direita, palma para frente), usada em vários desenhos.
@@ -64,17 +67,28 @@ function Orelha({ plug }: { plug: 'dentro' | 'fora' }) {
 
 // Trabalhador simples (de pé), com cinturão. A origem é o ponto entre os pés; a argola dorsal fica em (0, -90).
 function Boneco({ x, y, s = 1, girar = 0, cor = '#0E4A5B' }: { x: number; y: number; s?: number; girar?: number; cor?: string }) {
+  // Desenho de traço (2026-12-14): contorno escuro com recheio claro. A cor só diferencia pessoas.
+  const roupa = TOM_ROUPA[cor] ?? '#E6F0F3';
+  const c = 3.2 / s; // contorno com a mesma grossura em qualquer tamanho
+  const m = (d: string, w: number, f: string) => (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={d} stroke={L} strokeWidth={w + c} /><path d={d} stroke={f} strokeWidth={w} /></g>
+  );
   return (
     <g transform={`translate(${x} ${y}) rotate(${girar}) scale(${s})`}>
-      <path d="M0 -50 L-12 0 M0 -50 L12 0" stroke={cor} strokeWidth="8" strokeLinecap="round" />
-      <path d="M0 -94 L0 -50" stroke={cor} strokeWidth="11" strokeLinecap="round" />
-      <path d="M0 -88 L-20 -62 M0 -88 L20 -64" stroke={cor} strokeWidth="7" strokeLinecap="round" />
-      <path d="M-5 -93 L-4 -54 M5 -93 L4 -54 M-6 -76 H6 M-4 -54 L-9 -44 M4 -54 L9 -44" stroke="#F59E0B" strokeWidth="3" />
-      <circle cx="0" cy="-106" r="11" fill="#E8C4A0" stroke={L} strokeWidth="1.5" />
-      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#F5B83D" stroke={L} strokeWidth="1.5" />
+      {m('M0 -50 L-12 0', 9, '#4B5563')}
+      {m('M0 -50 L12 0', 9, '#4B5563')}
+      {m('M0 -94 L0 -50', 18, roupa)}
+      {m('M0 -88 L-20 -62', 7, roupa)}
+      {m('M0 -88 L20 -64', 7, roupa)}
+      <path d="M-5 -93 L-4 -54 M5 -93 L4 -54 M-6 -76 H6 M-4 -54 L-9 -44 M4 -54 L9 -44" stroke="#F59E0B" strokeWidth={2.4} fill="none" />
+      <circle cx="0" cy="-106" r="11" fill="#EBC3A3" stroke={L} strokeWidth={c * 0.8} />
+      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#FDE68A" stroke={L} strokeWidth={c * 0.8} />
     </g>
   );
 }
+
+// Roupa clara por pessoa: o desenho fica em traço, com pouca cor.
+const TOM_ROUPA: Record<string, string> = { '#0E4A5B': '#2B4F75', '#475569': '#6FB8A8', '#64748B': '#6FB8A8', '#1E3A8A': '#2B4F75', '#E2E8F0': '#F1F5F9' };
 
 // Mosquetão: corpo, gatilho e trava. Centro em (x, y).
 function Mosq({ x, y, girar = 0, s = 1, aberto = false }: { x: number; y: number; girar?: number; s?: number; aberto?: boolean }) {
@@ -136,20 +150,22 @@ function Empilhadeira({ x = 0, y = 0, carga = 'baixa' }: { x?: number; y?: numbe
 }
 
 function Sinal({ x, braco }: { x: number; braco: 'icar' | 'baixar' | 'parar' | 'emergencia' }) {
-  const c = '#0E4A5B';
   const bracos = {
     icar: 'M0 -88 L-18 -60 M0 -88 L10 -118 L10 -140',
     baixar: 'M0 -88 L-18 -60 M0 -88 L22 -60 L26 -40',
     parar: 'M0 -88 L-18 -60 M0 -88 L46 -88',
     emergencia: 'M0 -88 L-46 -88 M0 -88 L46 -88',
   }[braco];
+  const m = (d: string, w: number, cor = '#2B4F75') => (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={d} stroke={L} strokeWidth={w + 3.2} /><path d={d} stroke={cor} strokeWidth={w} /></g>
+  );
   return (
     <g transform={`translate(${x} 270)`}>
-      <path d="M0 -50 L-12 0 M0 -50 L12 0" stroke={c} strokeWidth="8" strokeLinecap="round" />
-      <path d="M0 -94 L0 -50" stroke={c} strokeWidth="11" strokeLinecap="round" />
-      <path d={bracos} stroke={c} strokeWidth="7" strokeLinecap="round" fill="none" />
-      <circle cx="0" cy="-106" r="11" fill="#E8C4A0" stroke={L} strokeWidth="1.5" />
-      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#F5B83D" stroke={L} strokeWidth="1.5" />
+      {m('M0 -50 L-12 0 M0 -50 L12 0', 9, '#4B5563')}
+      {m('M0 -94 L0 -50', 18)}
+      {m(bracos, 7)}
+      <circle cx="0" cy="-106" r="11" fill="#EBC3A3" stroke={L} strokeWidth="2.5" />
+      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#FDE68A" stroke={L} strokeWidth="2.5" />
       {braco === 'icar' && <path d="M-2 -158 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
       {braco === 'baixar' && <path d="M14 -30 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
       {braco === 'parar' && <path d="M30 -100 h30 M30 -76 h30" stroke="#DC2626" strokeWidth="2.5" />}
@@ -159,6 +175,7 @@ function Sinal({ x, braco }: { x: number; braco: 'icar' | 'baixar' | 'parar' | '
 }
 
 const FIGURAS = {
+  ...FIGURAS_SOCORRO,
   hierarquia: {
     titulo: 'Ordem das medidas de prevenção (NR-01)',
     desenho: (
@@ -1063,7 +1080,7 @@ const FIGURAS = {
     desenho: (
       <g>
         {[{ x: 40, a: 2, f: '50%' }, { x: 120, a: 30, f: '58%' }, { x: 215, a: 45, f: '71%' }, { x: 330, a: 60, f: '100%' }].map(({ x, a, f }, i) => {
-          const lg = 64; const dx = Math.sin((a * Math.PI) / 180) * lg; const dy = Math.cos((a * Math.PI) / 180) * lg;
+          const lg = 64; const dx = r1(Math.sin((a * Math.PI) / 180) * lg); const dy = r1(Math.cos((a * Math.PI) / 180) * lg);
           const w = Math.max(50, 2 * dx + 16);
           return (
             <g key={x}>
@@ -1126,8 +1143,8 @@ const FIGURAS = {
         {/* 1 engrenagens */}
         <circle cx="70" cy="75" r="38" fill="#CBD5E1" stroke={L} strokeWidth="2" />
         <circle cx="140" cy="75" r="30" fill="#CBD5E1" stroke={L} strokeWidth="2" />
-        {Array.from({ length: 12 }).map((_, i) => { const a = (i * Math.PI) / 6; return <rect key={`a${i}`} x={70 + Math.cos(a) * 40 - 5} y={75 + Math.sin(a) * 40 - 5} width="10" height="10" fill="#94A3B8" stroke={L} transform={`rotate(${i * 30} ${70 + Math.cos(a) * 40} ${75 + Math.sin(a) * 40})`} />; })}
-        {Array.from({ length: 10 }).map((_, i) => { const a = (i * Math.PI) / 5; return <rect key={`b${i}`} x={140 + Math.cos(a) * 32 - 5} y={75 + Math.sin(a) * 32 - 5} width="10" height="10" fill="#94A3B8" stroke={L} transform={`rotate(${i * 36} ${140 + Math.cos(a) * 32} ${75 + Math.sin(a) * 32})`} />; })}
+        {Array.from({ length: 12 }).map((_, i) => { const a = (i * Math.PI) / 6; return <rect key={`a${i}`} x={70 + r1(Math.cos(a) * 40) - 5} y={75 + r1(Math.sin(a) * 40) - 5} width="10" height="10" fill="#94A3B8" stroke={L} transform={`rotate(${i * 30} ${70 + r1(Math.cos(a) * 40)} ${75 + r1(Math.sin(a) * 40)})`} />; })}
+        {Array.from({ length: 10 }).map((_, i) => { const a = (i * Math.PI) / 5; return <rect key={`b${i}`} x={140 + r1(Math.cos(a) * 32) - 5} y={75 + r1(Math.sin(a) * 32) - 5} width="10" height="10" fill="#94A3B8" stroke={L} transform={`rotate(${i * 36} ${140 + r1(Math.cos(a) * 32)} ${75 + r1(Math.sin(a) * 32)})`} />; })}
         <circle cx="70" cy="75" r="6" fill={L} /><circle cx="140" cy="75" r="6" fill={L} />
         <Seta d="M40 30 Q70 15 98 32" cor="#0E4A5B" /><Seta d="M172 120 Q150 130 120 115" cor="#0E4A5B" />
         <path d="M104 52 L106 98" stroke="#DC2626" strokeWidth="4" strokeDasharray="4 3" />
@@ -1825,6 +1842,7 @@ const FIGURAS = {
     ],
   },
   'mapa-risco': {
+    cores: true,
     titulo: 'Mapa de riscos: cor diz o tipo, tamanho diz a força',
     desenho: (
       <g>
@@ -1857,20 +1875,17 @@ const FIGURAS = {
     tom: 'certo',
     desenho: (
       <g>
-        <path d="M0 280 H400" stroke="#78716C" strokeWidth="4" />
-        <circle cx="200" cy="90" r="18" fill="#E8C4A0" stroke={L} />
-        <path d="M200 108 L196 180" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" />
-        <path d="M196 180 L160 220 L175 278 M196 180 L232 222 L220 278" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" fill="none" />
-        <path d="M198 125 L215 190" stroke="#0E4A5B" strokeWidth="8" strokeLinecap="round" />
-        <rect x="200" y="190" width="55" height="45" fill="#C8A26B" stroke={L} />
-        <path d="M200 105 V180" stroke="#10B981" strokeWidth="3" strokeDasharray="6 4" />
+        <Chao y={278} />
+        <Gente olhar="direita" pose={{ cabeca: [214, 92], pescoco: [206, 112], quadril: [188, 196], pernaLa: [[244, 208], [232, 272]], peLa: [250, 274], pernaCa: [[236, 216], [222, 272]], peCa: [240, 274], bracoCa: [[226, 160], [246, 186]] }}
+          depoisDoTronco={<rect x="214" y="170" width="54" height="46" rx="3" fill="#E7C998" stroke={L} strokeWidth="2.5" />} />
+        <path d="M205 116 L190 190" stroke="#10B981" strokeWidth="3" strokeDasharray="6 4" />
       </g>
     ),
     pecas: [
-      { nome: 'Costas retas', ponto: [200, 150], marca: [100, 120] },
-      { nome: 'Joelhos dobrados: a força vem das pernas', ponto: [160, 220], marca: [80, 230] },
-      { nome: 'Carga perto do corpo', ponto: [227, 212], marca: [320, 180] },
-      { nome: 'Pés afastados, firmes no chão', ponto: [220, 278], marca: [330, 270] },
+      { nome: 'Costas retas', ponto: [198, 153], marca: [100, 120] },
+      { nome: 'Joelhos dobrados: a força vem das pernas', ponto: [230, 245], marca: [330, 240] },
+      { nome: 'Carga perto do corpo', ponto: [256, 190], marca: [330, 160] },
+      { nome: 'Pés afastados, firmes no chão', ponto: [222, 272], marca: [140, 262] },
     ],
   },
   'levantar-errado': {
@@ -1878,18 +1893,15 @@ const FIGURAS = {
     tom: 'errado',
     desenho: (
       <g>
-        <path d="M0 280 H400" stroke="#78716C" strokeWidth="4" />
-        <circle cx="270" cy="150" r="18" fill="#E8C4A0" stroke={L} />
-        <path d="M255 140 Q210 100 175 160" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" fill="none" />
-        <path d="M175 160 L168 278 M175 160 L190 278" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" />
-        <path d="M245 150 L285 235" stroke="#0E4A5B" strokeWidth="8" strokeLinecap="round" />
-        <rect x="270" y="235" width="55" height="45" fill="#C8A26B" stroke={L} />
-        <path d="M195 115 q10 -16 20 0" stroke="#DC2626" strokeWidth="4" fill="none" />
+        <Chao y={278} />
+        <rect x="266" y="238" width="54" height="40" rx="3" fill="#E7C998" stroke={L} strokeWidth="2.5" />
+        <Gente olhar="baixo" pose={{ cabeca: [272, 162], pescoco: [252, 148], quadril: [180, 150], pernaLa: [[184, 214], [184, 272]], peLa: [200, 274], pernaCa: [[176, 214], [174, 272]], peCa: [190, 274], bracoCa: [[262, 196], [282, 236]] }} />
+        <path d="M188 118 Q216 100 246 116" stroke="#DC2626" strokeWidth="4" fill="none" strokeLinecap="round" />
       </g>
     ),
     pecas: [
-      { nome: 'Coluna curvada: o esforço vai todo para a lombar', ponto: [205, 115], marca: [120, 80] },
-      { nome: 'Pernas esticadas', ponto: [172, 230], marca: [90, 240] },
+      { nome: 'Coluna curvada: o esforço vai todo para a lombar', ponto: [216, 106], marca: [120, 80] },
+      { nome: 'Pernas esticadas', ponto: [176, 232], marca: [90, 240] },
       { nome: 'Carga longe do corpo', ponto: [297, 255], marca: [370, 200] },
     ],
   },
@@ -1897,28 +1909,26 @@ const FIGURAS = {
     titulo: 'Posto de trabalho sentado',
     desenho: (
       <g>
-        <path d="M0 285 H400" stroke="#78716C" strokeWidth="4" />
+        <Chao y={285} />
         <rect x="230" y="160" width="160" height="10" fill="#A16207" /><path d="M370 170 V285" stroke="#A16207" strokeWidth="8" />
         <rect x="300" y="70" width="70" height="60" rx="4" fill="#334155" stroke={L} /><path d="M335 130 V160" stroke={L} strokeWidth="6" />
-        <circle cx="170" cy="70" r="18" fill="#E8C4A0" stroke={L} />
-        <path d="M170 88 L172 178" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" />
-        <path d="M172 105 L176 150 L235 152" stroke="#0E4A5B" strokeWidth="8" strokeLinecap="round" fill="none" />
-        <path d="M172 178 L240 182 L242 270 L262 272" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         <path d="M130 100 Q145 140 145 185" stroke="#475569" strokeWidth="10" fill="none" strokeLinecap="round" />
-        <rect x="140" y="185" width="110" height="12" rx="4" fill="#475569" />
-        <path d="M190 197 V260 M160 270 H220" stroke="#475569" strokeWidth="6" />
-        <path d="M188 70 L300 92" stroke="#10B981" strokeWidth="2" strokeDasharray="5 4" />
+        <rect x="140" y="196" width="110" height="12" rx="4" fill="#475569" />
+        <path d="M190 208 V260 M160 270 H220" stroke="#475569" strokeWidth="6" />
+        <Gente olhar="direita" pose={{ cabeca: [170, 72], pescoco: [170, 94], quadril: [176, 182], pernaCa: [[242, 184], [244, 268]], peCa: [264, 270], bracoCa: [[178, 150], [234, 150]] }} />
+        <path d="M184 70 L300 92" stroke="#10B981" strokeWidth="2" strokeDasharray="5 4" />
       </g>
     ),
     pecas: [
       { nome: 'Topo da tela na altura dos olhos, a um braço de distância', ponto: [300, 92], marca: [300, 30] },
       { nome: 'Cotovelos perto de 90°, antebraço apoiado', ponto: [176, 150], marca: [80, 150] },
       { nome: 'Encosto apoiando a lombar', ponto: [140, 150], marca: [60, 90] },
-      { nome: 'Joelhos perto de 90°, pés apoiados no chão ou em apoio', ponto: [242, 265], marca: [320, 260] },
+      { nome: 'Joelhos perto de 90°, pés apoiados no chão ou em apoio', ponto: [244, 250], marca: [320, 250] },
       { nome: 'Cadeira com altura regulável', ponto: [190, 225], marca: [100, 240] },
     ],
   },
   'classes-fogo': {
+    cores: true,
     titulo: 'Classes de incêndio',
     desenho: (
       <g>
@@ -2041,57 +2051,12 @@ const FIGURAS = {
       { nome: 'Frases de precaução (P)', ponto: [302, 240], marca: [370, 240] },
     ],
   },
-  rcp: {
-    titulo: 'Compressões no peito (adulto)',
-    desenho: (
-      <g>
-        <path d="M30 230 H370" stroke="#78716C" strokeWidth="4" />
-        <path d="M60 210 Q60 190 90 190 H300 Q330 190 330 210 V228 H60Z" fill="#94A3B8" stroke={L} strokeWidth="2" />
-        <circle cx="330" cy="200" r="22" fill="#E8C4A0" stroke={L} />
-        <circle cx="200" cy="80" r="18" fill="#E8C4A0" stroke={L} />
-        <path d="M200 98 L210 175" stroke="#0E4A5B" strokeWidth="14" strokeLinecap="round" />
-        <path d="M205 110 L222 186 M212 110 L224 186" stroke="#0E4A5B" strokeWidth="7" strokeLinecap="round" />
-        <rect x="210" y="180" width="26" height="12" rx="5" fill="#E8C4A0" stroke={L} />
-        <path d="M210 175 L150 220 L120 228" stroke="#0E4A5B" strokeWidth="11" strokeLinecap="round" fill="none" />
-        <path d="M262 120 v40 M254 152 l8 10 l8 -10" stroke="#DC2626" strokeWidth="4" fill="none" />
-        <text x="90" y="40" textAnchor="middle" fontSize="13" fontWeight="700" fill={L}>5 a 6 cm</text>
-        <text x="90" y="60" textAnchor="middle" fontSize="13" fontWeight="700" fill={L}>100 a 120 por minuto</text>
-      </g>
-    ),
-    pecas: [
-      { nome: 'Mãos sobrepostas no centro do peito', ponto: [223, 188], marca: [160, 150] },
-      { nome: 'Braços esticados, ombros em cima das mãos', ponto: [215, 140], marca: [110, 130] },
-      { nome: 'Afunde 5 a 6 cm, 100 a 120 vezes por minuto, deixando o peito voltar', ponto: [262, 140], marca: [370, 60] },
-      { nome: 'Vítima de costas em superfície firme', ponto: [190, 205], marca: [100, 270] },
-    ],
-  },
-  heimlich: {
-    titulo: 'Engasgo em adulto consciente',
-    desenho: (
-      <g>
-        <path d="M0 285 H400" stroke="#78716C" strokeWidth="4" />
-        <circle cx="170" cy="60" r="18" fill="#E8C4A0" stroke={L} />
-        <path d="M170 78 L168 180 L155 280 M168 180 L185 280" stroke="#475569" strokeWidth="12" strokeLinecap="round" fill="none" />
-        <circle cx="230" cy="55" r="18" fill="#E8C4A0" stroke={L} />
-        <path d="M230 73 L232 180 L222 280 M232 180 L250 280" stroke="#0E4A5B" strokeWidth="12" strokeLinecap="round" fill="none" />
-        <path d="M228 100 Q160 120 172 140" stroke="#0E4A5B" strokeWidth="8" fill="none" strokeLinecap="round" />
-        <circle cx="172" cy="140" r="9" fill="#E8C4A0" stroke={L} />
-        <path d="M172 155 Q182 135 196 128" stroke="#DC2626" strokeWidth="4" fill="none" />
-      </g>
-    ),
-    pecas: [
-      { nome: 'Pergunte: você está engasgado? Se não fala nem tosse, aja', ponto: [170, 60], marca: [80, 40] },
-      { nome: 'Por trás, punho fechado entre o umbigo e as costelas', ponto: [172, 140], marca: [80, 150] },
-      { nome: 'Puxe para dentro e para cima, com força, até sair', ponto: [190, 132], marca: [320, 120] },
-      { nome: 'Desmaiou: deite, chame o 192 e comece as compressões', ponto: [240, 250], marca: [330, 250] },
-    ],
-  },
   'protecao-sol': {
     titulo: 'Proteção no trabalho a céu aberto',
     desenho: (
       <g>
         <circle cx="340" cy="50" r="26" fill="#FACC15" />
-        {Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${340 + Math.cos(a) * 34} ${50 + Math.sin(a) * 34} L${340 + Math.cos(a) * 46} ${50 + Math.sin(a) * 46}`} stroke="#FACC15" strokeWidth="4" />; })}
+        {Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${340 + r1(Math.cos(a) * 34)} ${50 + r1(Math.sin(a) * 34)} L${340 + r1(Math.cos(a) * 46)} ${50 + r1(Math.sin(a) * 46)}`} stroke="#FACC15" strokeWidth="4" />; })}
         <Boneco x={180} y={285} s={2.2} cor="#0E4A5B" />
         <path d="M140 46 Q180 10 220 46 Z" fill="#F5B83D" stroke={L} strokeWidth="2" />
         <path d="M150 46 L140 80 L160 80 Z M210 46 L220 80 L200 80 Z" fill="#F8FAFC" stroke={L} />
@@ -2110,6 +2075,7 @@ const FIGURAS = {
     ],
   },
   'coleta-cores': {
+    cores: true,
     titulo: 'Cores da coleta seletiva (Resolução CONAMA 275/2001)',
     desenho: (
       <g>
@@ -2418,8 +2384,51 @@ const FIGURAS = {
 export type NomeFigura = keyof typeof FIGURAS;
 export const temFigura = (n: string): n is NomeFigura => n in FIGURAS;
 
+// Estilo de traço colorido para todos os desenhos (Rodrigo, 2026-12-14): fundo branco, contorno escuro e cor chapada.
+// As cores cheias ficam chapadas e um pouco mais claras, sempre com contorno escuro. O vermelho de alerta fica.
+// Figuras em que a cor é a própria informação (classes de fogo, coleta seletiva, mapa de riscos) não passam por aqui.
+const MANTER = new Set(['#dc2626', '#ef4444', '#b91c1c', '#fff', '#ffffff', 'none', 'transparent', 'white']);
+function hexParaRgb(h: string): [number, number, number] | null {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(h);
+  if (!m) return null;
+  const v = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16)) as [number, number, number];
+}
+function clarear(cor: string): string {
+  const rgb = hexParaRgb(cor);
+  if (!rgb) return cor;
+  const [r, g, b] = rgb.map((c) => Math.round(c + (255 - c) * 0.35));
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+function claro(cor: string) {
+  const rgb = hexParaRgb(cor);
+  return !!rgb && (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) > 225;
+}
+const FORMAS = new Set(['rect', 'circle', 'ellipse', 'path', 'polygon']);
+const JA_EM_TRACO = new Set<unknown>([Gente, Chao, Boneco, Sinal]);
+function emTraco(no: ReactNode): ReactNode {
+  return Children.map(no, (filho) => {
+    if (!isValidElement(filho)) return filho;
+    const el = filho as ReactElement<Record<string, unknown>>;
+    if (JA_EM_TRACO.has(el.type)) return el; // pessoas e chão já vêm no estilo novo, com as cores certas
+    if (typeof el.type === 'function') return emTraco((el.type as (p: unknown) => ReactNode)(el.props));
+    const props = el.props;
+    const novos: Record<string, unknown> = {};
+    const fill = typeof props.fill === 'string' ? props.fill.toLowerCase() : undefined;
+    if (el.type === 'text') {
+      if (fill && (fill === '#fff' || fill === '#ffffff' || fill === 'white')) novos.fill = L;
+    } else if (fill && !MANTER.has(fill) && !claro(fill) && hexParaRgb(fill)) {
+      novos.fill = clarear(fill);
+      if (FORMAS.has(el.type as string) && !props.stroke) { novos.stroke = L; novos.strokeWidth = 1.8; }
+    }
+    if (props.children !== undefined && el.type !== 'text') novos.children = emTraco(props.children as ReactNode);
+    return Object.keys(novos).length ? cloneElement(el, novos) : el;
+  });
+}
+
 export function FiguraTecnica({ nome, compacta = false }: { nome: NomeFigura; compacta?: boolean }) {
   const f: Figura = FIGURAS[nome];
+  const desenho = f.cores ? f.desenho : emTraco(f.desenho);
   const borda = f.tom === 'certo' ? 'border-success' : f.tom === 'errado' ? 'border-danger' : 'border-border';
   return (
     <figure className={`flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-2 bg-white ${borda}`}>
@@ -2428,7 +2437,7 @@ export function FiguraTecnica({ nome, compacta = false }: { nome: NomeFigura; co
         {f.tom === 'certo' ? 'Certo: ' : f.tom === 'errado' ? 'Errado: ' : ''}{f.titulo}
       </figcaption>
       <svg viewBox={f.vb ?? '0 0 400 300'} className="max-h-[50vh] w-full flex-1" role="img" aria-label={f.titulo}>
-        {f.desenho}
+        {desenho}
         {f.pecas.map((p, i) => (
           <g key={i}>
             <line x1={p.marca[0]} y1={p.marca[1]} x2={p.ponto[0]} y2={p.ponto[1]} stroke="#0E4A5B" strokeWidth="2" />
@@ -2446,6 +2455,7 @@ export function FiguraTecnica({ nome, compacta = false }: { nome: NomeFigura; co
           </li>
         ))}
       </ol>
+      {f.fonte && <p className="border-t border-border px-3 py-1.5 text-[11px] leading-snug text-text/55">Fonte: {f.fonte}</p>}
     </figure>
   );
 }
