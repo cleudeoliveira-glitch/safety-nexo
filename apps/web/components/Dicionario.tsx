@@ -16,7 +16,7 @@ export function BaseConhecimento({ idBusca = 'busca-base' }: { idBusca?: string 
   const siglas = useMemo(() => (t ? SIGLAS.filter((v) => semAcento(`${v.sigla} ${v.nome} ${v.explicacao}`).includes(t)) : SIGLAS), [t]);
   const campos = useMemo(() => {
     const lista = t
-      ? AJUDA_CAMPOS.filter((c) => semAcento(`${c.campo} ${c.area} ${c.ajuda.oQueE} ${c.ajuda.ondeAcho ?? ''} ${c.ajuda.exemplo ?? ''} ${c.ajuda.baseLegal ?? ''}`).includes(t))
+      ? AJUDA_CAMPOS.filter((c) => semAcento(`${c.campo} ${c.area} ${c.ajuda.oQueE} ${c.ajuda.ondeAcho ?? ''} ${c.ajuda.exemplo ?? ''} ${c.ajuda.baseLegal ?? ''} ${c.ajuda.ondeUsa ?? ''} ${c.ajuda.erroComum ?? ''}`).includes(t))
       : AJUDA_CAMPOS;
     return AREAS.map((area) => ({ area, itens: lista.filter((c) => c.area === area) })).filter((g) => g.itens.length > 0);
   }, [t]);

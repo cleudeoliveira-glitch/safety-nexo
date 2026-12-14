@@ -155,6 +155,11 @@ export default function TreinamentosPage({ params }: { params: { id: string } })
         {modelo.nome && modelo.cargaHoraria === null && (
           <p className="-mt-2 mb-4 text-sm text-warning">Esta norma não fixa carga horária nem reciclagem: defina conforme o seu programa de capacitação (NR-01, item 1.7).</p>
         )}
+        {modelo.norma === 'NR-35' ? (
+          <p className="-mt-2 mb-4 text-sm text-warning">Trabalho em altura agora é só presencial: inicial, periódico e eventual (NR-35, item 35.4.5, Portaria MTE 1.259/2026). Quem fez a distância pela regra antiga tem até julho de 2027 para se adequar.</p>
+        ) : (
+          <p className="-mt-2 mb-4 text-xs text-text/60">Parte prática: quando a NR pede prática, ela é feita presencialmente e com acompanhamento, a não ser que a própria NR permita a distância (NR-01, item 1.7.9.1). Descreva a prática no conteúdo programático (NR-01, Anexo II, item 2.5).</p>
+        )}
 
         <form key={chaveForm} className="space-y-4" onSubmit={salvar}>
           <div className="grid gap-4 md:grid-cols-3">
