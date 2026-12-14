@@ -94,6 +94,8 @@ model Empresa {
   mei             Boolean      @default(false) // microempreendedor individual: dispensado do representante (NR-05, 5.4.13.2)
   cipaInicioMandato DateTime?  // início do mandato atual da CIPA (ou do representante nomeado)
   cipaRepresentante String?    // representante nomeado quando a empresa fica abaixo do Quadro I
+  // Assistente de implantação: passos que a consultoria marcou como "Não se aplica" (ex.: responsaveis, exames).
+  implantacaoNaoAplica String[] @default([])
   createdAt      DateTime      @default(now())
   colaboradores  Colaborador[]
   ghes           Ghe[]
