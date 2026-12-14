@@ -62,7 +62,9 @@ export function planoHtml(moldura: Moldura, d: DadosPlano, empresa?: { razaoSoci
         ['NR-23', 'Proteção contra incêndios'],
         ['ABNT NBR 15219', 'Plano de emergência: requisitos e procedimentos'],
         ['ABNT NBR 14276', 'Brigada de incêndio e emergência'],
-        d.uf === 'MG'
+        d.uf === 'PR'
+          ? ['NPT 017 do Corpo de Bombeiros do Paraná (versão 06, em vigor desde 04/08/2021)', 'Dimensionamento da brigada: 1 brigadista para cada 200 pessoas da população da NPT 011 (item 6.2)']
+          : d.uf === 'MG'
           ? ['IT 12 do Corpo de Bombeiros de Minas Gerais (3ª edição, Portaria 57/2020, com as emendas até a Portaria 73/2023)', 'Dimensionamento da brigada pelo Anexo A (porcentagem da população fixa por pavimento)']
           : d.uf && d.uf !== 'SP'
           ? [`Instrução técnica do Corpo de Bombeiros de ${escape(d.uf)}`, 'Dimensionamento e treinamento da brigada no local. O número deste plano é referência pela IT 17/2025 de São Paulo e deve ser conferido com ela']
