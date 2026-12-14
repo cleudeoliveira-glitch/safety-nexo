@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { baseBrigada, UFS_BRASIL } from '@/lib/calculos/brigada';
 import { useCallback, useEffect, useState } from 'react';
 import { Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import {
@@ -39,6 +40,7 @@ export default function EmergenciaPage({ params }: { params: { id: string } }) {
   const [divisoes, setDivisoes] = useState<DivisaoIt17[]>([]);
   const [sit, setSit] = useState<SituacaoEmergencia | null>(null);
   const [linha, setLinha] = useState('');
+  const [uf, setUf] = useState('');
   const [pavimentos, setPavimentos] = useState<string[]>(['']);
   const [chave, setChave] = useState(0);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -49,6 +51,7 @@ export default function EmergenciaPage({ params }: { params: { id: string } }) {
       setEmpresa(e); setDivisoes(t.divisoes); setSit(s);
       if (s.config) {
         setLinha(`${s.config.divisao}|${s.config.risco}`);
+        setUf(s.config.uf ?? '');
         setPavimentos(s.config.populacaoPorPavimento.map(String));
       }
     } catch (e) {
@@ -91,7 +94,7 @@ export default function EmergenciaPage({ params }: { params: { id: string } }) {
         catch (e) { setAviso({ tipo: 'erro', texto: (e as Error).message }); }
       }}>Baixar plano de emergência</Botao>}>
         <p className="mb-4 text-sm text-text/60">
-          Cálculo pela IT 17/2025 do Corpo de Bombeiros de São Paulo (Tabela A.1). Em outros estados, confira com a instrução técnica local.
+          {baseBrigada(sit.config?.uf).texto} Tabela A.1 da IT 17.
         </p>
 
         {sit.calculo && (
@@ -123,10 +126,15 @@ export default function EmergenciaPage({ params }: { params: { id: string } }) {
             agir(() => salvarEmergencia(empresaId, {
               divisao, risco: risco as 'BAIXO' | 'MEDIO' | 'ALTO',
               populacaoPorPavimento: pavimentos.map((p) => Number(p) || 0),
-              pontoEncontro: t('pontoEncontro'), rotasFuga: t('rotasFuga'), contatos: t('contatos'), coordenador: t('coordenador'),
+              pontoEncontro: t('pontoEncontro'), rotasFuga: t('rotasFuga'), contatos: t('contatos'), coordenador: t('coordenador'), uf: uf || undefined,
             }), 'Dados da brigada salvos.');
           }}>
-            <Selecao id="em-divisao" rotulo="Ocupação e risco de incêndio" value={linha} onChange={(e) => setLinha(e.target.value)} required className="md:col-span-3">
+            <Selecao id="em-uf" rotulo="Estado do estabelecimento" value={uf} onChange={(e) => setUf(e.target.value)}
+              ajuda={{ oQueE: 'Cada estado tem a instrução técnica do seu Corpo de Bombeiros. Em SP o cálculo segue a IT 17/2025; nos outros estados o número sai como referência e deve ser conferido com a instrução local.', baseLegal: 'NR-23; IT 17/2025 (CBPMESP)' }}>
+              <option value="">Escolha</option>
+              {UFS_BRASIL.map((u) => <option key={u} value={u}>{u}</option>)}
+            </Selecao>
+            <Selecao id="em-divisao" rotulo="Ocupação e risco de incêndio" value={linha} onChange={(e) => setLinha(e.target.value)} required className="md:col-span-2">
               <option value="">Escolha</option>
               {divisoes.map((d) => <option key={`${d.divisao}|${d.risco}`} value={`${d.divisao}|${d.risco}`}>{d.divisao} · {d.descricao} · risco {RISCO[d.risco].toLowerCase()}</option>)}
             </Selecao>

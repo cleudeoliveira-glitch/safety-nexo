@@ -92,3 +92,12 @@ export function dimensionarBrigada(divisao: string, risco: string, populacaoPorP
   if (linha.nivel === 'NOTA_8') nivelTexto = total <= 20 ? 'Básico (até 20 brigadistas)' : `Pelo menos ${4 + Math.floor((total - 20) / 20)} intermediário(s) por turno; os demais podem ser básicos`;
   return { linha, porPavimento: porPav, total, nivel: linha.nivel, nivelTexto, observacao: linha.especial ?? null };
 }
+
+// Texto da base do cálculo conforme o estado do estabelecimento.
+// SP: vale a IT 17. Outros estados: o número sai como referência, e quem decide é a instrução do Corpo de Bombeiros local (NR-23).
+export const UFS_BRASIL = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+export function baseBrigada(uf?: string | null): { sp: boolean; texto: string } {
+  if (!uf) return { sp: false, texto: 'A brigada foi calculada pela IT 17/2025 de São Paulo. Informe o estado do estabelecimento: fora de SP, vale a instrução técnica do Corpo de Bombeiros local.' };
+  if (uf === 'SP') return { sp: true, texto: 'A brigada foi calculada pela IT 17/2025 do Corpo de Bombeiros de São Paulo, estado do estabelecimento.' };
+  return { sp: false, texto: `Estabelecimento em ${uf}: o número abaixo é uma referência calculada pela IT 17/2025 de São Paulo. Confira com a instrução técnica do Corpo de Bombeiros de ${uf}, que é a que vale no local (NR-23).` };
+}

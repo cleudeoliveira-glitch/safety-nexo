@@ -37,6 +37,40 @@ export const SENSOS = [
   ] },
 ];
 
+// O que vale cada nota em cada item: 0, 2 e 4 (1 e 3 ficam entre elas). Mesma ordem dos itens acima.
+export const CRITERIOS_5S: Record<string, [string, string, string][]> = {
+  seiri: [
+    ['Muito material sem uso no posto, atrapalhando o trabalho', 'Há algum material sem uso, mas não atrapalha', 'Só o que é usado no dia a dia'],
+    ['Há equipamento quebrado ou parado ocupando espaço', 'Equipamento parado separado, mas sem destino definido', 'Nada quebrado ou sem uso no setor'],
+    ['Papéis antigos acumulados em mesas e gavetas', 'Parte arquivada, parte ainda acumulada', 'Tudo descartado ou arquivado com data'],
+    ['Não existe lugar para o descarte', 'Existe, mas sem identificação ou cheio', 'Área de descarte identificada e esvaziada com frequência'],
+  ],
+  seiton: [
+    ['As coisas não têm lugar fixo', 'Têm lugar, mas sem identificação', 'Lugar definido, identificado e respeitado'],
+    ['É preciso procurar a ferramenta', 'A maioria está no lugar', 'Tudo no lugar, e o que falta se vê na hora'],
+    ['Corredor, saída ou extintor obstruído', 'Livres, mas sem sinalização', 'Livres, sinalizados e conferidos'],
+    ['Produto sem rótulo ou fora do lugar', 'Rotulados, mas guardados de qualquer jeito', 'Rotulados, com FDS por perto e guardados conforme a FDS'],
+  ],
+  seiso: [
+    ['Sujeira acumulada à vista', 'Limpo em parte, com pontos sujos', 'Tudo limpo, com rotina de limpeza'],
+    ['Máquina com óleo, pó ou resto acumulado', 'Limpeza feita, mas sem rotina', 'Limpa e com rotina de limpeza seguida'],
+    ['Falta lixeira ou o lixo está misturado', 'Há lixeiras, mas a separação falha', 'Lixeiras suficientes e lixo separado'],
+    ['Vazamento ou fonte de sujeira sem tratar', 'Fonte conhecida, com correção em andamento', 'Causas tratadas, sem sujeira voltando'],
+  ],
+  seiketsu: [
+    ['Não há sinalização visual', 'Há sinalização, mas apagada ou ignorada', 'Sinalização clara e seguida'],
+    ['Iluminação, ventilação ou conforto com problema evidente', 'Adequados em parte do setor', 'Adequados em todo o setor'],
+    ['Áreas de vivência sujas ou com defeito', 'Limpas, com algum defeito pendente', 'Limpas e em bom estado'],
+    ['Resultado anterior não foi divulgado', 'Divulgado, mas fora de lugar visível', 'Exposto no setor e conhecido pela equipe'],
+  ],
+  shitsuke: [
+    ['Várias pessoas sem o EPI exigido', 'Uso irregular ou só com cobrança', 'Todos usando o EPI exigido'],
+    ['Padrões ignorados', 'Seguidos só quando alguém cobra', 'Seguidos sem precisar cobrar'],
+    ['Pendências anteriores continuam iguais', 'Parte resolvida', 'Todas resolvidas ou com prazo em dia'],
+    ['A equipe não participa', 'Participação de poucos', 'A equipe toda participa'],
+  ],
+};
+
 export const CHAVES_5S = SENSOS.flatMap((s) => s.itens.map((_, i) => `${s.id}-${i + 1}`));
 
 export function notas5s(notas: Record<string, number>) {

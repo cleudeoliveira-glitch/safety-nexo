@@ -5,7 +5,7 @@ import { PdfService } from '../documentos/pdf.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { validadeDaTurma } from '../treinamentos/treinamentos.service';
 import { ConfigEmergenciaDto, ControleDto } from './dto';
-import { dimensionarBrigada, ehLinha } from './it17';
+import { baseBrigada, dimensionarBrigada, ehLinha } from './it17';
 import { planoHtml } from './templates';
 
 export type ConfigEmergencia = ConfigEmergenciaDto;
@@ -85,7 +85,7 @@ export class EmergenciaService {
           logoEmpresa,
           consultoria,
           infos: [['Empresa', empresa.razaoSocial], ['CNPJ', empresa.cnpj], ['Emitido em', new Date().toLocaleDateString('pt-BR')]],
-          aviso: 'Feito com o Safety Nexo. A brigada foi calculada pela IT 17/2025 de São Paulo. Em outros estados, confira a instrução do Corpo de Bombeiros local.',
+          aviso: `Feito com o Safety Nexo. ${baseBrigada(s.config.uf).texto}`,
         },
         {
           ...s.config,

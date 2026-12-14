@@ -1,3 +1,4 @@
+import { UFS_BRASIL } from './it17';
 import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsInt, IsOptional, IsString, Length, MaxLength, Min } from 'class-validator';
 
 export class ConfigEmergenciaDto {
@@ -8,6 +9,7 @@ export class ConfigEmergenciaDto {
   @IsOptional() @IsString() @MaxLength(1000) rotasFuga?: string;
   @IsOptional() @IsString() @MaxLength(500) contatos?: string;
   @IsOptional() @IsString() @MaxLength(200) coordenador?: string;
+  @IsOptional() @IsIn(UFS_BRASIL, { message: 'Escolha o estado do estabelecimento.' }) uf?: string;
 }
 
 export class ControleDto {

@@ -23,7 +23,7 @@ export type DadosPlano = {
   divisao: string; descricaoDivisao: string; risco: string; populacao: number[]; total: number | null; nivelTexto: string; observacao: string | null;
   brigadistas: { nome: string; cargo: string; nivel: string; validade: string }[];
   controles: { tipo: string; descricao: string; local: string | null; numero: string | null; validade: Date | null }[];
-  pontoEncontro?: string; rotasFuga?: string; contatos?: string; coordenador?: string;
+  pontoEncontro?: string; rotasFuga?: string; contatos?: string; coordenador?: string; uf?: string;
 };
 
 export function planoHtml(moldura: Moldura, d: DadosPlano, empresa?: { razaoSocial: string; endereco: string | null; responsavel: string | null; local: string | null }): string {
@@ -62,7 +62,9 @@ export function planoHtml(moldura: Moldura, d: DadosPlano, empresa?: { razaoSoci
         ['NR-23', 'Proteção contra incêndios'],
         ['ABNT NBR 15219', 'Plano de emergência: requisitos e procedimentos'],
         ['ABNT NBR 14276', 'Brigada de incêndio e emergência'],
-        ['IT 17 do Corpo de Bombeiros de São Paulo', 'Dimensionamento e treinamento da brigada (em outros estados, vale a instrução do Corpo de Bombeiros local)'],
+        d.uf && d.uf !== 'SP'
+          ? [`Instrução técnica do Corpo de Bombeiros de ${escape(d.uf)}`, 'Dimensionamento e treinamento da brigada no local. O número deste plano é referência pela IT 17/2025 de São Paulo e deve ser conferido com ela']
+          : ['IT 17/2025 do Corpo de Bombeiros de São Paulo', d.uf ? 'Dimensionamento e treinamento da brigada' : 'Dimensionamento e treinamento da brigada (em outros estados, vale a instrução do Corpo de Bombeiros local)'],
       ]),
     },
     {

@@ -3,6 +3,7 @@ import { ContextoDocumentoService } from '../documentos/contexto.service';
 import { PdfService } from '../documentos/pdf.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CHAVES_5S, notas5s } from './cinco-s';
+import { sugerirSipat } from './sipat-sugestao';
 import { AtividadeDto, Auditoria5sDto, SipatDto } from './dto';
 import { auditoria5sHtml, presencaHtml, programacaoHtml, relatorioSipatHtml } from './templates';
 
@@ -37,6 +38,16 @@ export class CulturaService {
     await this.empresa(c, e);
     if (dia(dto.fim) < dia(dto.inicio)) throw new BadRequestException('O último dia é antes do primeiro.');
     return this.prisma.sipat.create({ data: { empresaId: e, ano: dto.ano, tema: dto.tema, inicio: dia(dto.inicio), fim: dia(dto.fim) } });
+  }
+  // Programação sugerida pelos riscos dos GHEs, um tema por dia (até 5 dias).
+  async sugestaoSipat(c: string, e: string, id: string) {
+    const s = await this.sipat(c, e, id);
+    const [ghes, espacos] = await Promise.all([
+      this.prisma.ghe.findMany({ where: { empresaId: e }, select: { nome: true, riscos: { select: { tipo: true, agente: true, severidade: true, probabilidade: true } } } }),
+      this.prisma.espacoConfinado.count({ where: { empresaId: e, ativo: true } }),
+    ]);
+    const riscos = ghes.flatMap((g) => g.riscos.map((r) => ({ ...r, ghe: g.nome })));
+    return { temRiscos: riscos.length > 0, sugestoes: sugerirSipat(riscos, { espacosConfinados: espacos, titulosExistentes: s.atividades.map((a) => a.titulo) }, s.inicio, s.fim) };
   }
   async removerSipat(c: string, e: string, id: string) { await this.sipat(c, e, id); await this.prisma.sipat.delete({ where: { id } }); return { ok: true }; }
   async criarAtividade(c: string, e: string, id: string, dto: AtividadeDto) {
