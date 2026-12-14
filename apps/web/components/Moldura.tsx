@@ -105,6 +105,7 @@ function Menu({ caminho }: { caminho: string }) {
   const [ancora, setAncora] = useState('');
   const [erro, setErro] = useState(false);
   const [abertoItem, setAbertoItem] = useState(''); // item com partes aberto por clique
+  const [recolhido, setRecolhido] = useState(''); // item com partes que a pessoa fechou no celular
 
   useEffect(() => {
     setUsuario(lerUsuario());
@@ -137,6 +138,20 @@ function Menu({ caminho }: { caminho: string }) {
     const ler = () => { setAncora(window.location.hash); setAberto(false); };
     window.addEventListener('hashchange', ler);
     return () => window.removeEventListener('hashchange', ler);
+  }, []);
+
+  // Link para a MESMA tela (só muda ou some o "#"): o Next troca o endereço sem avisar a tela,
+  // e ela ficava parada ("voltar" que não volta). Aqui a tela é avisada em todo clique desse tipo.
+  useEffect(() => {
+    const clique = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target === '_blank' || a.origin !== window.location.origin || a.dataset.partes) return;
+      if (a.pathname !== window.location.pathname || a.search !== window.location.search) return;
+      setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 80);
+    };
+    document.addEventListener('click', clique, true);
+    return () => document.removeEventListener('click', clique, true);
   }, []);
 
   // Deixa o item da tela aberta à vista no menu, mesmo lá embaixo.
@@ -225,10 +240,11 @@ function Menu({ caminho }: { caminho: string }) {
     );
   }
 
-  // Item com partes: abre a lista logo abaixo e leva à primeira parte.
+  // Item com partes: abre a lista logo abaixo. No computador também leva à primeira parte.
+  // No celular (Rodrigo, 2026-12-14) o toque só abre ou fecha a lista: a pessoa escolhe para onde ir.
   function itemComPartes(item: ItemMenu, partes: ItemMenu[]) {
     const dentro = partes.some(ativo);
-    const expandido = dentro || abertoItem === item.nome;
+    const expandido = (dentro && recolhido !== item.nome) || abertoItem === item.nome;
     const primeira = partes[0];
     const travado = !empresaId && !primeira.geral;
     const doPlano = !libera(plano, primeira.recurso);
@@ -237,8 +253,17 @@ function Menu({ caminho }: { caminho: string }) {
         <Link
           href={doPlano ? `/plano?recurso=${primeira.recurso}` : enderecoDoItem(primeira, empresaId)}
           title={travado ? 'Cadastre uma empresa para abrir' : undefined}
-          onClick={() => { setAbertoItem(item.nome); avisarAba(); }}
+          onClick={(e) => {
+            if (window.matchMedia('(max-width: 767px)').matches) {
+              e.preventDefault();
+              e.stopPropagation(); // não fecha a gaveta: a lista abre logo abaixo
+              if (expandido) { setAbertoItem(''); setRecolhido(item.nome); } else { setAbertoItem(item.nome); setRecolhido(''); }
+              return;
+            }
+            setAbertoItem(item.nome); setRecolhido(''); avisarAba();
+          }}
           aria-expanded={expandido}
+          data-partes="1"
           className={`group flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition ${
             dentro ? 'bg-white/10 text-white' : travado ? 'text-white/45 hover:bg-white/5' : 'text-white/85 hover:bg-white/10 hover:text-white'
           }`}

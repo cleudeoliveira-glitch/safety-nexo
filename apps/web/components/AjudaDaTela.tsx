@@ -67,9 +67,10 @@ export function BotaoAjudaTopo({ caminho }: { caminho: string }) {
       onClick={() => window.dispatchEvent(new Event(ABRIR_AJUDA))}
       aria-label="Como usar esta tela?"
       title="Como usar esta tela?"
-      className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold hover:bg-white/25"
+      className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2 py-1.5 text-sm font-semibold hover:bg-white/25 min-[440px]:px-3"
     >
-      <Icone nome="interrogacao" className="h-5 w-5" /> Ajuda
+      {/* Em celular estreito fica só o "?": sobra espaço para o nome da empresa na barra. */}
+      <Icone nome="interrogacao" className="h-5 w-5" /> <span className="hidden min-[440px]:inline">Ajuda</span>
     </button>
   );
 }
