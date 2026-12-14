@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { alertasInss, fimAtestado, indicadores } from './absenteismo';
 import { alertaNexo } from './ntep';
 import { AtestadoDto, TerceiroDocumentoDto, TerceiroDto, TerceiroTrabalhadorDto } from './dto';
-import { lerData, lerPlanilha, normalizarNome, texto } from './planilha';
+import { lerData, lerPlanilha, normalizarNome, texto, type LinhaPlanilha } from './planilha';
 
 const dataOuNulo = (v?: string) => (v ? new Date(`${v.slice(0, 10)}T12:00:00Z`) : null);
 const digitos = (v: string | null | undefined) => (v ?? '').replace(/\D/g, '');
@@ -34,6 +34,11 @@ export class ConectoresService {
 
   private async planejar(empresaId: string, buffer: Buffer, nome: string) {
     const planilha = await lerPlanilha(buffer, nome);
+    return { colunas: planilha.colunas, ignoradas: planilha.ignoradas, linhas: await this.planejarLinhas(empresaId, planilha.linhas) };
+  }
+
+  // Mesma conferência da planilha, para as linhas que chegam pela API aberta (folha, ERP, RH).
+  async planejarLinhas(empresaId: string, entrada: LinhaPlanilha[]) {
     const [existentes, ghes] = await Promise.all([
       this.prisma.colaborador.findMany({ where: { empresaId } }),
       this.prisma.ghe.findMany({ where: { empresaId }, select: { id: true, nome: true } }),
@@ -42,7 +47,7 @@ export class ConectoresService {
     const porMatricula = new Map(existentes.filter((c) => c.matricula).map((c) => [c.matricula!.trim(), c]));
     const porNome = new Map(existentes.map((c) => [normalizarNome(c.nome), c]));
     const vistos = new Set<string>();
-    const linhas = planilha.linhas.map(({ linha, valores }) => {
+    const linhas = entrada.map(({ linha, valores }) => {
       const erros: string[] = []; const avisos: string[] = [];
       const nomeColab = texto(valores.nome).replace(/\s+/g, ' ');
       if (nomeColab.length < 2) erros.push('sem nome');
@@ -73,7 +78,17 @@ export class ConectoresService {
       if (!atual && !dados.cargo && !erros.length) avisos.push('sem cargo; entra como "A definir"');
       return { linha, nome: nomeColab, cpf: cpf ?? null, cargo: dados.cargo ?? atual?.cargo ?? null, ghe: ghe?.nome ?? null, acao: erros.length ? 'erro' as const : atual ? 'atualizar' as const : 'novo' as const, colaboradorId: atual?.id ?? null, erros, avisos, dados };
     });
-    return { colunas: planilha.colunas, ignoradas: planilha.ignoradas, linhas };
+    return linhas;
+  }
+
+  // Grava as linhas já conferidas (as com erro ficam de fora).
+  async gravarLinhas(empresaId: string, linhas: Awaited<ReturnType<ConectoresService['planejarLinhas']>>) {
+    const validas = linhas.filter((l) => l.acao !== 'erro');
+    conferirFuncionarios(await this.prisma.colaborador.count({ where: { empresaId } }), validas.filter((l) => l.acao === 'novo').length);
+    await this.prisma.$transaction(validas.map((l) => l.acao === 'atualizar'
+      ? this.prisma.colaborador.update({ where: { id: l.colaboradorId! }, data: l.dados })
+      : this.prisma.colaborador.create({ data: { cargo: 'A definir', ...l.dados, empresaId } })));
+    return { criados: validas.filter((l) => l.acao === 'novo').length, atualizados: validas.filter((l) => l.acao === 'atualizar').length, ignorados: linhas.length - validas.length };
   }
 
   async previaImportacao(consultoriaId: string, empresaId: string, arquivo?: Express.Multer.File) {
@@ -91,12 +106,7 @@ export class ConectoresService {
     await this.empresa(consultoriaId, empresaId);
     if (!arquivo) throw new BadRequestException('Escolha a planilha.');
     const p = await this.planejar(empresaId, arquivo.buffer, arquivo.originalname);
-    const validas = p.linhas.filter((l) => l.acao !== 'erro');
-    conferirFuncionarios(await this.prisma.colaborador.count({ where: { empresaId } }), validas.filter((l) => l.acao === 'novo').length);
-    await this.prisma.$transaction(validas.map((l) => l.acao === 'atualizar'
-      ? this.prisma.colaborador.update({ where: { id: l.colaboradorId! }, data: l.dados })
-      : this.prisma.colaborador.create({ data: { cargo: 'A definir', ...l.dados, empresaId } })));
-    return { criados: validas.filter((l) => l.acao === 'novo').length, atualizados: validas.filter((l) => l.acao === 'atualizar').length, ignorados: p.linhas.length - validas.length };
+    return this.gravarLinhas(empresaId, p.linhas);
   }
 
   // ---------- Terceiros ----------

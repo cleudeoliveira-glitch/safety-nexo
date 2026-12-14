@@ -53,6 +53,7 @@ model Consultoria {
   servicos  Servico[]
   cobrancas Cobranca[]
   pagamentosPlano PagamentoPlano[]
+  chavesApi ChaveApi[]
 }
 
 model Empresa {
@@ -1542,4 +1543,18 @@ model Estabelecimento {
 
   @@unique([empresaId, nome])
   @@index([empresaId])
+}
+
+// Chave da API aberta (folha, ERP, RH). Só o resumo (sha256) fica guardado: a chave aparece uma vez, ao criar.
+model ChaveApi {
+  id            String      @id @default(cuid())
+  consultoriaId String
+  consultoria   Consultoria @relation(fields: [consultoriaId], references: [id], onDelete: Cascade)
+  nome          String
+  prefixo       String      // começo da chave, para a pessoa reconhecer qual é
+  hash          String      @unique
+  ultimoUso     DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([consultoriaId])
 }

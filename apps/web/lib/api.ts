@@ -2,7 +2,7 @@ import { lerToken, sair, type Usuario } from './sessao';
 import { emPortugues } from './erros-pt';
 import { pedirAutorizacao, VOLTOU_PARA_CORRIGIR, type AvisoAntes } from './previa';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3101';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3101';
 
 // Todas as chamadas ao motor passam por aqui:
 // - sem conexão, a mensagem sai em português (o navegador diria só "Failed to fetch");
@@ -1374,6 +1374,14 @@ export const conta = {
   salvarAtalhos: (atalhos: string[]) => chamar<{ atalhos: string[] }>('PUT', '/conta/atalhos', { atalhos }),
   enviarLogo: (arq: File) => { const f = new FormData(); f.append('arquivo', arq); return chamar<unknown>('PUT', '/consultoria/logo', f); },
   integracoes: () => chamar<Integracoes>('GET', '/integracoes'),
+};
+
+// API aberta (folha, ERP, RH): a chave inteira só volta ao criar.
+export type ChaveApi = { id: string; nome: string; prefixo: string; ultimoUso: string | null; createdAt: string };
+export const chavesApi = {
+  listar: () => chamar<ChaveApi[]>('GET', '/conta/chaves-api'),
+  criar: (nome: string) => chamar<ChaveApi & { chave: string }>('POST', '/conta/chaves-api', { nome }),
+  excluir: (id: string) => chamar<{ ok: boolean }>('DELETE', `/conta/chaves-api/${id}`),
 };
 
 // Conferência entre documentos: o que não bate entre PGR, PCMSO, LTCAT, treinamentos, EPI, ASO e eSocial.
