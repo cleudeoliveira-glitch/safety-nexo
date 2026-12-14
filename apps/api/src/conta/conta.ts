@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, ConflictException, ForbiddenException, Get, Injectable, Module, NotFoundException, Put } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { IsBoolean, IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { ehAdminPlataforma } from '../admin/admin-plataforma';
 import { AuthModule } from '../auth/auth.module';
 import { AuthService } from '../auth/auth.service';
@@ -25,6 +25,12 @@ class ContaDto {
 class DoisFatoresDto {
   @IsBoolean() ligar!: boolean;
   @IsString() senha!: string;
+}
+
+class AtalhosDto {
+  @IsArray() @ArrayMaxSize(8, { message: 'Escolha no máximo 8 atalhos.' })
+  @IsString({ each: true }) @Matches(/^[a-z0-9-]{1,40}$/, { each: true, message: 'Atalho inválido.' })
+  atalhos!: string[];
 }
 
 class SenhaDto {
@@ -94,6 +100,19 @@ export class ContaService {
     return { ok: true, ...(await this.auth.novaSessao(u.id)) };
   }
 
+  // Atalhos do celular: só guarda a escolha e a ordem; quem sabe o que cada um abre é a tela.
+  async atalhos(sessao: SessaoUsuario) {
+    const u = await this.prisma.usuario.findUnique({ where: { id: sessao.sub }, select: { atalhos: true } });
+    if (!u) throw new NotFoundException('Conta não encontrada');
+    return { atalhos: u.atalhos };
+  }
+
+  async salvarAtalhos(sessao: SessaoUsuario, dto: AtalhosDto) {
+    const atalhos = [...new Set(dto.atalhos)].slice(0, 8);
+    await this.prisma.usuario.update({ where: { id: sessao.sub }, data: { atalhos } });
+    return { atalhos };
+  }
+
   // Verificação em duas etapas (código por e-mail). Pede a senha para ligar ou desligar.
   async doisFatores(sessao: SessaoUsuario, dto: DoisFatoresDto) {
     const u = await this.usuario(sessao.sub);
@@ -144,6 +163,8 @@ export class ContaController {
   @Get() ver(@Sessao() s: SessaoUsuario) { return this.conta.ver(s); }
   @Put() salvar(@Sessao() s: SessaoUsuario, @Body() d: ContaDto) { return this.conta.salvar(s, d); }
   @Put('senha') senha(@Sessao() s: SessaoUsuario, @Body() d: SenhaDto) { return this.conta.trocarSenha(s, d); }
+  @Get('atalhos') atalhos(@Sessao() s: SessaoUsuario) { return this.conta.atalhos(s); }
+  @Put('atalhos') salvarAtalhos(@Sessao() s: SessaoUsuario, @Body() d: AtalhosDto) { return this.conta.salvarAtalhos(s, d); }
   @Put('dois-fatores') doisFatores(@Sessao() s: SessaoUsuario, @Body() d: DoisFatoresDto) { return this.conta.doisFatores(s, d); }
 }
 

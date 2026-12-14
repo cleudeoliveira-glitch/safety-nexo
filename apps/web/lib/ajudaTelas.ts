@@ -25,7 +25,7 @@ export const GUIAS: GuiaTela[] = [
         passos: [
           'Escolha a empresa no alto do menu da esquerda (no celular, o menu abre pelo botão ☰).',
           'Olhe o círculo "Cadastro completo": é quanto do cadastro já foi preenchido. A meta é 100%.',
-          'Em "O que fazer hoje", cada linha diz o próximo passo. Vermelho é vencido, laranja é pendente.',
+          'Em "Minha rotina de hoje", cada linha diz o próximo passo. Vermelho é vencido, laranja é pendente.',
           'Em "Indicadores da empresa" você vê, em números, o que está em dia (ASO, EPI, treinamentos, DDS) e os acidentes do mês.',
           'Os módulos ficam no menu (no celular, no botão ☰). No celular, os botões grandes do topo abrem o que mais se usa em campo.',
         ],

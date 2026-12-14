@@ -9,14 +9,14 @@ import { ABRIR_AJUDA } from '@/components/AjudaDaTela';
 import { Icone, NomeIcone } from '@/components/Icone';
 import { CardNumero, classeCard } from '@/components/ui';
 import { PassoTour, Tour, useTourPrimeiraVez } from '@/components/Tour';
-import { buscarEmissoes, carregarPainel, Emissoes, Empresa, NumerosPainel, Painel, PainelSsma, ssma } from '@/lib/api';
+import { buscarEmissoes, carregarPainel, conta, Emissoes, Empresa, NumerosPainel, Painel, PainelSsma, ssma } from '@/lib/api';
 import { aoMudarFoco, empresasDaConta, escolherFoco, salvarFoco } from '@/lib/empresaFoco';
 import { ehEmpresa, lerToken, lerUsuario } from '@/lib/sessao';
 import { resolverEm } from '@/lib/menu';
 
 const passosTour: PassoTour[] = [
   { alvo: 'empresa', titulo: 'Escolha a empresa', texto: 'Cada empresa tem seus dados e documentos. Troque aqui para ver outra. Todos os módulos ficam no menu da esquerda.' },
-  { alvo: 'hoje', titulo: 'O que fazer hoje', texto: 'Aqui aparece o que falta para os documentos ficarem completos e o que está vencendo.' },
+  { alvo: 'hoje', titulo: 'Minha rotina de hoje', texto: 'Aqui aparece o que falta para os documentos ficarem completos e o que está vencendo.' },
   { alvo: 'saude', titulo: 'Cadastro completo', texto: 'Mostra quanto da empresa já está preenchido. A meta é 100%.' },
   { alvo: 'gerar', titulo: 'Gere o documento', texto: 'Com os dados completos, o PGR sai em PDF com a logo da empresa.' },
   { alvo: 'ajuda', titulo: 'Ajuda sempre à mão', texto: 'Toda tela tem o botão "Como usar esta tela?" no alto (no celular, o "Ajuda" na barra de cima). O "?" do lado de cada campo explica o que preencher. Tudo junto fica na Central de ajuda, no fim do menu.' },
@@ -119,7 +119,7 @@ function PainelInicial() {
       )}
 
       {!semEmpresa && <BotoesDoCampo base={empresaId ? base : ''} cliente={empresaCliente} />}
-      {/* Empresa recém-cadastrada, sem ninguém ainda: o "Meu dia" (DDS, PT, EPI) só confunde. Primeiro vem o "O que fazer hoje". */}
+      {/* Empresa recém-cadastrada, sem ninguém ainda: o "Meu dia" (DDS, PT, EPI) só confunde. Primeiro vem a "Minha rotina de hoje". */}
       {!semEmpresa && empresaId && !empresaCliente && (painel?.numeros?.colaboradores ?? 0) > 0 && <MeuDia empresaId={empresaId} />}
 
       {semEmpresa ? (
@@ -164,7 +164,7 @@ function PainelInicial() {
                       titulo="Cadastro completo"
                       ajuda={{
                         oQueE: 'Percentual dos itens já preenchidos: dados da empresa, GHEs, riscos, colaboradores e PGR em dia.',
-                        exemplo: '80% quer dizer que falta um dos cinco itens. Veja qual em "O que fazer hoje".',
+                        exemplo: '80% quer dizer que falta um dos cinco itens. Veja qual em "Minha rotina de hoje".',
                       }}
                     />
                   </p>
@@ -180,7 +180,7 @@ function PainelInicial() {
             <div id="hoje" data-tour="hoje" className="scroll-mt-20 rounded-2xl border border-border bg-white p-6 shadow-sm lg:col-span-2">
               <h2 className="flex items-center gap-2 text-lg font-semibold">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icone nome="lista" className="h-4 w-4" /></span>
-                O que fazer hoje
+                Minha rotina de hoje
               </h2>
               {!painel && <Esqueleto linhas={3} />}
               {painel && painel.pendencias.length === 0 && (
@@ -444,25 +444,117 @@ function Indicadores({ empresaId }: { empresaId: string }) {
   );
 }
 
-const botoesCampo: { nome: string; texto: string; icone: NomeIcone; rota: string; geral?: boolean; soConsultoria?: boolean }[] = [
-  { nome: 'Inspeção rápida com foto', texto: 'Até sem internet', icone: 'lupa', rota: '/campo?aba=inspecao', geral: true },
-  { nome: 'Inspeção por checklist', texto: 'Modelos das NRs e AEP', icone: 'lista', rota: '/operacao#checklist' },
-  { nome: 'DDS', texto: 'Tema e presença', icone: 'fala', rota: '/campo?aba=dds', geral: true },
-  { nome: 'Entrega de EPI', texto: 'Com o rosto', icone: 'cracha', rota: '/campo?aba=epi', geral: true },
-  { nome: 'APR', texto: 'Análise de risco', icone: 'escudo', rota: '/campo?aba=apr', geral: true },
-  { nome: 'Riscos dos GHEs', texto: 'Agentes e medidas', icone: 'alerta', rota: '#ghes', soConsultoria: true },
-  { nome: 'Plano de ação', texto: 'Quadro 5W2H', icone: 'check', rota: '/prevencao#acoes' },
-  { nome: 'Vencimentos', texto: 'O que vence', icone: 'calendario', rota: '#vencimentos', geral: true },
-  { nome: 'Calculadoras', texto: 'CIPA, SESMT e mais', icone: 'numero', rota: '/calculadoras', geral: true },
-  { nome: 'Slides de treinamento', texto: 'Prontos para usar', icone: 'livro', rota: '/material', geral: true },
+const botoesCampo: { id: string; nome: string; texto: string; icone: NomeIcone; rota: string; geral?: boolean; soConsultoria?: boolean }[] = [
+  { id: 'inspecao-foto', nome: 'Inspeção rápida com foto', texto: 'Até sem internet', icone: 'lupa', rota: '/campo?aba=inspecao', geral: true },
+  { id: 'inspecao-checklist', nome: 'Inspeção por checklist', texto: 'Modelos das NRs e AEP', icone: 'lista', rota: '/operacao#checklist' },
+  { id: 'dds', nome: 'DDS', texto: 'Tema e presença', icone: 'fala', rota: '/campo?aba=dds', geral: true },
+  { id: 'entrega-epi', nome: 'Entrega de EPI', texto: 'Com o rosto', icone: 'cracha', rota: '/campo?aba=epi', geral: true },
+  { id: 'apr', nome: 'APR', texto: 'Análise de risco', icone: 'escudo', rota: '/campo?aba=apr', geral: true },
+  { id: 'riscos-ghe', nome: 'Riscos dos GHEs', texto: 'Agentes e medidas', icone: 'alerta', rota: '#ghes', soConsultoria: true },
+  { id: 'plano-acao', nome: 'Plano de ação', texto: 'Quadro 5W2H', icone: 'check', rota: '/prevencao#acoes' },
+  { id: 'vencimentos', nome: 'Vencimentos', texto: 'O que vence', icone: 'calendario', rota: '#vencimentos', geral: true },
+  { id: 'calculadoras', nome: 'Calculadoras', texto: 'CIPA, SESMT e mais', icone: 'numero', rota: '/calculadoras', geral: true },
+  { id: 'slides', nome: 'Slides de treinamento', texto: 'Prontos para usar', icone: 'livro', rota: '/material', geral: true },
 ];
+const MAX_ATALHOS = 8;
+const CHAVE_ATALHOS = 'sn-atalhos';
+
+// Ordem guardada na conta (com cópia no aparelho para abrir sem internet). Vazia = todos, na ordem padrão.
+function ordenarAtalhos(ids: string[], disponiveis: typeof botoesCampo) {
+  if (!ids.length) return disponiveis;
+  const escolhidos = ids.map((id) => disponiveis.find((b) => b.id === id)).filter((b): b is (typeof botoesCampo)[number] => !!b);
+  return escolhidos.length ? escolhidos : disponiveis;
+}
 
 // No celular, a primeira coisa da tela: botões grandes para o que se faz em campo, nas cores da marca.
-// O primeiro (Inspeção rápida com foto) vem em destaque; os outros seguem o mesmo cartão branco do resto do sistema.
+// O primeiro da lista vem em destaque; os outros seguem o mesmo cartão branco do resto do sistema.
 // No computador some, porque lá o menu da esquerda e o acesso rápido já cumprem esse papel.
+// "Editar atalhos" deixa escolher até 8 e a ordem; fica guardado na conta.
 function BotoesDoCampo({ base, cliente }: { base: string; cliente: boolean }) {
-  const lista = botoesCampo.filter((b) => !(cliente && b.soConsultoria));
+  const disponiveis = botoesCampo.filter((b) => !(cliente && b.soConsultoria));
+  const [ids, setIds] = useState<string[]>([]);
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState<string[]>([]);
+  const [aviso, setAviso] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    try { const g = JSON.parse(localStorage.getItem(CHAVE_ATALHOS) || '[]'); if (Array.isArray(g)) setIds(g.filter((x) => typeof x === 'string')); } catch { /* sem cópia no aparelho */ }
+    conta.atalhos().then((r) => { setIds(r.atalhos); localStorage.setItem(CHAVE_ATALHOS, JSON.stringify(r.atalhos)); }).catch(() => { /* sem internet: fica a cópia do aparelho */ });
+  }, []);
+
+  const lista = ordenarAtalhos(ids, disponiveis);
   const href = (b: (typeof botoesCampo)[number]) => (b.geral ? b.rota : base ? `${base}${b.rota}` : '/empresas/nova');
+
+  const abrirEdicao = () => {
+    setRascunho((ids.length ? lista : disponiveis.slice(0, MAX_ATALHOS)).map((b) => b.id));
+    setAviso('');
+    setEditando(true);
+  };
+  const alternar = (id: string) => {
+    setAviso('');
+    setRascunho((r) => {
+      if (r.includes(id)) return r.filter((x) => x !== id);
+      if (r.length >= MAX_ATALHOS) { setAviso(`Dá para escolher até ${MAX_ATALHOS}. Tire um antes de pôr outro.`); return r; }
+      return [...r, id];
+    });
+  };
+  const mover = (id: string, passo: -1 | 1) => setRascunho((r) => {
+    const i = r.indexOf(id); const j = i + passo;
+    if (i < 0 || j < 0 || j >= r.length) return r;
+    const n = [...r]; [n[i], n[j]] = [n[j], n[i]]; return n;
+  });
+  const gravar = async (novos: string[]) => {
+    if (salvando) return;
+    setSalvando(true); setAviso('');
+    try {
+      const r = await conta.salvarAtalhos(novos);
+      setIds(r.atalhos); localStorage.setItem(CHAVE_ATALHOS, JSON.stringify(r.atalhos)); setEditando(false);
+    } catch (e) {
+      setAviso((e as Error).message || 'Não consegui salvar agora. Confira a internet e tente de novo.');
+    } finally { setSalvando(false); }
+  };
+
+  if (editando) {
+    const nomeDe = (id: string) => disponiveis.find((b) => b.id === id);
+    const fora = disponiveis.filter((b) => !rascunho.includes(b.id));
+    return (
+      <section className="mb-5 rounded-2xl border border-border bg-white p-4 shadow-sm md:hidden" aria-label="Editar atalhos">
+        <h2 className="font-semibold text-primary">Editar atalhos</h2>
+        <p className="mt-1 text-sm text-text/65">Escolha até {MAX_ATALHOS} e a ordem. O primeiro fica em destaque. Fica guardado na sua conta.</p>
+        <ol className="mt-3 space-y-2">
+          {rascunho.map((id, i) => { const b = nomeDe(id); if (!b) return null; return (
+            <li key={id} className="flex items-center gap-2 rounded-xl border border-border p-2">
+              <span className="w-5 text-center text-sm font-semibold text-text/55">{i + 1}</span>
+              <Icone nome={b.icone} className="h-5 w-5 text-primary" />
+              <span className="flex-1 text-sm font-medium">{b.nome}</span>
+              <button type="button" onClick={() => mover(id, -1)} disabled={i === 0} aria-label={`Subir ${b.nome}`} className="rounded-lg border border-border px-2 py-1 text-sm disabled:opacity-30">↑</button>
+              <button type="button" onClick={() => mover(id, 1)} disabled={i === rascunho.length - 1} aria-label={`Descer ${b.nome}`} className="rounded-lg border border-border px-2 py-1 text-sm disabled:opacity-30">↓</button>
+              <button type="button" onClick={() => alternar(id)} aria-label={`Tirar ${b.nome}`} className="rounded-lg border border-border px-2 py-1 text-sm text-red-700">Tirar</button>
+            </li>
+          ); })}
+        </ol>
+        {fora.length > 0 && (
+          <>
+            <p className="mt-4 text-sm font-medium text-text/70">Outros atalhos</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {fora.map((b) => (
+                <button key={b.id} type="button" onClick={() => alternar(b.id)} className="rounded-full border border-border px-3 py-1.5 text-sm">+ {b.nome}</button>
+              ))}
+            </div>
+          </>
+        )}
+        {aviso && <p className="mt-3 text-sm text-red-700" role="alert">{aviso}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => gravar(rascunho)} disabled={salvando || !rascunho.length} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{salvando ? 'Salvando...' : 'Salvar'}</button>
+          <button type="button" onClick={() => setEditando(false)} className="rounded-xl border border-border px-4 py-2 text-sm">Cancelar</button>
+          <button type="button" onClick={() => gravar([])} disabled={salvando} className="ml-auto text-sm text-text/60 underline">Voltar ao padrão</button>
+        </div>
+        {!rascunho.length && <p className="mt-2 text-xs text-text/55">Deixe pelo menos um atalho, ou use “Voltar ao padrão”.</p>}
+      </section>
+    );
+  }
+
   const [primeiro, ...resto] = lista;
   return (
     <section className="mb-5 md:hidden" aria-label="Atalhos do campo">
@@ -476,7 +568,7 @@ function BotoesDoCampo({ base, cliente }: { base: string; cliente: boolean }) {
       </Link>
       <div className="mt-3 grid grid-cols-2 gap-3">
         {resto.map((b) => (
-          <Link key={b.nome} href={href(b)} className="flex min-h-[104px] flex-col justify-between rounded-2xl border border-border bg-white p-4 shadow-sm active:scale-[0.98] active:border-primary/40">
+          <Link key={b.id} href={href(b)} className="flex min-h-[104px] flex-col justify-between rounded-2xl border border-border bg-white p-4 shadow-sm active:scale-[0.98] active:border-primary/40">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-[#168a7f] text-white shadow-sm"><Icone nome={b.icone} className="h-5 w-5" /></span>
             <span>
               <span className="block font-semibold leading-tight text-primary">{b.nome}</span>
@@ -484,6 +576,9 @@ function BotoesDoCampo({ base, cliente }: { base: string; cliente: boolean }) {
             </span>
           </Link>
         ))}
+      </div>
+      <div className="mt-2 text-right">
+        <button type="button" onClick={abrirEdicao} className="text-sm font-medium text-primary underline">Editar atalhos</button>
       </div>
     </section>
   );

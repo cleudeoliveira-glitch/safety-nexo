@@ -56,7 +56,7 @@ export class RelatorioMensalService {
       this.prisma.relato.findMany({ where: { empresaId, criadoEm: noMes }, select: { status: true } }),
       this.prisma.cat.findMany({ where: { empresaId, dataHora: noMes }, select: { tipoAcidente: true, houveAfastamento: true } }),
       this.prisma.atestado.findMany({ where: { empresaId, inicio: noMes }, select: { dias: true } }),
-      this.painel.montar(consultoriaId, empresaId, hoje).catch(() => null),
+      this.painel.montar(consultoriaId, empresaId, hoje, false).catch(() => null),
       this.conferencia.conferir(consultoriaId, empresaId, hoje).catch(() => null),
       this.prisma.entregaEpi.findMany({ where: { devolvidoEm: null, vidaUtilDias: { gte: 7 }, colaborador: { empresaId, dataDesligamento: null } }, select: { dataEntrega: true, vidaUtilDias: true } }),
     ]);
