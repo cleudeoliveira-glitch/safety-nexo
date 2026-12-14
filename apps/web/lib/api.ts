@@ -47,6 +47,7 @@ function verificarSessao(res: Response) {
 
 export type Empresa = {
   id: string;
+  exemplo?: boolean; // empresa de demonstração (fictícia, não conta no plano)
   razaoSocial: string;
   cnpj: string;
   cnae: string | null;
@@ -187,6 +188,7 @@ export const copiarDadosDe = (empresaId: string, d: { origemId: string; gheIds?:
 export const atualizarGhe = (empresaId: string, gheId: string, dados: DadosGhe) => chamar<Ghe>('PUT', `/empresas/${empresaId}/ghes/${gheId}`, dados);
 export const copiarGhe = (empresaId: string, gheId: string) => chamar<Ghe>('POST', `/empresas/${empresaId}/ghes/${gheId}/copiar`);
 export const excluirGhe = (empresaId: string, gheId: string) => chamar<{ ok: boolean; nome: string }>('DELETE', `/empresas/${empresaId}/ghes/${gheId}`);
+export const criarEmpresaExemplo = () => chamar<Empresa>('POST', '/empresas/exemplo');
 export const excluirEmpresa = (empresaId: string, confirmacao: string) => chamar<{ ok: boolean }>('POST', `/empresas/${empresaId}/excluir`, { confirmacao });
 export const criarGhe = (empresaId: string, dados: DadosGhe) =>
   chamar<Ghe>('POST', `/empresas/${empresaId}/ghes`, dados);

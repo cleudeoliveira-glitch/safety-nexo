@@ -179,7 +179,7 @@ export class ReguaCobrancaService {
     const dia = hoje();
     const cobrancas = await this.prisma.cobranca.findMany({
       where: {
-        status: 'ABERTA', consultoria: { reguaCobranca: true, bloqueada: false },
+        status: 'ABERTA', consultoria: { reguaCobranca: true, bloqueada: false }, empresa: { exemplo: false },
         vencimento: { gte: new Date(dia.getTime() - 13 * DIA), lte: new Date(dia.getTime() + 3 * DIA) },
       },
       include: { consultoria: true, empresa: { include: { usuarios: { where: { papel: 'EMPRESA' }, select: { email: true } } } } },

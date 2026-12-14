@@ -50,6 +50,7 @@ export class AcessosService {
 
   async criar(consultoriaId: string, empresaId: string, dto: CriarAcessoDto) {
     const empresa = await this.empresa(consultoriaId, empresaId);
+    if (empresa.exemplo) throw new BadRequestException('A empresa de exemplo é fictícia: não dá para criar login nela.');
     const email = dto.email.toLowerCase().trim();
     if (await this.prisma.usuario.findUnique({ where: { email } })) throw new ConflictException('Já existe um login com este e-mail.');
     // Convite: senha aleatória que ninguém sabe, trocada pela pessoa no link.

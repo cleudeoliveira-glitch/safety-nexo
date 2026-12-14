@@ -32,7 +32,7 @@ export async function avisarResponsaveis(prisma: PrismaClient, agora = new Date(
     where: {
       status: { not: 'FEITA' }, responsavelEmail: { not: null }, prazo: { not: null, lte: new Date(agora.getTime() + 3 * DIA) },
       OR: [{ responsavelAvisadoEm: null }, { responsavelAvisadoEm: { lt: new Date(agora.getTime() - 6.5 * DIA) } }],
-      empresa: { consultoria: { bloqueada: false } },
+      empresa: { exemplo: false, consultoria: { bloqueada: false } },
     },
     select: { id: true, descricao: true, local: true, prazo: true, responsavel: true, responsavelEmail: true, empresa: { select: { razaoSocial: true, consultoria: { select: { nome: true } } } } },
     take: 500,

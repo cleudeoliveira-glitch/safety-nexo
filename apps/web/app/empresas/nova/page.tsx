@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import { buscarCnae, CnaeInfo, criarEmpresa, enviarLogoEmpresa, meuPlano, MeuPlano } from '@/lib/api';
 import { avisoCnpj } from '@/lib/documentosBr';
+import { BotaoEmpresaExemplo } from '@/components/EmpresaExemplo';
 import { CampoCnpj, CampoEndereco, preencherComCnpj } from '@/components/BuscaCepCnpj';
 import { montarEndereco } from '@/lib/buscaCepCnpj';
 
@@ -69,6 +70,7 @@ export default function NovaEmpresa() {
       <Link href="/" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary">← Voltar</Link>
       <h1 className="mt-4 text-3xl font-semibold text-primary">Nova empresa</h1>
       <p className="mt-1 text-text/60">Comece pelos dados básicos. Os documentos desta empresa vão sair com a logo dela no cabeçalho.</p>
+      <p className="mt-2 text-sm text-text/60">Quer ver o sistema funcionando antes? <BotaoEmpresaExemplo className="font-semibold text-primary underline disabled:opacity-60" texto="Abrir uma empresa de exemplo" /> (fictícia, não conta no plano).</p>
 
       {!planoLido ? (
         <p className="mt-8 text-sm text-text/60">Carregando…</p>

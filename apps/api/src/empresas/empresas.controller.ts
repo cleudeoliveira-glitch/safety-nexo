@@ -23,6 +23,12 @@ export class EmpresasController {
     return this.empresas.criar(consultoriaId, dto);
   }
 
+  // Empresa de demonstração do teste grátis (fictícia, não conta no plano).
+  @Post('exemplo')
+  criarExemplo(@ConsultoriaId() consultoriaId: string) {
+    return this.empresas.criarExemplo(consultoriaId);
+  }
+
   @PermiteEmpresa()
   @Get(':empresaId')
   buscar(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string) {

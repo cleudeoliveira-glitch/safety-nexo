@@ -52,7 +52,7 @@ export class AvisosService {
 
   async previa(consultoriaId: string) {
     const [empresas, usuario, normas, c] = await Promise.all([
-      this.prisma.empresa.findMany({ where: { consultoriaId }, select: { id: true }, orderBy: { razaoSocial: 'asc' } }),
+      this.prisma.empresa.findMany({ where: { consultoriaId, exemplo: false }, select: { id: true }, orderBy: { razaoSocial: 'asc' } }),
       this.prisma.usuario.findFirst({ where: { consultoriaId, papel: 'CONSULTORIA' }, orderBy: { createdAt: 'asc' }, select: { nome: true } }),
       this.normas.daConsultoria(consultoriaId),
       this.prisma.consultoria.findUnique({ where: { id: consultoriaId }, select: { avisosEmail: true } }),
@@ -69,7 +69,7 @@ export class AvisosService {
     if (!process.env.RESEND_API_KEY) throw new ServiceUnavailableException('Falta a chave RESEND_API_KEY no servidor para mandar e-mails.');
     const consultorias = await this.prisma.consultoria.findMany({
       where: { bloqueada: false, avisosEmail: true },
-      select: { id: true, empresas: { select: { id: true }, orderBy: { razaoSocial: 'asc' } }, usuarios: { select: { nome: true, email: true, papel: true, empresaId: true } } },
+      select: { id: true, empresas: { where: { exemplo: false }, select: { id: true }, orderBy: { razaoSocial: 'asc' } }, usuarios: { select: { nome: true, email: true, papel: true, empresaId: true } } },
     });
     let enviados = 0; let falhas = 0;
     for (const c of consultorias) {

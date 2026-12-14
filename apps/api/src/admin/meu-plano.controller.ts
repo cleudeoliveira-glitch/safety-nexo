@@ -33,7 +33,7 @@ export class MeuPlanoController {
   async ver(@ConsultoriaId() consultoriaId: string, @Sessao() sessao?: SessaoUsuario) {
     const c = await this.prisma.consultoria.findUnique({
       where: { id: consultoriaId },
-      include: { _count: { select: { empresas: true } }, usuarios: { select: { email: true } } },
+      include: { _count: { select: { empresas: { where: { exemplo: false } } } }, usuarios: { select: { email: true } } },
     });
     if (!c) throw new NotFoundException('Consultoria não encontrada.');
     // A consultoria do dono da plataforma usa tudo, sem plano e sem limite (mesma regra de empresas.service.ts).

@@ -5,6 +5,7 @@ import { MeuDia } from '@/components/MeuDia';
 import { useCallback, useEffect, useState } from 'react';
 import { Landing } from '@/components/Landing';
 import { CampoAjuda } from '@/components/CampoAjuda';
+import { BotaoEmpresaExemplo } from '@/components/EmpresaExemplo';
 import { ABRIR_AJUDA } from '@/components/AjudaDaTela';
 import { Icone, NomeIcone } from '@/components/Icone';
 import { CardNumero, classeCard } from '@/components/ui';
@@ -369,6 +370,10 @@ function BoasVindas({ cliente }: { cliente: boolean }) {
             <Icone nome="mais" /> Cadastrar a primeira empresa
           </Link>
           <p className="mt-3 text-sm text-white/70">Depois disso, todos os módulos do menu ficam liberados para ela.</p>
+          <div className="mt-4">
+            <BotaoEmpresaExemplo className="text-sm font-semibold text-white underline disabled:opacity-60" texto="Prefere ver antes uma empresa de exemplo pronta? Abrir o exemplo" />
+            <p className="text-xs text-white/60">Padaria fictícia, com riscos, exames e plano de ação. Não conta no plano e sai com um toque.</p>
+          </div>
         </>
       )}
     </section>

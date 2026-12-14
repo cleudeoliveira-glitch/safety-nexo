@@ -96,6 +96,8 @@ model Empresa {
   cipaRepresentante String?    // representante nomeado quando a empresa fica abaixo do Quadro I
   // Assistente de implantação: passos que a consultoria marcou como "Não se aplica" (ex.: responsaveis, exames).
   implantacaoNaoAplica String[] @default([])
+  // Empresa de demonstração (fictícia): não conta no plano, não manda e-mail nem eSocial, e os PDFs saem com a faixa de exemplo.
+  exemplo        Boolean      @default(false)
   createdAt      DateTime      @default(now())
   colaboradores  Colaborador[]
   ghes           Ghe[]

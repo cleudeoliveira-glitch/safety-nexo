@@ -112,6 +112,7 @@ export class EsocialService {
     montar: (id: Identificacao) => { xml: string; pendencias: string[] },
   ) {
     const empresa = await this.empresa(consultoriaId, empresaId);
+    if (empresa.exemplo) throw new BadRequestException('A empresa de exemplo é fictícia: nada dela vai para o eSocial.');
     const ambiente = (empresa.esocialAmbiente in AMBIENTES ? empresa.esocialAmbiente : 'PRODUCAO_RESTRITA') as Ambiente;
     const anteriores = await this.prisma.eventoEsocial.findMany({ where: { empresaId, tipo, referenciaId, ambiente }, orderBy: { createdAt: 'desc' } });
     if (anteriores.some((a) => a.status === 'ENVIADO')) throw new BadRequestException('Já existe um envio deste evento aguardando a resposta do governo. Veja a resposta antes de gerar outro.');
