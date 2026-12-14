@@ -600,7 +600,7 @@ export const etiquetasQr = (empresaId: string) => baixarPdf(`/empresas/${empresa
 export type DivisaoIt17 = { divisao: string; descricao: string; risco: 'BAIXO' | 'MEDIO' | 'ALTO' };
 export type ConfigEmergencia = {
   divisao: string; risco: 'BAIXO' | 'MEDIO' | 'ALTO'; populacaoPorPavimento: number[];
-  pontoEncontro?: string; rotasFuga?: string; contatos?: string; coordenador?: string;
+  pontoEncontro?: string; rotasFuga?: string; contatos?: string; coordenador?: string; uf?: string;
 };
 export type ControleEmergencia = { id: string; tipo: string; descricao: string; local: string | null; numero: string | null; validade: string | null };
 export type SituacaoEmergencia = {
@@ -923,12 +923,13 @@ export const formularioPs = {
 // ---------- SIPAT e 5S ----------
 export type AtividadeSipat = { id: string; data: string; horario: string; titulo: string; responsavel: string; local: string; duracaoMin: number; presentes: string[] };
 export type Sipat = { id: string; ano: number; tema: string; inicio: string; fim: string; atividades: AtividadeSipat[] };
-export type Senso = { id: string; nome: string; itens: string[] };
+export type Senso = { id: string; nome: string; itens: string[]; criterios?: [string, string, string][] };
 export type Auditoria5s = { id: string; setor: string; data: string; auditor: string; notas: Record<string, number>; observacoes: string | null; resultado: { porSenso: { id: string; nome: string; percentual: number }[]; total: number } };
 export const sipat = {
   listar: (e: string) => chamar<Sipat[]>('GET', `/empresas/${e}/sipat`),
   criar: (e: string, d: { ano: number; tema: string; inicio: string; fim: string }) => chamar<Sipat>('POST', `/empresas/${e}/sipat`, d),
   remover: (e: string, id: string) => chamar<{ ok: boolean }>('DELETE', `/empresas/${e}/sipat/${id}`),
+  sugestao: (e: string, id: string) => chamar<{ temRiscos: boolean; sugestoes: { data: string; titulo: string; motivo: string; conteudo: string }[] }>('GET', `/empresas/${e}/sipat/${id}/sugestao`),
   atividade: (e: string, id: string, d: Omit<AtividadeSipat, 'id' | 'presentes'>) => chamar<AtividadeSipat>('POST', `/empresas/${e}/sipat/${id}/atividades`, d),
   removerAtividade: (e: string, id: string, a: string) => chamar<{ ok: boolean }>('DELETE', `/empresas/${e}/sipat/${id}/atividades/${a}`),
   presenca: (e: string, id: string, a: string, presentes: string[]) => chamar<{ presentes: number }>('PUT', `/empresas/${e}/sipat/${id}/atividades/${a}/presenca`, { presentes }),

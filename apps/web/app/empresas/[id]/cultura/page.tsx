@@ -1,5 +1,6 @@
 'use client';
 
+import { CampoAjuda } from '@/components/CampoAjuda';
 import { NovoRegistro, useNovo } from '@/components/NovoRegistro';
 import { TopoTela } from '@/components/TopoTela';
 import { useAbaDoEndereco } from '@/lib/abaDoEndereco';
@@ -18,7 +19,20 @@ function AbaSipat({ empresaId, colaboradores, agir, baixar }: { empresaId: strin
   const novo = useNovo(lista.length === 0);
   const [presenca, setPresenca] = useState<{ sipat: string; ativ: string; marcados: Set<string> } | null>(null);
   const [chave, setChave] = useState(0);
+  const [sugestao, setSugestao] = useState<{ sipat: string; temRiscos: boolean; itens: { data: string; titulo: string; motivo: string }[] } | null>(null);
   const carregar = useCallback(async () => setLista(await sipat.listar(empresaId)), [empresaId]);
+  const sugerir = async (id: string) => {
+    if (sugestao?.sipat === id) return setSugestao(null);
+    const r = await sipat.sugestao(empresaId, id);
+    setSugestao({ sipat: id, temRiscos: r.temRiscos, itens: r.sugestoes });
+  };
+  // Leva a sugestão para o formulário: a pessoa completa horário, responsável e local.
+  const usar = (id: string, it: { data: string; titulo: string }) => {
+    const campo = (c: string) => document.getElementById(`${c}-${id}`) as HTMLInputElement | null;
+    const d = campo('sa-data'); const t = campo('sa-tit');
+    if (d) d.value = it.data;
+    if (t) { t.value = it.titulo; t.focus(); }
+  };
   useEffect(() => { carregar().catch(() => undefined); }, [carregar]);
   const fazer: Agir = async (f) => { await agir(async () => { const m = await f(); setChave((k) => k + 1); await carregar(); return m; }); };
 
@@ -76,6 +90,26 @@ function AbaSipat({ empresaId, colaboradores, agir, baixar }: { empresaId: strin
               ))}
             </ul>
           )}
+          <div className="mb-3">
+            <button type="button" className="text-sm font-semibold text-primary underline" onClick={() => sugerir(s.id).catch((e: Error) => agir(async () => { throw e; }))}>
+              {sugestao?.sipat === s.id ? 'Fechar sugestões' : 'Sugerir programação pelos riscos da empresa'}
+            </button>
+            {sugestao?.sipat === s.id && (
+              <div className="mt-2 rounded-card border border-border bg-background p-3 text-sm">
+                {!sugestao.itens.length
+                  ? <p className="text-text/60">{sugestao.temRiscos ? 'Os temas sugeridos já estão na programação.' : 'Cadastre os riscos nos GHEs para receber sugestões.'}</p>
+                  : <ul className="space-y-2">
+                      {sugestao.itens.map((it) => (
+                        <li key={it.data + it.titulo} className="flex flex-wrap items-center justify-between gap-2">
+                          <span><strong>{data(it.data)}</strong> · {it.titulo}<span className="block text-xs text-text/60">{it.motivo}</span></span>
+                          <button type="button" className="text-primary underline" onClick={() => usar(s.id, it)}>Usar no formulário</button>
+                        </li>
+                      ))}
+                    </ul>}
+                <p className="mt-2 text-xs text-text/60">Sugestão pelos riscos dos GHEs. Você completa horário, responsável e local. A CIPA promove a SIPAT todo ano (NR-05, item 5.3.1, alínea i).</p>
+              </div>
+            )}
+          </div>
           <form className="grid gap-3 md:grid-cols-6" onSubmit={(ev) => {
             ev.preventDefault(); const d = new FormData(ev.currentTarget);
             fazer(async () => { await sipat.atividade(empresaId, s.id, { data: texto(d, 'data'), horario: texto(d, 'horario'), titulo: texto(d, 'titulo'), responsavel: texto(d, 'resp'), local: texto(d, 'local'), duracaoMin: Number(texto(d, 'dur') || 60) }); return 'Atividade incluída.'; });
@@ -155,7 +189,9 @@ function Aba5s({ empresaId, ghes, agir, baixar }: { empresaId: string; ghes: Ghe
                   const k = `${s.id}-${i + 1}`;
                   return (
                     <li key={k} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                      <span className="min-w-0 flex-1">{item}</span>
+                      <span className="min-w-0 flex-1">{item}
+                        {s.criterios?.[i] && <CampoAjuda titulo={item} ajuda={{ oQueE: 'Critério da nota deste item (modelo próprio do Safety Nexo, 5S não é norma).', ondeAcho: `0 = ${s.criterios[i][0]}. 2 = ${s.criterios[i][1]}. 4 = ${s.criterios[i][2]}. Use 1 e 3 para o meio-termo.` }} />}
+                      </span>
                       <span className="flex gap-1" role="radiogroup" aria-label={item}>
                         {escala.map((o) => (
                           <button key={o.valor} type="button" title={o.rotulo} role="radio" aria-checked={notas[k] === o.valor} onClick={() => setNotas({ ...notas, [k]: o.valor })}

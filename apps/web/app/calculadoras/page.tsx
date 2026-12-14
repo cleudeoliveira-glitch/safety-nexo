@@ -9,6 +9,7 @@ import { Campo, CardNumero, Selecao } from '@/components/ui';
 import { dimensionarCipa } from '@/lib/calculos/cipa';
 import { dimensionarBrigada, TABELA_A1, CARGA_HORARIA } from '@/lib/calculos/brigada';
 import { dimensionarSesmt } from '@/lib/calculos/sesmt';
+import { avaliarCalor, QUADRO2 } from '@/lib/calculos/calor';
 import { ListaCalculosSalvos, ProvedorCalculos, SalvarCalculo } from '@/components/CalculosSalvos';
 
 // Calculadoras de SST: tudo é feito no próprio aparelho, então funciona até sem internet depois de aberto uma vez.
@@ -289,7 +290,60 @@ function CalcCalor() {
             conclusao="Comparar com o limite do Anexo 3 da NR-15 para a taxa metabólica da atividade." />
         </Resultado>
       )}
+      <CalorSessenta ibutgAtual={ibutg} />
     </>
+  );
+}
+
+// Anexo 3 da NR-15: IBUTG e taxa metabólica médios nos 60 minutos mais críticos, comparados com o Quadro 1.
+function CalorSessenta({ ibutgAtual }: { ibutgAtual: number | null }) {
+  type Linha = { minutos: string; ibutg: string; atividade: string };
+  const nova = (): Linha => ({ minutos: '', ibutg: ibutgAtual ? String(Math.round(ibutgAtual * 10) / 10) : '', atividade: '' });
+  const [linhas, setLinhas] = useState<Linha[]>([{ minutos: '60', ibutg: '', atividade: '' }]);
+  const mudar = (i: number, campo: keyof Linha, v: string) => setLinhas(linhas.map((l, j) => (j === i ? { ...l, [campo]: v } : l)));
+  const situacoes = linhas.map((l) => ({ minutos: num(l.minutos), ibutg: num(l.ibutg), m: l.atividade ? QUADRO2[Number(l.atividade)].w : 0 }));
+  const r = avaliarCalor(situacoes);
+  const grupos = [...new Set(QUADRO2.map((q) => q.grupo))];
+  return (
+    <div className="mt-6 border-t border-border pt-4">
+      <h3 className="font-semibold text-primary">Avaliação de 60 minutos (NR-15, Anexo 3)</h3>
+      <p className="mb-3 text-sm text-text/70">Divida os 60 minutos corridos mais críticos em situações: quanto tempo, o IBUTG medido e a atividade feita. O sistema calcula as médias ponderadas pelo tempo (NHO-06) e compara com o Quadro 1.</p>
+      <div className="space-y-3">
+        {linhas.map((l, i) => (
+          <div key={i} className="grid gap-2 rounded-card border border-border p-3 sm:grid-cols-[6rem_7rem_1fr_auto]">
+            <Campo id={`c60-min-${i}`} rotulo="Minutos" type="number" inputMode="decimal" value={l.minutos} onChange={(e) => mudar(i, 'minutos', e.target.value)} />
+            <Campo id={`c60-ib-${i}`} rotulo="IBUTG °C" type="number" inputMode="decimal" value={l.ibutg} onChange={(e) => mudar(i, 'ibutg', e.target.value)} />
+            <Selecao id={`c60-at-${i}`} rotulo="Atividade (Quadro 2)" value={l.atividade} onChange={(e) => mudar(i, 'atividade', e.target.value)}>
+              <option value="">Escolha a atividade mais parecida</option>
+              {grupos.map((g) => (
+                <optgroup key={g} label={g}>
+                  {QUADRO2.map((q, k) => q.grupo === g && <option key={k} value={k}>{q.atividade} ({q.w} W)</option>)}
+                </optgroup>
+              ))}
+            </Selecao>
+            {linhas.length > 1 && <button type="button" className="self-end pb-2 text-sm text-danger underline" onClick={() => setLinhas(linhas.filter((_, j) => j !== i))}>Tirar</button>}
+          </div>
+        ))}
+      </div>
+      <button type="button" className="mt-2 text-sm font-semibold text-primary underline" onClick={() => setLinhas([...linhas, nova()])}>+ Outra situação</button>
+      {r && (
+        <Resultado>
+          <CardNumero tom="total" rotulo="IBUTG médio" valor={`${fmt(r.ibutgMedio, 1)} °C`} detalhe={`em ${fmt(r.minutos, 0)} min`} icone="alerta" />
+          <CardNumero tom="ok" rotulo="Taxa metabólica média" valor={`${fmt(r.mMedio, 0)} W`} detalhe={r.limite !== null ? `limite do Quadro 1: ${fmt(r.limite, 1)} °C` : 'fora do Quadro 1'} icone="alerta" />
+          {r.minutos !== 60 && <p className="text-sm text-warning">As situações somam {fmt(r.minutos, 0)} minutos. O Anexo 3 pede os 60 minutos corridos mais críticos (item 2.4).</p>}
+          <p className={`text-sm font-semibold ${r.acima ? 'text-danger' : 'text-text'}`}>
+            {r.acima === null ? 'Taxa metabólica média acima de 606 W: o Quadro 1 não cobre. Reveja as atividades.'
+              : r.acima ? 'IBUTG médio acima do limite: exposição acima do limite de tolerância (insalubridade de grau médio, item 2.6).'
+              : 'IBUTG médio dentro do limite do Quadro 1.'}
+          </p>
+          <p className="text-xs text-text/60">Taxa metabólica entre duas linhas do Quadro 1: usamos a linha imediatamente acima, que tem o limite menor. Base: NR-15, Anexo 3 (Portaria SEPRT 1.359/2019), itens 2.2 a 2.4, e NHO-06.</p>
+          <SalvarCalculo tipo="CALOR" tituloSugerido="Calor: 60 minutos (Anexo 3)"
+            entradas={situacoes.filter((s) => s.minutos > 0).map((s, i) => ({ rotulo: `Situação ${i + 1}`, valor: `${fmt(s.minutos, 0)} min · IBUTG ${fmt(s.ibutg, 1)} °C · ${s.m} W` }))}
+            resultado={[{ rotulo: 'IBUTG médio', valor: `${fmt(r.ibutgMedio, 1)} °C` }, { rotulo: 'Taxa metabólica média', valor: `${fmt(r.mMedio, 0)} W` }, { rotulo: 'Limite (Quadro 1)', valor: r.limite !== null ? `${fmt(r.limite, 1)} °C` : 'fora do quadro' }]}
+            conclusao={r.acima === null ? 'Taxa metabólica fora do Quadro 1.' : r.acima ? 'Acima do limite de tolerância do Anexo 3 da NR-15.' : 'Dentro do limite de tolerância do Anexo 3 da NR-15.'} />
+        </Resultado>
+      )}
+    </div>
   );
 }
 
