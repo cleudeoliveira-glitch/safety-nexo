@@ -199,10 +199,11 @@ function AbaAcoes({ empresaId, empresa, consultoria, avisar, aoMudar }: { empres
     ev.preventDefault();
     const d = new FormData(ev.currentTarget);
     await agir(async () => {
-      const r = await prevencao.eficacia(empresaId, a.id, { severidade: String(d.get('sev')), probabilidade: String(d.get('prob')), observacao: String(d.get('obs') ?? '') || undefined });
+      const atualizarRisco = !!a.riscoId && d.get('atualizar') === 'on';
+      const r = await prevencao.eficacia(empresaId, a.id, { severidade: String(d.get('sev')), probabilidade: String(d.get('prob')), observacao: String(d.get('obs') ?? '') || undefined, atualizarRisco, novaAcaoSeIneficaz: d.get('nova') === 'on' });
       setAvaliando(null);
       return r;
-    }, a.riscoId ? 'Eficácia registrada. O risco no inventário já foi atualizado.' : 'Eficácia registrada.');
+    }, a.riscoId && d.get('atualizar') === 'on' ? 'Eficácia registrada. O risco no inventário foi atualizado.' : 'Eficácia registrada. O inventário não foi mexido.');
   }
 
   const agora = new Date(hoje());
@@ -257,6 +258,8 @@ function AbaAcoes({ empresaId, empresa, consultoria, avisar, aoMudar }: { empres
           <select name="sev" defaultValue={a.risco?.severidade ?? '3'} className={caixa} aria-label="Gravidade depois">{SEVERIDADES.map(([v, n]) => <option key={v} value={v}>Gravidade {v} · {n}</option>)}</select>
           <select name="prob" defaultValue="2" className={caixa} aria-label="Chance depois">{PROBABILIDADES.map(([v, n]) => <option key={v} value={v}>Chance {v} · {n}</option>)}</select>
           <input name="obs" className={caixa} placeholder="O que você viu? (opcional)" />
+          {a.riscoId && <label className="flex items-start gap-1.5 text-xs"><input type="checkbox" name="atualizar" defaultChecked className="mt-0.5" /> Levar essa nova classificação para o risco do GHE (muda o PGR na próxima emissão)</label>}
+          <label className="flex items-start gap-1.5 text-xs"><input type="checkbox" name="nova" defaultChecked className="mt-0.5" /> Se o risco não baixou, abrir uma nova ação para rever a medida</label>
           <div className="flex gap-1.5"><button type="submit" className={mini('primario')}>Salvar</button><button type="button" onClick={() => setAvaliando(null)} className={mini()}>Cancelar</button></div>
         </form>
       )}

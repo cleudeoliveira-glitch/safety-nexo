@@ -67,6 +67,7 @@ function MemoriaCipa({ cipa, empresaId, cliente }: { cipa: Cipa; empresaId: stri
         <li>Empregados no estabelecimento: <strong>{cipa.numFuncionarios || 'não informado'}</strong>, número informado nos dados da empresa
           {!cliente && <> (<a className="font-semibold text-primary underline" href={`/empresas/${empresaId}#dados`}>mudar</a>)</>}. Filial com outro CNPJ entra como outra empresa.</li>
         {cipa.faixa && cipa.grauRisco && <li>Faixa usada: <strong>{cipa.faixa} empregados</strong>, linha do grau {cipa.grauRisco} do Quadro I da NR-05.</li>}
+        <li>A CIPA é dimensionada por estabelecimento (NR-05, item 5.4.1). Se a empresa tem mais de um endereço, conte só os empregados deste local; cada filial com CNPJ próprio entra como outra empresa no sistema.</li>
         <li>Abaixo do Quadro I: representante nomeado (item 5.4.13), dispensado se a empresa for atendida por SESMT (5.4.13.1) ou for MEI (5.4.13.2).</li>
         <li>Norma: NR-05, Portaria MTP nº 422/2021, com a prevenção do assédio da Lei 14.457/2022.</li>
       </ul>

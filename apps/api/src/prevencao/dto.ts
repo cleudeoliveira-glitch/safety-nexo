@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { HIERARQUIA } from './hierarquia';
-import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsOptional, IsString, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsDateString, IsIn, IsOptional, IsString, Length, Matches, MaxLength, ValidateNested, IsBoolean } from 'class-validator';
 
 // DENUNCIA: canal de denúncia de assédio e abuso (Lei 14.457/2022 e NR-01). É sempre anônima e só a consultoria vê.
 export const TIPOS_RELATO = ['QUASE_ACIDENTE', 'CONDICAO_INSEGURA', 'ATO_INSEGURO', 'SUGESTAO', 'DENUNCIA'] as const;
@@ -38,6 +38,10 @@ export class EficaciaDto {
   @IsIn(['1', '2', '3', '4', '5']) severidade!: string;
   @IsIn(['1', '2', '3', '4', '5']) probabilidade!: string;
   @IsOptional() @IsString() @MaxLength(2000) observacao?: string;
+  // Levar a nova classificação para o inventário do GHE. Sem a marcação vem true (como antes).
+  @IsOptional() @IsBoolean() atualizarRisco?: boolean;
+  // Se a medida não baixou o risco, abrir uma nova ação para rever (NR-01, 1.5.5.2).
+  @IsOptional() @IsBoolean() novaAcaoSeIneficaz?: boolean;
 }
 
 export class AtualizarAcaoDto {

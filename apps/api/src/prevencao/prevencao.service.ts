@@ -216,16 +216,29 @@ export class PrevencaoService {
       const r = await this.prisma.gheRisco.findUnique({ where: { id: a.riscoId } });
       if (r) {
         antes = antes ?? `${grau5(r.severidade)}x${grau5(r.probabilidade)}`;
-        await this.prisma.gheRisco.update({ where: { id: r.id }, data: { severidade: d.severidade, probabilidade: d.probabilidade } });
+        // O inventário só muda quando a pessoa marca (a tela pergunta antes).
+        if (d.atualizarRisco !== false) await this.prisma.gheRisco.update({ where: { id: r.id }, data: { severidade: d.severidade, probabilidade: d.probabilidade } });
       }
     }
     const [sa, pa] = (antes ?? '').split('x');
     const eficaz = antes ? pontosRisco(d.severidade, d.probabilidade) < pontosRisco(sa, pa) : nivelRisco(d.severidade, d.probabilidade) === 'BAIXO';
     const nota = d.observacao?.trim() ? `Eficácia (${quem}): ${d.observacao.trim()}` : null;
-    return this.prisma.acaoCorretiva.update({
+    const avaliada = await this.prisma.acaoCorretiva.update({
       where: { id },
       data: { nivelAntes: antes, nivelDepois: depois, eficaz, verificadaEm: new Date(), ...(nota ? { observacao: [a.observacao, nota].filter(Boolean).join('\n') } : {}) },
     });
+    // Medida que não funcionou: a ação fica no histórico como "não eficaz" e uma nova entra no plano para rever (NR-01, 1.5.5.2).
+    if (!eficaz && d.novaAcaoSeIneficaz) {
+      const prazo = new Date(); prazo.setUTCHours(12, 0, 0, 0); prazo.setUTCDate(prazo.getUTCDate() + 30);
+      await this.prisma.acaoCorretiva.create({
+        data: {
+          empresaId, origem: 'MANUAL', origemId: a.id, origemTexto: 'Reavaliação: a medida anterior não baixou o risco',
+          descricao: `Rever a medida: "${a.descricao}" não baixou o risco (nível ${antes ?? '?'} → ${depois}).`.slice(0, 2000),
+          local: a.local, responsavel: a.responsavel, responsavelEmail: a.responsavelEmail, prazo, prioridade: 'ALTA', riscoId: a.riscoId, nivelAntes: depois,
+        },
+      });
+    }
+    return avaliada;
   }
 
   // Cria uma ação para cada risco moderado ou acima do inventário que ainda não tem ação aberta.

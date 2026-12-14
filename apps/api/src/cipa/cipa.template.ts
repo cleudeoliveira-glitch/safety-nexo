@@ -11,7 +11,7 @@ export function renderCipaHtml(moldura: Moldura, cipa: ReturnType<typeof situaca
       <h3>Enquadramento</h3>
       <p><strong>Grau de risco:</strong> ${cipa.grauRisco ?? 'não informado'} (NR-04) · <strong>Empregados no estabelecimento:</strong> ${cipa.numFuncionarios || 'não informado'}</p>
       <p><strong>Atendida por SESMT:</strong> ${cipa.atendidaSesmt ? 'sim' : 'não'} · <strong>Microempreendedor individual (MEI):</strong> ${cipa.mei ? 'sim' : 'não'}</p>
-      ${cipa.faixa && cipa.grauRisco ? `<p><strong>Memória de cálculo:</strong> grau de risco ${cipa.grauRisco}, faixa de ${cipa.faixa} empregados do Quadro I da NR-05. O número de empregados é o informado no cadastro da empresa.</p>` : ''}
+      ${cipa.faixa && cipa.grauRisco ? `<p><strong>Memória de cálculo:</strong> grau de risco ${cipa.grauRisco}, faixa de ${cipa.faixa} empregados do Quadro I da NR-05. O número de empregados é o informado no cadastro da empresa e vale para este estabelecimento: a CIPA é dimensionada por estabelecimento (NR-05, item 5.4.1).</p>` : ''}
     </section>`;
 
   let resultado = '';
