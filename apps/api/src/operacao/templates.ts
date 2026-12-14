@@ -100,9 +100,10 @@ export function aprHtml(moldura: Moldura, apr: { atividade: string; local: strin
     </section>
     <section>
       <h2>Conclusão e liberação</h2>
-      <div class="destaque-conclusao"><p>Com as ${apr.etapas.length} etapa(s) analisadas e as medidas de controle combinadas acima, a atividade pode
-      ser feita com segurança. Ela só começa depois que todas as medidas estiverem no lugar e a equipe tiver assinado a ciência. Se as
-      condições mudarem durante o serviço, o trabalho para e esta APR é refeita.</p></div>
+      <div class="destaque-conclusao"><p>Foram analisadas ${apr.etapas.length} etapa(s), com as medidas de controle combinadas acima. A atividade
+      só começa depois que o responsável conferir no local que todas as medidas estão implantadas e a equipe tiver assinado a ciência.
+      Esta análise não libera o serviço sozinha: a liberação é decisão de quem assina abaixo. Se as condições mudarem durante o serviço,
+      o trabalho para e esta APR é refeita.</p></div>
       <p class="liberacao">Atividade liberada em ____/____/________ às ____:____ &nbsp;&nbsp; ( &nbsp; ) Sim &nbsp; ( &nbsp; ) Não</p>
     </section>
     <div class="assinaturas">${assinatura(apr.responsavel, 'Responsável pela APR')}${assinatura('', 'Responsável pela área')}</div>`,
@@ -224,7 +225,7 @@ export function permissaoHtml(
       <div class="destaque-conclusao"><p>${
         checklist.some((c) => !c.ok)
           ? 'Ainda há verificações marcadas como "não". O serviço só pode ser liberado depois que elas forem resolvidas e conferidas de novo.'
-          : `Todas as verificações foram confirmadas. O serviço está liberado no local e no horário indicados acima, só para ${confinado ? 'os trabalhadores autorizados' : 'os executantes'} listados.`
+          : `Todas as verificações foram marcadas como atendidas. O serviço só fica liberado com a assinatura do emitente${confinado ? ' e do supervisor de entrada' : ' e do responsável pela área'}, depois da conferência no local, e vale só no local e no horário indicados acima, para ${confinado ? 'os trabalhadores autorizados' : 'os executantes'} listados.`
       } Qualquer mudança nas condições interrompe a liberação.</p></div>
     </section>
     <div class="assinaturas">

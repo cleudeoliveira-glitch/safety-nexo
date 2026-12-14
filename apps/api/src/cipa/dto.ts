@@ -6,6 +6,10 @@ export class CipaDto {
   atendidaSesmt?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  mei?: boolean;
+
+  @IsOptional()
   @IsDateString({}, { message: 'Informe a data de início do mandato.' })
   inicioMandato?: string;
 

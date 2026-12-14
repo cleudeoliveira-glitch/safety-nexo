@@ -59,3 +59,25 @@ export function calendarioCipa(inicioMandato: Date) {
     posse,
   };
 }
+
+// Nome da faixa do Quadro I em que o número de empregados cai, para a memória de cálculo.
+export function faixaQuadroI(empregados: number): string {
+  if (empregados > 10000) return 'acima de 10.000';
+  const i = FAIXAS.findIndex((limite) => empregados <= limite);
+  const de = i <= 0 ? 0 : FAIXAS[i - 1] + 1;
+  return `${de.toLocaleString('pt-BR')} a ${FAIXAS[i].toLocaleString('pt-BR')}`;
+}
+
+// O que a empresa precisa ter, depois de responder as perguntas (NR-05):
+// CIPA pelo Quadro I; abaixo dele, representante nomeado (5.4.13), salvo se atendida por SESMT (5.4.13.1) ou MEI (5.4.13.2).
+// Sem grau de risco ou sem número de empregados, não há conclusão: o que falta aparece no lugar.
+export type Conclusao = 'SEM_GRAU' | 'SEM_EMPREGADOS' | 'CIPA' | 'REPRESENTANTE' | 'SESMT' | 'MEI';
+
+export function conclusaoCipa(d: Dimensionamento, empregados: number, respostas: { atendidaSesmt: boolean; mei: boolean }): Conclusao {
+  if (d.situacao === 'SEM_GRAU') return 'SEM_GRAU';
+  if (!(empregados > 0)) return 'SEM_EMPREGADOS';
+  if (d.situacao === 'CIPA') return 'CIPA';
+  if (respostas.mei) return 'MEI';
+  if (respostas.atendidaSesmt) return 'SESMT';
+  return 'REPRESENTANTE';
+}

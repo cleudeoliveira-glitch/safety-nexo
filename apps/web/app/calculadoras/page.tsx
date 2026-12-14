@@ -106,7 +106,7 @@ function CalcCipa({ base }: { base: Base | null }) {
             </div>
           )}
           {r.situacao === 'CIPA' && <p className="text-sm">A empresa indica o mesmo número de efetivos e suplentes (paridade). Total da CIPA: <strong>{(r.efetivos + r.suplentes) * 2} pessoas</strong>.</p>}
-          {r.situacao === 'REPRESENTANTE' && <div className="card-pendente rounded-card p-4 text-sm">Não precisa montar CIPA. A empresa nomeia <strong>1 representante da NR-05</strong> (item 5.4.13). A CIPA passa a ser obrigatória a partir de {r.minimoParaCipa} empregados neste grau.</div>}
+          {r.situacao === 'REPRESENTANTE' && <div className="card-pendente rounded-card p-4 text-sm">Não precisa montar CIPA. A empresa nomeia <strong>1 representante da NR-05</strong> (item 5.4.13). Não precisa do representante se for atendida por SESMT (item 5.4.13.1) ou se for MEI (item 5.4.13.2). A CIPA passa a ser obrigatória a partir de {r.minimoParaCipa} empregados neste grau.</div>}
           <SalvarCalculo tipo="CIPA" tituloSugerido="Dimensionamento da CIPA"
             entradas={[{ rotulo: 'Grau de risco', valor: `Grau ${grau}` }, { rotulo: 'Empregados no estabelecimento', valor: String(empregados) }]}
             resultado={r.situacao === 'CIPA'

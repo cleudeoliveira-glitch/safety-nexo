@@ -9,12 +9,16 @@ export function renderCipaHtml(moldura: Moldura, cipa: ReturnType<typeof situaca
   const base = `
     <section>
       <h3>Enquadramento</h3>
-      <p><strong>Grau de risco:</strong> ${cipa.grauRisco ?? 'não informado'} (NR-04) · <strong>Empregados no estabelecimento:</strong> ${cipa.numFuncionarios}</p>
+      <p><strong>Grau de risco:</strong> ${cipa.grauRisco ?? 'não informado'} (NR-04) · <strong>Empregados no estabelecimento:</strong> ${cipa.numFuncionarios || 'não informado'}</p>
+      <p><strong>Atendida por SESMT:</strong> ${cipa.atendidaSesmt ? 'sim' : 'não'} · <strong>Microempreendedor individual (MEI):</strong> ${cipa.mei ? 'sim' : 'não'}</p>
+      ${cipa.faixa && cipa.grauRisco ? `<p><strong>Memória de cálculo:</strong> grau de risco ${cipa.grauRisco}, faixa de ${cipa.faixa} empregados do Quadro I da NR-05. O número de empregados é o informado no cadastro da empresa.</p>` : ''}
     </section>`;
 
-  let resultado: string;
-  if (d.situacao === 'SEM_GRAU') {
+  let resultado = '';
+  if (cipa.conclusao === 'SEM_GRAU') {
     resultado = '<p class="alerta">Informe o grau de risco da empresa para dimensionar a CIPA.</p>';
+  } else if (cipa.conclusao === 'SEM_EMPREGADOS') {
+    resultado = '<p class="alerta">Informe o número de empregados do estabelecimento para dimensionar a CIPA.</p>';
   } else if (d.situacao === 'CIPA') {
     resultado = `
       <section>
@@ -28,13 +32,15 @@ export function renderCipaHtml(moldura: Moldura, cipa: ReturnType<typeof situaca
           </tbody>
         </table>
       </section>`;
-  } else {
+  } else if (d.situacao === 'REPRESENTANTE') {
     resultado = `
       <section>
         <h3>Resultado</h3>
         <p>A empresa está abaixo do Quadro I da NR-05 (CIPA obrigatória a partir de ${d.minimoParaCipa} empregados neste grau de risco).</p>
         <p>${
-          cipa.atendidaSesmt
+          cipa.conclusao === 'MEI'
+            ? 'Como a empresa é microempreendedor individual (MEI), está dispensada de nomear o representante (item 5.4.13.2).'
+            : cipa.conclusao === 'SESMT'
             ? 'Como a empresa é atendida por SESMT, ele cumpre as atribuições da CIPA (item 5.4.13.1).'
             : `A organização deve nomear um representante entre os empregados para auxiliar nas ações de prevenção (item 5.4.13).
                <br><strong>Representante nomeado:</strong> ${escape(cipa.representante ?? 'não informado')}`
@@ -65,14 +71,18 @@ export function renderCipaHtml(moldura: Moldura, cipa: ReturnType<typeof situaca
 
   const nome = escape(empresa);
   const encaminhamentos =
-    d.situacao === 'SEM_GRAU'
+    cipa.conclusao === 'SEM_GRAU'
       ? ['informar o grau de risco da empresa (NR-04) no cadastro para concluir o dimensionamento.']
+      : cipa.conclusao === 'SEM_EMPREGADOS'
+      ? ['informar no cadastro o número de empregados do estabelecimento para concluir o dimensionamento.']
+      : cipa.conclusao === 'MEI'
+      ? ['rever o enquadramento se a empresa deixar de ser MEI ou passar a ter mais empregados.']
       : d.situacao === 'CIPA'
         ? [
             c ? `publicar o edital de convocação da eleição até ${data(c.convocacaoAte)};` : 'definir a data de início do mandato para montar o calendário da eleição;',
             'indicar os representantes da organização, entre eles o presidente da comissão;',
             'fazer a eleição dos representantes dos empregados por voto secreto e registrar em ata;',
-            'dar posse aos eleitos e fazer o treinamento da CIPA (NR-05, item 5.7) antes ou logo após a posse;',
+            'fazer o treinamento da CIPA (NR-05, item 5.7) antes da posse; na primeira CIPA da empresa, em até 30 dias depois da posse;',
             'manter o calendário de reuniões mensais e guardar as atas.',
           ]
         : cipa.atendidaSesmt
@@ -108,11 +118,13 @@ export function renderCipaHtml(moldura: Moldura, cipa: ReturnType<typeof situaca
       {
         titulo: 'Conclusão e encaminhamentos',
         html: `<div class="destaque-conclusao">${p(
-          d.situacao === 'SEM_GRAU'
+          cipa.conclusao === 'SEM_GRAU'
             ? 'O dimensionamento ainda não pode ser concluído porque falta o grau de risco da empresa.'
+            : cipa.conclusao === 'SEM_EMPREGADOS'
+            ? 'O dimensionamento ainda não pode ser concluído porque falta o número de empregados do estabelecimento.'
             : d.situacao === 'CIPA'
               ? `A ${nome} deve manter CIPA com ${d.efetivos} membro(s) efetivo(s) e ${d.suplentes} suplente(s) de cada lado, empregados e organização.`
-              : `A ${nome} não precisa constituir CIPA, ${cipa.atendidaSesmt ? 'porque é atendida por SESMT' : 'mas deve ter um representante nomeado para a prevenção'}.`,
+              : `A ${nome} não precisa constituir CIPA, ${cipa.conclusao === 'MEI' ? 'e, por ser MEI, está dispensada do representante' : cipa.conclusao === 'SESMT' ? 'porque é atendida por SESMT' : 'mas deve ter um representante nomeado para a prevenção'}.`,
         )}</div>
         ${p('Próximos passos:')}${lista(encaminhamentos)}`,
       },

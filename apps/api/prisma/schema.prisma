@@ -91,6 +91,7 @@ model Empresa {
   responsavelTecnicoUf       String?
   esocialAmbiente            String  @default("PRODUCAO_RESTRITA") // PRODUCAO_RESTRITA (testes) ou PRODUCAO
   atendidaSesmt   Boolean      @default(false) // com SESMT, ele cumpre o papel da CIPA (NR-05, 5.4.13.1)
+  mei             Boolean      @default(false) // microempreendedor individual: dispensado do representante (NR-05, 5.4.13.2)
   cipaInicioMandato DateTime?  // início do mandato atual da CIPA (ou do representante nomeado)
   cipaRepresentante String?    // representante nomeado quando a empresa fica abaixo do Quadro I
   createdAt      DateTime      @default(now())

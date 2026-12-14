@@ -135,7 +135,10 @@ export type Cipa = {
   grauRisco: number | null;
   numFuncionarios: number;
   atendidaSesmt: boolean;
+  mei: boolean;
   representante: string | null;
+  conclusao: 'SEM_GRAU' | 'SEM_EMPREGADOS' | 'CIPA' | 'REPRESENTANTE' | 'SESMT' | 'MEI';
+  faixa: string | null;
   dimensionamento:
     | { situacao: 'SEM_GRAU' }
     | { situacao: 'REPRESENTANTE'; minimoParaCipa: number }
@@ -247,7 +250,7 @@ export const gerarRelatorioPcmso = (empresaId: string, ano: number) =>
   baixarPdf(`/empresas/${empresaId}/documentos/pcmso/relatorio/${ano}`, 'relatório analítico do PCMSO');
 
 export const buscarCipa = (empresaId: string) => chamar<Cipa>('GET', `/empresas/${empresaId}/cipa`);
-export const salvarCipa = (empresaId: string, dados: { atendidaSesmt?: boolean; inicioMandato?: string; representante?: string }) =>
+export const salvarCipa = (empresaId: string, dados: { atendidaSesmt?: boolean; mei?: boolean; inicioMandato?: string; representante?: string }) =>
   chamar<Cipa>('PUT', `/empresas/${empresaId}/cipa`, dados);
 export const gerarCipa = (empresaId: string) => baixarPdf(`/empresas/${empresaId}/cipa/pdf`, 'dimensionamento da CIPA');
 
