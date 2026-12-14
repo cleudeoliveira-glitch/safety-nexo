@@ -26,3 +26,43 @@ export function aplicarTrabalhadoresDigitados<G extends GheComFuncoes>(empresa: 
 export const ehDigitado = (g: object) => !!(g as { digitado?: boolean }).digitado;
 
 export type LinhaFuncao = { funcao: string; ghe: string; quantidade: number | null; nomes?: string[] };
+
+// Conferência do número de trabalhadores: de onde vem cada número e qual vale nos documentos.
+export type ContagemTrabalhadores = {
+  declarados: number; // número informado no cadastro da empresa (vale para CIPA e SESMT: NR-05 e NR-04 contam empregados do estabelecimento)
+  cadastrados: number; // colaboradores ativos cadastrados
+  cadastradosSemGhe: number; // ativos sem GHE: entram no total, mas não aparecem em nenhum grupo
+  digitados: number; // soma das quantidades escritas nas funções dos GHEs sem cadastro
+  ghesDigitados: number;
+  funcoesSemQuantidade: number; // funções de GHE sem cadastro que ainda não têm quantidade
+  total: number; // o número que sai em todos os documentos (PGR, PCMSO, LTCAT, laudos e programas)
+  origem: 'CADASTRO' | 'DIGITADO' | 'MISTO' | 'DECLARADO';
+  divergente: boolean; // total diferente do declarado
+};
+
+// Mesma regra do PGR: cadastrados ativos + digitados nos GHEs sem cadastro; sem nada disso, o declarado.
+// Chamar depois de aplicarTrabalhadoresDigitados.
+export function contarTrabalhadores(
+  empresa: { numFuncionarios: number; ghes: { funcoes: unknown }[] },
+  ativos: { gheId: string | null }[],
+): ContagemTrabalhadores {
+  const digitadosGhes = empresa.ghes.filter(ehDigitado);
+  const digitados = digitadosGhes.reduce((t, g) => t + quantidadeDigitada(g), 0);
+  const funcoesSemQuantidade = digitadosGhes.reduce((t, g) => t + lerFuncoes(g.funcoes).filter((f) => f.quantidade == null).length, 0);
+  const cadastrados = ativos.length;
+  const contados = cadastrados + digitados;
+  const declarados = empresa.numFuncionarios || 0;
+  const total = contados || declarados;
+  const origem = !contados ? 'DECLARADO' : cadastrados && digitados ? 'MISTO' : cadastrados ? 'CADASTRO' : 'DIGITADO';
+  return {
+    declarados,
+    cadastrados,
+    cadastradosSemGhe: ativos.filter((a) => !a.gheId).length,
+    digitados,
+    ghesDigitados: digitadosGhes.length,
+    funcoesSemQuantidade,
+    total,
+    origem,
+    divergente: declarados > 0 && total !== declarados,
+  };
+}

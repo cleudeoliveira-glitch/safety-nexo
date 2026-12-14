@@ -27,6 +27,12 @@ export class DocumentosController {
     return this.antes.conferir(consultoriaId, empresaId, tipo as DocConferido);
   }
 
+  // Quadro "Conferência de trabalhadores" da aba Dados da empresa.
+  @Get('conferencia-trabalhadores')
+  conferenciaTrabalhadores(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string) {
+    return this.antes.conferenciaTrabalhadores(consultoriaId, empresaId);
+  }
+
   @Recurso('documentos', 'O LTCAT')
   @Post('ltcat')
   async gerarLtcat(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string, @Res() res: Response) {

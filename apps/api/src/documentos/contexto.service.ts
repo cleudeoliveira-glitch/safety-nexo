@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { emPrevia, planoAtual, temRecurso } from '../common/plano';
 import { LogosService } from '../logos/logos.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { aplicarTrabalhadoresDigitados } from './trabalhadores';
+import { aplicarTrabalhadoresDigitados, contarTrabalhadores } from './trabalhadores';
 
 // Junta o que todo documento precisa: empresa, GHEs, logos e a próxima versão.
 @Injectable()
@@ -25,6 +25,10 @@ export class ContextoDocumentoService {
     });
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
     aplicarTrabalhadoresDigitados(empresa);
+    // Um número só de trabalhadores em todos os documentos (capa, identificação e texto).
+    // empresa.numFuncionarios continua sendo o declarado: a CIPA (NR-05) e o SESMT (NR-04) usam ele.
+    const ativos = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true } });
+    const contagem = contarTrabalhadores(empresa, ativos);
 
     // Emissões anteriores: viram o histórico de revisões no próprio documento.
     const historico = await this.prisma.documento.findMany({ where: { empresaId, tipo }, orderBy: { versao: 'asc' }, select: { versao: true, geradoEm: true, mudancas: true } });
@@ -39,7 +43,7 @@ export class ContextoDocumentoService {
       : null;
     const consultoria = { nome: empresa.consultoria.nome, logo: temRecurso(plano, 'logoConsultoria') ? await this.logos.comoDataUri(empresa.consultoria.logoPath) : null, responsavel };
 
-    return { empresa, versao, historico, logoEmpresa, consultoria, geradoEm: new Date() };
+    return { empresa, versao, historico, logoEmpresa, consultoria, geradoEm: new Date(), trabalhadores: contagem.total, contagem };
   }
 
   async registrar(empresaId: string, tipo: string, versao: number, geradoEm: Date, validadeMeses: number, extras?: { retrato?: object; mudancas?: string }) {

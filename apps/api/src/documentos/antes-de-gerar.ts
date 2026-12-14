@@ -4,7 +4,7 @@ import { examesPelosRiscos } from '../empresas/exames-por-risco';
 import { lerFuncoes, nomeGhe } from '../empresas/ghe-ambiente';
 import { PrismaService } from '../prisma/prisma.service';
 import { nivelRisco } from './nivel-risco';
-import { aplicarTrabalhadoresDigitados, ehDigitado } from './trabalhadores';
+import { aplicarTrabalhadoresDigitados, ContagemTrabalhadores, contarTrabalhadores, ehDigitado, quantidadeDigitada } from './trabalhadores';
 import { ehAgenteLtcat } from './ltcat.template';
 import { compararRetratos, lerRetrato, tirarRetrato } from './retrato';
 
@@ -14,6 +14,22 @@ import { compararRetratos, lerRetrato, tirarRetrato } from './retrato';
 export type AvisoAntes = { tipo: 'FALTA' | 'ATENCAO' | 'INFO'; texto: string; corrigir: string };
 export const DOCUMENTOS_CONFERIDOS = ['pgr', 'pcmso', 'ltcat'] as const;
 export type DocConferido = (typeof DOCUMENTOS_CONFERIDOS)[number];
+
+// Quadro de conferência dos trabalhadores (aba Dados da empresa): de onde vem cada número.
+export type ConferenciaTrabalhadores = ContagemTrabalhadores & {
+  ghes: { id: string; nome: string; origem: 'CADASTRO' | 'DIGITADO'; trabalhadores: number; semFuncao: boolean }[];
+};
+
+// Aviso de divergência entre o número declarado da empresa e o que sai nos documentos.
+export function avisoDivergencia(c: ContagemTrabalhadores): AvisoAntes | null {
+  if (!c.divergente) return null;
+  const partes = [c.cadastrados && `${c.cadastrados} cadastrado(s) e ativo(s)`, c.digitados && `${c.digitados} digitado(s) nas funções dos GHEs`].filter(Boolean).join(' + ');
+  return {
+    tipo: 'ATENCAO',
+    texto: `A empresa declarou ${c.declarados} trabalhador(es), mas o documento vai sair com ${c.total} (${partes}). A CIPA continua usando os ${c.declarados} declarados.`,
+    corrigir: 'Cadastro da empresa, aba Dados: veja o quadro "Conferência de trabalhadores" e acerte o número declarado, as quantidades das funções ou o cadastro de colaboradores.',
+  };
+}
 
 const lista = (l: string[], max = 3) => `${l.slice(0, max).join(', ')}${l.length > max ? ` e mais ${l.length - max}` : ''}`;
 // Mesma regra da conferência: "Audiometria tonal" e "Audiometria ocupacional" contam como o mesmo exame.
@@ -36,6 +52,8 @@ export class AntesDeGerarService {
     });
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
     aplicarTrabalhadoresDigitados(empresa);
+    const ativos = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true } });
+    const divergencia = avisoDivergencia(contarTrabalhadores(empresa, ativos));
     const avisos: AvisoAntes[] = [];
     const add = (tipo: AvisoAntes['tipo'], texto: string, corrigir: string) => avisos.push({ tipo, texto, corrigir });
     const ghes = empresa.ghes;
@@ -103,8 +121,30 @@ export class AntesDeGerarService {
       if (semEficacia.length) add('ATENCAO', `${qt(semEficacia.length, 'risco', 'riscos')} com EPI sem dizer se ele é eficaz: ${lista(semEficacia)}.`, 'O PPP e o S-2240 dependem dessa resposta.');
     }
 
-    if (empresa._count.colaboradores) add('ATENCAO', `${qt(empresa._count.colaboradores, 'colaborador sem GHE fica', 'colaboradores sem GHE ficam')} fora do documento.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
+    if (empresa._count.colaboradores) add('ATENCAO', `${qt(empresa._count.colaboradores, 'colaborador sem GHE entra', 'colaboradores sem GHE entram')} no total de trabalhadores, mas não aparece(m) em nenhum grupo nem no inventário de riscos.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
+    if (divergencia) avisos.push(divergencia);
     const ordem = { FALTA: 0, ATENCAO: 1, INFO: 2 };
     return avisos.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
+  }
+
+  // Conferência: declarados x cadastrados x digitados, e o número que sai nos documentos.
+  async conferenciaTrabalhadores(consultoriaId: string, empresaId: string): Promise<ConferenciaTrabalhadores> {
+    const empresa = await this.prisma.empresa.findFirst({
+      where: { id: empresaId, consultoriaId },
+      include: { ghes: { orderBy: { nome: 'asc' }, select: { id: true, nome: true, codigo: true, funcoes: true, _count: { select: { colaboradores: { where: { dataDesligamento: null } } } } } } },
+    });
+    if (!empresa) throw new NotFoundException('Empresa não encontrada');
+    aplicarTrabalhadoresDigitados(empresa);
+    const ativos = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true } });
+    return {
+      ...contarTrabalhadores(empresa, ativos),
+      ghes: empresa.ghes.map((g) => ({
+        id: g.id,
+        nome: nomeGhe(g),
+        origem: ehDigitado(g) ? 'DIGITADO' : 'CADASTRO',
+        trabalhadores: ehDigitado(g) ? quantidadeDigitada(g) : g._count.colaboradores,
+        semFuncao: !lerFuncoes(g.funcoes).length,
+      })),
+    };
   }
 }

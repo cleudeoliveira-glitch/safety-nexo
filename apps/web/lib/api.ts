@@ -249,6 +249,15 @@ export const gerarRelatorioMensal = (empresaId: string, mes: string) =>
 export const gerarRelatorioPcmso = (empresaId: string, ano: number) =>
   baixarPdf(`/empresas/${empresaId}/documentos/pcmso/relatorio/${ano}`, 'relatório analítico do PCMSO');
 
+// Quadro "Conferência de trabalhadores": declarado x cadastrado x digitado, e o número que sai nos documentos.
+export type ConferenciaTrabalhadores = {
+  declarados: number; cadastrados: number; cadastradosSemGhe: number; digitados: number; ghesDigitados: number;
+  funcoesSemQuantidade: number; total: number; origem: 'CADASTRO' | 'DIGITADO' | 'MISTO' | 'DECLARADO'; divergente: boolean;
+  ghes: { id: string; nome: string; origem: 'CADASTRO' | 'DIGITADO'; trabalhadores: number; semFuncao: boolean }[];
+};
+export const buscarConferenciaTrabalhadores = (empresaId: string) =>
+  chamar<ConferenciaTrabalhadores>('GET', `/empresas/${empresaId}/documentos/conferencia-trabalhadores`);
+
 export const buscarCipa = (empresaId: string) => chamar<Cipa>('GET', `/empresas/${empresaId}/cipa`);
 export const salvarCipa = (empresaId: string, dados: { atendidaSesmt?: boolean; mei?: boolean; inicioMandato?: string; representante?: string }) =>
   chamar<Cipa>('PUT', `/empresas/${empresaId}/cipa`, dados);

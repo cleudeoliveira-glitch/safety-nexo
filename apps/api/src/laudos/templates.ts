@@ -71,7 +71,7 @@ function blocoPericulosidade(g: GheLaudo): string {
 
 export function laudoHtml(moldura: Moldura, ghes: GheLaudo[], partes: { insalubridade: boolean; periculosidade: boolean }, responsavel: Responsavel, extras: ExtrasDoc): string {
   const nomeEmpresa = escape(extras.empresa.razaoSocial);
-  const total = ghes.reduce((t, g) => t + g.colaboradores, 0) || extras.empresa.numFuncionarios;
+  const total = extras.empresa.numFuncionarios // total da empresa, igual em todos os documentos (inclui quem ainda está sem GHE);
   const doQue = [partes.insalubridade && 'insalubridade', partes.periculosidade && 'periculosidade'].filter(Boolean).join(' e ');
   const blocos = ghes
     .map(
@@ -220,7 +220,7 @@ export function pgrtrHtml(
   extras: ExtrasDoc & { responsavel: Responsavel; acoes: AcaoPgrtr[] },
 ): string {
   const nomeEmpresa = escape(extras.empresa.razaoSocial);
-  const total = ghes.reduce((t, g) => t + g.colaboradores, 0) || extras.empresa.numFuncionarios;
+  const total = extras.empresa.numFuncionarios // total da empresa, igual em todos os documentos (inclui quem ainda está sem GHE);
   const inventario = ghes
     .map(
       (g) => `
