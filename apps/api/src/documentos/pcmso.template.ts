@@ -63,7 +63,7 @@ function blocoGhe(ghe: GhePcmso): string {
 export function renderPcmsoHtml(moldura: Moldura, medico: Medico, ghes: GhePcmso[], extras: ExtrasPcmso): string {
   const e = extras.empresa;
   const nomeEmpresa = escape(e.razaoSocial);
-  const total = ghes.reduce((t, g) => t + g.colaboradores, 0) || e.numFuncionarios;
+  const total = e.numFuncionarios // total da empresa, igual em todos os documentos (inclui quem ainda está sem GHE);
   const medicoTexto = medico.nome ? `${escape(medico.nome)}${medico.crm ? `, CRM ${escape(medico.crm)}` : ''}` : '<span class="falta">médico responsável não informado</span>';
   const prazoDemissional = (e.grauRisco ?? 3) <= 2 ? 135 : 90;
 

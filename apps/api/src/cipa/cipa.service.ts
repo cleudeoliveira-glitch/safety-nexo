@@ -3,25 +3,32 @@ import { ContextoDocumentoService } from '../documentos/contexto.service';
 import { PdfService } from '../documentos/pdf.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { renderCipaHtml } from './cipa.template';
-import { calendarioCipa, dimensionarCipa } from './dimensionamento';
+import { calendarioCipa, conclusaoCipa, dimensionarCipa, faixaQuadroI } from './dimensionamento';
 import { CipaDto } from './dto';
 
 type EmpresaCipa = {
   grauRisco: number | null;
   numFuncionarios: number;
   atendidaSesmt: boolean;
+  mei?: boolean;
   cipaInicioMandato: Date | null;
   cipaRepresentante: string | null;
 };
 
 // Junta dimensionamento e calendário: o painel e o PDF usam a mesma conta.
 export function situacaoCipa(empresa: EmpresaCipa) {
+  const dimensionamento = dimensionarCipa(empresa.grauRisco, empresa.numFuncionarios);
+  const mei = !!empresa.mei;
   return {
     grauRisco: empresa.grauRisco,
     numFuncionarios: empresa.numFuncionarios,
     atendidaSesmt: empresa.atendidaSesmt,
+    mei,
     representante: empresa.cipaRepresentante,
-    dimensionamento: dimensionarCipa(empresa.grauRisco, empresa.numFuncionarios),
+    dimensionamento,
+    // Resposta final, depois das perguntas sobre SESMT e MEI, e a faixa do Quadro I usada na conta.
+    conclusao: conclusaoCipa(dimensionamento, empresa.numFuncionarios, { atendidaSesmt: empresa.atendidaSesmt, mei }),
+    faixa: empresa.numFuncionarios > 0 ? faixaQuadroI(empresa.numFuncionarios) : null,
     calendario: empresa.cipaInicioMandato ? calendarioCipa(empresa.cipaInicioMandato) : null,
   };
 }
@@ -50,6 +57,7 @@ export class CipaService {
       where: { id: empresaId },
       data: {
         atendidaSesmt: dto.atendidaSesmt,
+        mei: dto.mei,
         cipaInicioMandato: dto.inicioMandato === undefined ? undefined : new Date(dto.inicioMandato),
         cipaRepresentante: dto.representante === undefined ? undefined : dto.representante.trim() || null,
       },

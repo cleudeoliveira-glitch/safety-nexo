@@ -17,7 +17,9 @@ export class LtcatService {
   ) {}
 
   async gerarPdf(consultoriaId: string, empresaId: string) {
-    const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm } = await this.contexto.carregar(consultoriaId, empresaId, 'LTCAT');
+    const { empresa: cadastro, versao, historico, logoEmpresa, consultoria, geradoEm, trabalhadores } = await this.contexto.carregar(consultoriaId, empresaId, 'LTCAT');
+    // Número de trabalhadores igual ao do PGR e dos demais documentos (cadastrados + digitados; sem nada, o declarado).
+    const empresa = { ...cadastro, numFuncionarios: trabalhadores };
     const proximaRevisao = new Date(geradoEm);
     proximaRevisao.setMonth(proximaRevisao.getMonth() + 12);
     const colaboradores = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true, cargo: true } });

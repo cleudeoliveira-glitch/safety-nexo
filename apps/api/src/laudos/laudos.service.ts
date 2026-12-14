@@ -38,7 +38,9 @@ export class LaudosService {
   }
 
   async laudo(consultoriaId: string, empresaId: string, tipo: TipoLaudo) {
-    const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm } = await this.contexto.carregar(consultoriaId, empresaId, tipo);
+    const { empresa: cadastro, versao, historico, logoEmpresa, consultoria, geradoEm, trabalhadores } = await this.contexto.carregar(consultoriaId, empresaId, tipo);
+    // Número de trabalhadores igual ao do PGR e dos demais documentos (cadastrados + digitados; sem nada, o declarado).
+    const empresa = { ...cadastro, numFuncionarios: trabalhadores };
     const colaboradores = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true, cargo: true } });
     const html = laudoHtml(
       { titulo: TITULOS[tipo], logoEmpresa, consultoria, infos: this.infos(empresa, versao, geradoEm), aviso: AVISO_LAUDO, capa: capaDe(tipo, empresa, versao, geradoEm, [responsavelTecnico(empresa)]) },
@@ -62,7 +64,9 @@ export class LaudosService {
   }
 
   async pgrtr(consultoriaId: string, empresaId: string) {
-    const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm } = await this.contexto.carregar(consultoriaId, empresaId, 'PGRTR');
+    const { empresa: cadastro, versao, historico, logoEmpresa, consultoria, geradoEm, trabalhadores } = await this.contexto.carregar(consultoriaId, empresaId, 'PGRTR');
+    // Número de trabalhadores igual ao do PGR e dos demais documentos (cadastrados + digitados; sem nada, o declarado).
+    const empresa = { ...cadastro, numFuncionarios: trabalhadores };
     const acoes = await this.prisma.acaoCorretiva.findMany({ where: { empresaId, NOT: { status: 'FEITA', feitaEm: { lt: new Date(geradoEm.getTime() - 365 * 24 * 3600 * 1000) } } }, orderBy: [{ status: 'asc' }, { prazo: 'asc' }] });
     const titulo = 'Programa de Gerenciamento de Riscos no Trabalho Rural (PGRTR)';
     const html = pgrtrHtml(
@@ -88,7 +92,9 @@ export class LaudosService {
 
   // PCA (ruído no nível de ação ou acima) e PPR (respirador no EPI ou químico no nível de ação), a partir dos riscos dos GHEs.
   async programa(consultoriaId: string, empresaId: string, tipo: 'PCA' | 'PPR') {
-    const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm } = await this.contexto.carregar(consultoriaId, empresaId, tipo);
+    const { empresa: cadastro, versao, historico, logoEmpresa, consultoria, geradoEm, trabalhadores: totalTrabalhadores } = await this.contexto.carregar(consultoriaId, empresaId, tipo);
+    // Número de trabalhadores igual ao do PGR e dos demais documentos (cadastrados + digitados; sem nada, o declarado).
+    const empresa = { ...cadastro, numFuncionarios: totalTrabalhadores };
     const titulo = tipo === 'PCA' ? 'Programa de Conservação Auditiva (PCA)' : 'Programa de Proteção Respiratória (PPR)';
     const entra = (r: (typeof empresa.ghes)[number]['riscos'][number]) => {
       const na = nivelDeAcao(r);

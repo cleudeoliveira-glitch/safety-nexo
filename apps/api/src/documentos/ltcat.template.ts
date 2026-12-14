@@ -78,7 +78,7 @@ function periculosidadeDo(g: GheLtcat): string {
 export function renderLtcatHtml(moldura: Moldura, ghes: GheLtcat[], responsavel: Responsavel, extras: ExtrasLtcat): string {
   const e = extras.empresa;
   const nomeEmpresa = escape(e.razaoSocial);
-  const total = ghes.reduce((t, g) => t + g.colaboradores, 0) || e.numFuncionarios;
+  const total = e.numFuncionarios // total da empresa, igual em todos os documentos (inclui quem ainda está sem GHE);
   const conclusaoLinhas = ghes.map((g) => {
     const nocivos = g.agentes.filter((a) => a.aposentadoriaEspecial);
     return `<tr><td>${escape(g.nome)}</td><td>${g.cargos.length ? g.cargos.map(escape).join(', ') : '—'}</td>

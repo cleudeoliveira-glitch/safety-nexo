@@ -55,6 +55,7 @@ import {
 import { EscolhaTabela } from '@/components/EscolhaTabela';
 import { ehEmpresa } from '@/lib/sessao';
 import { DimensionamentoCipa } from '@/components/DimensionamentoCipa';
+import { ConferenciaTrabalhadores } from '@/components/ConferenciaTrabalhadores';
 import { TopoTela } from '@/components/TopoTela';
 import { BotaoExcluir } from '@/components/BotaoExcluir';
 import { CopiarDados } from '@/components/CopiarDados';
@@ -280,6 +281,7 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
             dica="Só um resumo. O ambiente de cada setor é descrito no próprio GHE, logo abaixo." />
           <div className="flex items-end justify-end md:col-span-3"><Botao type="submit">Salvar dados</Botao></div>
         </form>
+        {!cliente && <ConferenciaTrabalhadores empresaId={empresaId} atualizar={empresa} />}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-xs text-text/60">Excluir apaga a empresa e tudo dela: GHEs, colaboradores, ASOs, documentos e registros. Não dá para desfazer. Antes, baixe o que precisa guardar (prontuários e laudos ficam guardados por 20 anos).</p>
           <button type="button" className="rounded-card border border-danger px-4 py-2 text-sm font-semibold text-danger hover:bg-danger hover:text-white"

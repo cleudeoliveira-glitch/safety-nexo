@@ -445,20 +445,20 @@ function Indicadores({ empresaId }: { empresaId: string }) {
 }
 
 const botoesCampo: { nome: string; texto: string; icone: NomeIcone; rota: string; geral?: boolean; soConsultoria?: boolean }[] = [
-  { nome: 'Inspeção', texto: 'Com foto, até sem internet', icone: 'lupa', rota: '/campo?aba=inspecao', geral: true },
-  { nome: 'Inspeção', texto: 'NRs e AEP', icone: 'lista', rota: '/operacao#checklist' },
+  { nome: 'Inspeção rápida com foto', texto: 'Até sem internet', icone: 'lupa', rota: '/campo?aba=inspecao', geral: true },
+  { nome: 'Inspeção por checklist', texto: 'Modelos das NRs e AEP', icone: 'lista', rota: '/operacao#checklist' },
   { nome: 'DDS', texto: 'Tema e presença', icone: 'fala', rota: '/campo?aba=dds', geral: true },
   { nome: 'Entrega de EPI', texto: 'Com o rosto', icone: 'cracha', rota: '/campo?aba=epi', geral: true },
   { nome: 'APR', texto: 'Análise de risco', icone: 'escudo', rota: '/campo?aba=apr', geral: true },
-  { nome: 'Riscos', texto: 'GHEs e agentes', icone: 'alerta', rota: '#ghes', soConsultoria: true },
+  { nome: 'Riscos dos GHEs', texto: 'Agentes e medidas', icone: 'alerta', rota: '#ghes', soConsultoria: true },
   { nome: 'Plano de ação', texto: 'Quadro 5W2H', icone: 'check', rota: '/prevencao#acoes' },
   { nome: 'Vencimentos', texto: 'O que vence', icone: 'calendario', rota: '#vencimentos', geral: true },
   { nome: 'Calculadoras', texto: 'CIPA, SESMT e mais', icone: 'numero', rota: '/calculadoras', geral: true },
-  { nome: 'Slides', texto: 'Treinamentos prontos', icone: 'livro', rota: '/material', geral: true },
+  { nome: 'Slides de treinamento', texto: 'Prontos para usar', icone: 'livro', rota: '/material', geral: true },
 ];
 
 // No celular, a primeira coisa da tela: botões grandes para o que se faz em campo, nas cores da marca.
-// O primeiro (Inspeção) vem em destaque; os outros seguem o mesmo cartão branco do resto do sistema.
+// O primeiro (Inspeção rápida com foto) vem em destaque; os outros seguem o mesmo cartão branco do resto do sistema.
 // No computador some, porque lá o menu da esquerda e o acesso rápido já cumprem esse papel.
 function BotoesDoCampo({ base, cliente }: { base: string; cliente: boolean }) {
   const lista = botoesCampo.filter((b) => !(cliente && b.soConsultoria));

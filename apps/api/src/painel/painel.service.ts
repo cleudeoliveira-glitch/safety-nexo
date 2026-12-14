@@ -1,6 +1,7 @@
 import { ondeResolver } from './onde-resolver';
 import { trocaPrevista } from '../estoque/vida-util';
 import { grau5 } from '../documentos/nivel-risco';
+import { lerFuncoes } from '../empresas/ghe-ambiente';
 import { gatilhosRevisaoPgr } from '../conferencia/revisao';
 import { situacaoAfastamento } from '../saude/saude.service';
 import { alertasInss } from '../conectores/absenteismo';
@@ -55,6 +56,12 @@ export class PainelService {
     const pendencias: Pendencia[] = [];
     const ghesSemRisco = empresa.ghes.filter((g) => g._count.riscos === 0).length;
     const semColaboradores = empresa.colaboradores.length === 0;
+    // Quem só elabora os documentos informa a quantidade por função no GHE (NR-01 1.5.7.3.2 não pede lista nominal).
+    // Com todos os GHEs assim, o cadastro individual não se aplica e não vira pendência.
+    const porQuantidade = semColaboradores && empresa.ghes.length > 0 && empresa.ghes.every((g) => {
+      const funcoes = lerFuncoes(g.funcoes);
+      return funcoes.length > 0 && funcoes.every((f) => f.quantidade != null);
+    });
 
     // Cada item vale uma parte do percentual. Sem "falta", o item conta mas não vira tarefa,
     // para não repetir o que um item anterior já pede.
@@ -76,7 +83,7 @@ export class PainelService {
             : undefined,
       },
       {
-        ok: !semColaboradores && empresa.colaboradores.every((c) => c.gheId),
+        ok: porQuantidade || (!semColaboradores && empresa.colaboradores.every((c) => c.gheId)),
         falta: semColaboradores
           ? { titulo: 'Cadastre os colaboradores', detalhe: 'Eles entram no PGR pelo GHE' }
           : { titulo: 'Vincule os colaboradores a um GHE', detalhe: 'Todo colaborador precisa estar em um GHE' },
@@ -302,11 +309,12 @@ export class PainelService {
   }
 
   private pendenciasDaCipa(empresa: Parameters<typeof situacaoCipa>[0], hoje: Date): Pendencia[] {
-    const { dimensionamento: d, calendario: c, atendidaSesmt, representante } = situacaoCipa(empresa);
+    const { dimensionamento: d, calendario: c, conclusao, representante } = situacaoCipa(empresa);
     const data = (x: Date) => x.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 
     if (d.situacao === 'REPRESENTANTE') {
-      if (atendidaSesmt || representante) return [];
+      // Atendida por SESMT, MEI ou sem número de empregados: não há representante a cobrar.
+      if (conclusao !== 'REPRESENTANTE' || representante) return [];
       return [{ titulo: 'Nomeie o representante da NR-05', detalhe: 'A empresa não precisa de CIPA, mas precisa de um representante', nivel: 'pendente' }];
     }
     if (d.situacao !== 'CIPA') return [];

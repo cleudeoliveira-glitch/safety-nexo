@@ -1,0 +1,64 @@
+// Um número só de trabalhadores em todos os documentos, e o aviso quando ele não bate com o declarado.
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { aplicarTrabalhadoresDigitados, contarTrabalhadores } from '../src/documentos/trabalhadores';
+import { avisoDivergencia } from '../src/documentos/antes-de-gerar';
+import { dimensionarCipa } from '../src/cipa/dimensionamento';
+
+type Ghe = { funcoes: unknown; _count: { colaboradores: number }; digitado?: boolean };
+const empresa = (numFuncionarios: number, ghes: Ghe[]) => {
+  const e = { numFuncionarios, ghes };
+  aplicarTrabalhadoresDigitados(e);
+  return e;
+};
+const ativos = (comGhe: number, semGhe = 0) => [...Array(comGhe).fill({ gheId: 'g1' }), ...Array(semGhe).fill({ gheId: null })];
+
+test('4 declarados, ninguém cadastrado e nenhum GHE: documentos usam os 4 declarados, sem aviso', () => {
+  const c = contarTrabalhadores(empresa(4, []), []);
+  assert.equal(c.total, 4);
+  assert.equal(c.origem, 'DECLARADO');
+  assert.equal(c.divergente, false);
+  assert.equal(avisoDivergencia(c), null);
+});
+
+test('50 declarados e 10 cadastrados: documentos com 10, aviso de divergência, CIPA continua com 50', () => {
+  const e = empresa(50, [{ funcoes: [{ nome: 'Operador' }], _count: { colaboradores: 10 } }]);
+  const c = contarTrabalhadores(e, ativos(10));
+  assert.equal(c.total, 10);
+  assert.equal(c.origem, 'CADASTRO');
+  assert.equal(c.divergente, true);
+  const aviso = avisoDivergencia(c);
+  assert.equal(aviso?.tipo, 'ATENCAO');
+  assert.match(aviso!.texto, /declarou 50/);
+  assert.match(aviso!.texto, /sair com 10/);
+  // CIPA usa o declarado do estabelecimento (NR-05), não o total dos documentos.
+  assert.equal(dimensionarCipa(3, e.numFuncionarios).situacao, 'CIPA');
+});
+
+test('50 declarados e 50 cadastrados: sem aviso', () => {
+  const c = contarTrabalhadores(empresa(50, [{ funcoes: [], _count: { colaboradores: 50 } }]), ativos(50));
+  assert.equal(c.total, 50);
+  assert.equal(c.divergente, false);
+});
+
+test('Misto: GHE com cadastro, GHE digitado e gente sem GHE somam no mesmo total', () => {
+  const e = empresa(60, [
+    { funcoes: [{ nome: 'Soldador', quantidade: 9 }], _count: { colaboradores: 30 } },
+    { funcoes: [{ nome: 'Pintor', quantidade: 20 }, { nome: 'Ajudante' }], _count: { colaboradores: 0 } },
+  ]);
+  const c = contarTrabalhadores(e, ativos(30, 5));
+  assert.equal(c.cadastrados, 35);
+  assert.equal(c.cadastradosSemGhe, 5);
+  assert.equal(c.digitados, 20);
+  assert.equal(c.funcoesSemQuantidade, 1);
+  assert.equal(c.total, 55);
+  assert.equal(c.origem, 'MISTO');
+  assert.equal(c.divergente, true);
+});
+
+test('Só digitado, igual ao declarado: sem aviso', () => {
+  const c = contarTrabalhadores(empresa(12, [{ funcoes: [{ nome: 'Pedreiro', quantidade: 12 }], _count: { colaboradores: 0 } }]), []);
+  assert.equal(c.total, 12);
+  assert.equal(c.origem, 'DIGITADO');
+  assert.equal(avisoDivergencia(c), null);
+});

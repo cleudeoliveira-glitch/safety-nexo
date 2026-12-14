@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { renderPgrHtml } from './pgr.template';
 import { lerAmbiente, lerFuncoes, nomeGhe, textoAmbiente } from '../empresas/ghe-ambiente';
 import { cidadeDoEndereco } from './secoes';
-import { ehDigitado, LinhaFuncao, quantidadeDigitada } from './trabalhadores';
+import { ehDigitado, LinhaFuncao } from './trabalhadores';
 import { compararRetratos, lerRetrato, resumoParaHistorico, tirarRetrato } from './retrato';
 
 @Injectable()
@@ -19,7 +19,7 @@ export class PgrService {
   ) {}
 
   async gerarPdf(consultoriaId: string, empresaId: string): Promise<{ pdf: Buffer; versao: number }> {
-    const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm } = await this.contexto.carregar(consultoriaId, empresaId, 'PGR');
+    const { empresa, versao, historico, logoEmpresa, consultoria, geradoEm, trabalhadores } = await this.contexto.carregar(consultoriaId, empresaId, 'PGR');
     const [colaboradores, terceiros] = await Promise.all([
       this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { nome: true, cargo: true, ghe: { select: { nome: true } } }, orderBy: { nome: 'asc' } }),
       this.prisma.terceiro.findMany({ where: { empresaId, OR: [{ fim: null }, { fim: { gte: geradoEm } }] }, select: { razaoSocial: true, servico: true }, orderBy: { razaoSocial: 'asc' } }),
@@ -42,10 +42,7 @@ export class PgrService {
         porFuncao.set(chave, atual);
       }
     }
-    // Um número só no documento inteiro (capa, identificação e texto): os cadastrados e ativos mais a soma digitada nos GHEs sem cadastro.
-    // Sem nada disso ainda, vale o número que a empresa informou.
-    const contados = colaboradores.length + ghesDigitados.reduce((t, g) => t + quantidadeDigitada(g), 0);
-    const trabalhadores = contados || empresa.numFuncionarios;
+    // Um número só no documento inteiro (capa, identificação e texto): vem do contexto, igual em todos os documentos.
     const proximaRevisao = new Date(geradoEm);
     proximaRevisao.setMonth(proximaRevisao.getMonth() + 24);
     const elaborador = [empresa.responsavelTecnicoNome, empresa.responsavelTecnicoFormacao].filter(Boolean).join(', ') || null;
