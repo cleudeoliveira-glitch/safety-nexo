@@ -213,7 +213,11 @@ function CalcRuido() {
   // Tempo máximo por dia para cada nível: 8 h a 85 dB(A), dividido por 2 a cada "q" dB a mais.
   const tMax = (db: number) => 8 / 2 ** ((db - 85) / fator);
   const validas = linhas.map((l) => ({ db: num(l.nivel), h: num(l.horas) })).filter((l) => l.db > 0 && l.h > 0);
-  const dose = validas.reduce((s, l) => s + l.h / tMax(l.db), 0);
+  // Limiar de integração de 80 dB(A) (NHO-01 da Fundacentro e configuração usual do dosímetro para a NR-15):
+  // nível abaixo dele não entra na dose, só no tempo total.
+  const LIMIAR = 80;
+  const abaixo = validas.filter((l) => l.db < LIMIAR);
+  const dose = validas.filter((l) => l.db >= LIMIAR).reduce((s, l) => s + l.h / tMax(l.db), 0);
   const horas = validas.reduce((s, l) => s + l.h, 0);
   // Nível equivalente para a jornada de 8 h a partir da dose.
   const ne = dose > 0 ? 85 + (fator / Math.log10(2)) * Math.log10(dose) : null;
@@ -243,11 +247,12 @@ function CalcRuido() {
             <CardNumero tom="total" rotulo="Nível equivalente (8 h)" valor={ne ? `${fmt(ne, 1)} dB(A)` : '—'} detalhe={`em ${fmt(horas, 1)} h de exposição`} icone="numero" />
           </div>
           <ul className="text-sm text-text/70">
-            {validas.map((l, i) => <li key={i}>{fmt(l.db, 1)} dB(A): pode ficar até {fmt(tMax(l.db), 2)} h por dia</li>)}
+            {validas.map((l, i) => <li key={i}>{l.db < LIMIAR ? `${fmt(l.db, 1)} dB(A): abaixo do limiar de ${LIMIAR} dB(A), não entra na dose` : `${fmt(l.db, 1)} dB(A): pode ficar até ${fmt(tMax(l.db), 2)} h por dia`}</li>)}
           </ul>
+          {abaixo.length > 0 && <p className="text-xs text-text/60">Níveis abaixo de {LIMIAR} dB(A) não somam na dose (limiar de integração da NHO-01). Eles contam só no tempo total.</p>}
           {q === '5' && validas.some((l) => l.db > 115) && <p className="card-nao rounded-card p-3 text-sm">Acima de 115 dB(A) sem proteção é risco grave e iminente (NR-15, Anexo 1).</p>}
           <SalvarCalculo tipo="RUIDO" tituloSugerido="Dose de ruído"
-            entradas={[{ rotulo: 'Critério', valor: q === '5' ? 'NR-15, Anexo 1 (q = 5)' : 'NHO-01 (q = 3)' }, ...validas.map((l) => ({ rotulo: `${fmt(l.db, 1)} dB(A)`, valor: `${fmt(l.h, 2)} h no dia (máximo permitido: ${fmt(tMax(l.db), 2)} h)` }))]}
+            entradas={[{ rotulo: 'Critério', valor: q === '5' ? 'NR-15, Anexo 1 (q = 5)' : 'NHO-01 (q = 3)' }, ...validas.map((l) => ({ rotulo: `${fmt(l.db, 1)} dB(A)`, valor: l.db < LIMIAR ? `${fmt(l.h, 2)} h no dia (abaixo do limiar de ${LIMIAR} dB(A), fora da dose)` : `${fmt(l.h, 2)} h no dia (máximo permitido: ${fmt(tMax(l.db), 2)} h)` }))]}
             resultado={[{ rotulo: 'Dose diária', valor: `${fmt(dose * 100, 0)}%` }, { rotulo: 'Nível equivalente (8 h)', valor: ne ? `${fmt(ne, 1)} dB(A)` : '—' }, { rotulo: 'Tempo total de exposição', valor: `${fmt(horas, 1)} h` }]}
             conclusao={dose > 1 ? 'Dose acima de 100%: exposição acima do limite de tolerância.' : dose >= 0.5 ? 'Dose acima do nível de ação (50%): manter as medidas preventivas e o controle médico (NR-09).' : 'Dose abaixo do nível de ação (50%).'} />
         </Resultado>

@@ -217,8 +217,9 @@ export function enviarLogoEmpresa(empresaId: string, arquivo: File) {
 // Pede um PDF à API e devolve o arquivo para baixar.
 // Antes, mostra o documento inteiro na tela: o PDF só é gerado depois que a pessoa autoriza.
 async function baixarPdf(caminho: string, nome: string): Promise<Blob> {
-  // PGR, PCMSO e LTCAT: junto com a prévia vem a lista do que falta conferir. Se falhar, a prévia abre sem ela.
-  const conferido = /\/documentos\/(pgr|pcmso|ltcat)$/.test(caminho);
+  // PGR, PCMSO, LTCAT, ASO, ordem de serviço, APR, PT e certificados: junto com a prévia vem a lista do que
+  // falta conferir pela norma. Se falhar, a prévia abre sem ela.
+  const conferido = /\/documentos\/(pgr|pcmso|ltcat)$|\/asos\/[^/]+\/pdf$|\/colaboradores\/[^/]+\/os$|\/aprs\/[^/]+\/pdf$|\/permissoes\/[^/]+\/pdf$|\/turmas\/[^/]+\/certificados$/.test(caminho);
   const avisos: Promise<AvisoAntes[]> = conferido
     ? fetch(`${API_URL}${caminho}/antes-de-gerar`, { headers: cabecalhos() }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
     : Promise.resolve([]);
@@ -1211,7 +1212,7 @@ export const prevencao = {
   criarAcao: (e: string, d: NovaAcao) => chamar<AcaoCorretiva>('POST', `/empresas/${e}/acoes`, d),
   atualizarAcao: (e: string, id: string, d: Partial<Pick<AcaoCorretiva, 'descricao' | 'responsavel' | 'responsavelEmail' | 'prazo' | 'prioridade' | 'esforco' | 'status' | 'observacao' | 'hierarquia'>>) => chamar<AcaoCorretiva>('PUT', `/empresas/${e}/acoes/${id}`, d),
   removerAcao: (e: string, id: string) => chamar<{ ok: boolean }>('DELETE', `/empresas/${e}/acoes/${id}`),
-  eficacia: (e: string, id: string, d: { severidade: string; probabilidade: string; observacao?: string }) => chamar<AcaoCorretiva>('PUT', `/empresas/${e}/acoes/${id}/eficacia`, d),
+  eficacia: (e: string, id: string, d: { severidade: string; probabilidade: string; observacao?: string; atualizarRisco?: boolean; novaAcaoSeIneficaz?: boolean }) => chamar<AcaoCorretiva>('PUT', `/empresas/${e}/acoes/${id}/eficacia`, d),
   acoesDosRiscos: (e: string) => chamar<{ criadas: number }>('POST', `/empresas/${e}/acoes/dos-riscos`),
   evidencia: (e: string, id: string, foto: Blob) => chamar<{ ok: boolean }>('POST', `/empresas/${e}/acoes/${id}/evidencia`, comFoto({}, foto)),
   verEvidencia: (e: string, id: string) => imagemProtegida(`/empresas/${e}/acoes/${id}/evidencia`),

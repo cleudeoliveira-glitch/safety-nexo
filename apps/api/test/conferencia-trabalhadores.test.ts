@@ -62,3 +62,14 @@ test('Só digitado, igual ao declarado: sem aviso', () => {
   assert.equal(c.origem, 'DIGITADO');
   assert.equal(avisoDivergencia(c), null);
 });
+
+import { linkParaCorrigir } from '../src/documentos/antes-de-gerar';
+
+test('Botão Corrigir da prévia leva para a tela certa', () => {
+  assert.equal(linkParaCorrigir('e1', 'Cadastro da empresa, aba Grupos (GHE) e riscos: informe as funções do grupo.'), '/empresas/e1#ghes');
+  assert.equal(linkParaCorrigir('e1', 'Cadastro da empresa, aba Dados e responsáveis.', 'Falta o responsável técnico.'), '/empresas/e1#dados');
+  assert.equal(linkParaCorrigir('e1', 'Cadastro da empresa, aba Dados e responsáveis.', 'Falta o médico responsável pelo PCMSO.'), '/empresas/e1#medico');
+  assert.equal(linkParaCorrigir('e1', 'Prevenção, Plano de ação: use "Criar ações".'), '/empresas/e1/prevencao');
+  assert.equal(linkParaCorrigir('e1', 'Colaboradores: ligue cada pessoa ao seu grupo.'), '/empresas/e1/colaboradores');
+  assert.equal(linkParaCorrigir('e1', 'Confira com o médico do PCMSO.'), undefined);
+});
