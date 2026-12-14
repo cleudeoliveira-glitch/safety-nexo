@@ -77,7 +77,7 @@ export function conferirPt(pt: { tipo: string; executantes: string[]; checklist:
 }
 
 // Certificado: conteúdo mínimo da NR-01, item 1.7.1.1.
-export function conferirTurma(t: { conteudo: string[]; cargaHoraria: number; local: string; instrutor: string; qualificacao: string; responsavelTecnico: string; participantes: number }, link: string): Aviso[] {
+export function conferirTurma(t: { norma?: string | null; conteudo: string[]; cargaHoraria: number; local: string; instrutor: string; qualificacao: string; responsavelTecnico: string; participantes: number }, link: string): Aviso[] {
   const r: Aviso[] = [];
   const base = 'O certificado precisa ter';
   if (!t.participantes) r.push(aviso('FALTA', 'A turma não tem participantes: não há certificado para emitir.', 'Abra a turma e inclua os participantes.', link));
@@ -86,6 +86,10 @@ export function conferirTurma(t: { conteudo: string[]; cargaHoraria: number; loc
   if (!temTexto(t.local)) r.push(aviso('FALTA', `${base} o local do treinamento (NR-01, 1.7.1.1).`, 'Abra a turma.', link));
   if (!temTexto(t.instrutor) || !temTexto(t.qualificacao)) r.push(aviso('FALTA', `${base} o nome e a qualificação do instrutor (NR-01, 1.7.1.1).`, 'Abra a turma.', link));
   if (!temTexto(t.responsavelTecnico)) r.push(aviso('FALTA', `${base} a assinatura do responsável técnico pelo treinamento (NR-01, 1.7.1.1).`, 'Abra a turma.', link));
+  const norma = (t.norma ?? '').replace(/[\s-]/g, '').toUpperCase();
+  const temPratica = t.conteudo.some((c) => /pr[aá]tic/i.test(c));
+  if (norma === 'NR35') r.push(aviso('ATENCAO', 'O treinamento de trabalho em altura (inicial, periódico e eventual) tem que ser presencial (NR-35, item 35.4.5, Portaria MTE 1.259/2026).', 'Confira se a turma foi presencial. Turmas a distância feitas pela regra antiga têm prazo de adequação até julho de 2027.', link));
+  else if (norma === 'NR38' && !temPratica) r.push(aviso('ATENCAO', 'O treinamento inicial da NR-38 tem parte prática (itens 38.9.3 e 38.9.10), e ela não aparece no conteúdo da turma.', 'Inclua a parte prática no conteúdo programático.', link));
   return r;
 }
 

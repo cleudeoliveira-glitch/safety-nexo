@@ -1,4 +1,5 @@
 import type { Ajuda } from '@/components/CampoAjuda';
+import { juntarUsoEErros } from '@/lib/ajudaUsoErros';
 
 // Base de conhecimento dos campos: um texto só para cada campo.
 // O mesmo texto aparece em dois lugares, sem escrever duas vezes:
@@ -21,7 +22,7 @@ export const AREAS = [
   'Terceiros e atestados', 'FAP e RAT', 'Calculadoras', 'SIPAT e 5S', 'Comercial', 'Sua conta', 'Normas (administração)',
 ] as const;
 
-export const AJUDA_CAMPOS: ItemAjuda[] = [
+export const AJUDA_CAMPOS: ItemAjuda[] = juntarUsoEErros([
   // ───────── Empresa ─────────
   { campo: 'Razão social', area: 'Empresa', ids: ['razaoSocial'], rotulos: ['Razão social', 'Nome da empresa'],
     ajuda: { oQueE: 'É o nome oficial da empresa, do jeitinho que está registrado na Receita Federal. Vale copiar igual, para o documento não ter divergência.', ondeAcho: 'No cartão do CNPJ, campo "Nome empresarial".', exemplo: 'Padaria Pão Quente Ltda' } },
@@ -450,7 +451,7 @@ export const AJUDA_CAMPOS: ItemAjuda[] = [
     ajuda: { oQueE: 'Filtros para avisar só as empresas afetadas pela mudança: começo do CNAE, grau de risco mínimo e número mínimo de funcionários. Deixe em branco para avisar todas.', exemplo: 'CNAE começando com 10, grau de risco 3 ou mais, a partir de 20 empregados' } },
   { campo: 'Datas da norma', area: 'Normas (administração)', ids: ['n-pub', 'n-vig'],
     ajuda: { oQueE: 'Quando a portaria saiu e quando começa a valer. O aviso mostra quanto tempo falta para se adequar.', exemplo: 'Publicada em 01/12/2026, vale a partir de 01/06/2027' } },
-];
+]);
 
 const semAcento = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s*\(opcional\)\s*/g, '').trim();
 

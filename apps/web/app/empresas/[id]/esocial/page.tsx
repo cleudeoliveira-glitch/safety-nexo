@@ -145,7 +145,7 @@ export default function EsocialPage({ params }: { params: { id: string } }) {
         <div className="flex flex-wrap gap-2">
           <Botao disabled={ocupado || !pendentes || !cert} onClick={() => agir(async () => {
             const r = await transmitirEsocial(empresaId);
-            const total = r.reduce((s, l) => s + l.eventos, 0);
+            const total = r.filter((l) => l.cdResposta !== 'CONFERENCIA').reduce((s, l) => s + l.eventos, 0);
             return `${total} evento(s) enviado(s). ${r.map((l) => l.descResposta).filter(Boolean).join(' ')}`.trim();
           })}>Enviar pendentes ({pendentes})</Botao>
           <Botao variante="secundario" disabled={ocupado || !aguardando} onClick={() => agir(async () => {

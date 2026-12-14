@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 // O "?" de cada campo, sempre na mesma ordem: o que é, para que serve, como preencher e um exemplo.
 // O texto vem de lib/ajudaCampos.ts: a 1ª frase de oQueE é "O que é", o resto é "Para que serve",
 // ondeAcho é "Como preencher" e a base legal fica por último, em letra mais clara.
-export type Ajuda = { oQueE: string; ondeAcho?: string; exemplo?: string; baseLegal?: string };
+export type Ajuda = { oQueE: string; ondeAcho?: string; exemplo?: string; baseLegal?: string; ondeUsa?: string; erroComum?: string };
 
 // alinhar="direita" abre o balão para a esquerda, para campos perto da borda direita da tela.
 // O balão abre logo abaixo do "?" e nunca passa da borda da tela (no celular inclusive).
@@ -71,6 +71,8 @@ export function TextoAjuda({ ajuda }: { ajuda: Ajuda }) {
     {resto.length > 0 && <span className="mt-2 block"><b>Para que serve:</b> {resto.join(' ')}</span>}
     {ajuda.ondeAcho && <span className="mt-2 block"><b>Como preencher:</b> {ajuda.ondeAcho}</span>}
     {ajuda.exemplo && <span className="mt-2 block rounded-lg bg-primary/5 px-2.5 py-1.5"><b>Exemplo:</b> {ajuda.exemplo}</span>}
+    {ajuda.ondeUsa && <span className="mt-2 block"><b>Onde é usado:</b> {ajuda.ondeUsa}</span>}
+    {ajuda.erroComum && <span className="mt-2 block rounded-lg bg-warning/10 px-2.5 py-1.5"><b>Erro comum:</b> {ajuda.erroComum}</span>}
     {ajuda.baseLegal && <span className="mt-2 block text-xs text-text/60"><b>Base legal:</b> {ajuda.baseLegal}</span>}
   </>);
 }

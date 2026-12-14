@@ -1,3 +1,4 @@
+import { conferirXml } from './conferir-xml';
 import { BadGatewayException, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { abrirCertificado } from './certificado';
@@ -124,6 +125,8 @@ export class EsocialService {
     };
     const { xml, pendencias } = montar(id);
     if (pendencias.length) throw new BadRequestException(`Para gerar o ${tipo} falta preencher: ${pendencias.join('; ')}.`);
+    const errosXml = conferirXml(tipo, xml);
+    if (errosXml.length) throw new BadRequestException(`O ${tipo} não passou na conferência antes de assinar: ${errosXml.join('; ')}. Corrija o cadastro e gere de novo.`);
     const cred = await this.credencial(consultoriaId);
     const assinado = assinarEvento(xml, cred.aberto.chavePem, cred.aberto.certificadoBase64);
     await this.prisma.eventoEsocial.deleteMany({ where: { id: { in: anteriores.filter((a) => a.status === 'PENDENTE' || a.status === 'ERRO').map((a) => a.id) } } });
@@ -242,8 +245,15 @@ export class EsocialService {
     if (!pendentes.length) throw new BadRequestException('Não há eventos pendentes para enviar.');
     const cred = await this.credencial(consultoriaId);
     const resultados = [];
-    for (const ambiente of [...new Set(pendentes.map((p) => p.ambiente))]) {
-      const doAmbiente = pendentes.filter((p) => p.ambiente === ambiente);
+    // Confere de novo cada XML antes de mandar: o que não passa fica com erro e não sai daqui.
+    const barrados = pendentes.map((p) => ({ p, erros: conferirXml(p.tipo, p.xml) })).filter((x) => x.erros.length);
+    for (const { p, erros } of barrados) {
+      await this.prisma.eventoEsocial.update({ where: { id: p.id }, data: { status: 'ERRO', mensagens: erros.map((descricao) => ({ codigo: 'CONFERENCIA', descricao })) } });
+    }
+    if (barrados.length) resultados.push({ eventos: barrados.length, cdResposta: 'CONFERENCIA', descResposta: 'Não enviados: o XML não passou na conferência. Veja o erro em cada evento.', protocolo: null });
+    const liberados = pendentes.filter((p) => !barrados.some((b) => b.p.id === p.id));
+    for (const ambiente of [...new Set(liberados.map((p) => p.ambiente))]) {
+      const doAmbiente = liberados.filter((p) => p.ambiente === ambiente);
       for (let i = 0; i < doAmbiente.length; i += MAX_EVENTOS_POR_LOTE) {
         const grupo = doAmbiente.slice(i, i + MAX_EVENTOS_POR_LOTE);
         const r = await this.falar(() => enviarLote(ambiente as 'PRODUCAO' | 'PRODUCAO_RESTRITA', montarLote(empresa.cnpj, cred.transmissor, grupo), cred));
