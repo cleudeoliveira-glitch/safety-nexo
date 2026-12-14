@@ -65,24 +65,16 @@ function Orelha({ plug }: { plug: 'dentro' | 'fora' }) {
 }
 
 
-// Trabalhador simples (de pé), com cinturão. A origem é o ponto entre os pés; a argola dorsal fica em (0, -90).
-function Boneco({ x, y, s = 1, girar = 0, cor = '#0E4A5B' }: { x: number; y: number; s?: number; girar?: number; cor?: string }) {
-  // Desenho de traço (2026-12-14): contorno escuro com recheio claro. A cor só diferencia pessoas.
-  const roupa = TOM_ROUPA[cor] ?? '#E6F0F3';
-  const c = 3.2 / s; // contorno com a mesma grossura em qualquer tamanho
-  const m = (d: string, w: number, f: string) => (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={d} stroke={L} strokeWidth={w + c} /><path d={d} stroke={f} strokeWidth={w} /></g>
-  );
+// Trabalhador de pé, de frente, com cinturão. A origem é o ponto entre os pés; a argola dorsal fica em (0, -90).
+// Desenhado com a mesma pessoa dos primeiros socorros (Gente), em tamanho natural reduzido para 117 de altura.
+const K_BONECO = 0.63;
+function Boneco({ x, y, s = 1, girar = 0, cor = '#0E4A5B', cinto = true, mangaLonga = false, bracoLa }: { x: number; y: number; s?: number; girar?: number; cor?: string; cinto?: boolean; mangaLonga?: boolean; bracoLa?: [P2, P2] }) {
+  const roupa = TOM_ROUPA[cor] ?? '#2B4F75';
   return (
-    <g transform={`translate(${x} ${y}) rotate(${girar}) scale(${s})`}>
-      {m('M0 -50 L-12 0', 9, '#4B5563')}
-      {m('M0 -50 L12 0', 9, '#4B5563')}
-      {m('M0 -94 L0 -50', 18, roupa)}
-      {m('M0 -88 L-20 -62', 7, roupa)}
-      {m('M0 -88 L20 -64', 7, roupa)}
-      <path d="M-5 -93 L-4 -54 M5 -93 L4 -54 M-6 -76 H6 M-4 -54 L-9 -44 M4 -54 L9 -44" stroke="#F59E0B" strokeWidth={2.4} fill="none" />
-      <circle cx="0" cy="-106" r="11" fill="#EBC3A3" stroke={L} strokeWidth={c * 0.8} />
-      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#FDE68A" stroke={L} strokeWidth={c * 0.8} />
+    <g transform={`translate(${x} ${y}) rotate(${girar}) scale(${s * K_BONECO})`}>
+      <Gente roupa={roupa} capacete mangaLonga={mangaLonga} frente={0} pose={{ cabeca: [0, -168], pescoco: [0, -150], quadril: [0, -84], pernaLa: [[-10, -44], [-12, -6]], pernaCa: [[10, -44], [12, -6]], bracoLa: bracoLa ?? [[-31, -116], [-35, -96]], bracoCa: [[31, -116], [35, -96]] }} />
+      {/* Cinturão paraquedista: alças, peitoral e perneiras */}
+      {cinto && <path d="M-9 -146 L-8 -88 M9 -146 L8 -88 M-11 -122 H11 M-8 -88 L-16 -70 M8 -88 L16 -70 M-8 -88 H8" stroke="#F59E0B" strokeWidth={4} fill="none" strokeLinecap="round" />}
     </g>
   );
 }
@@ -150,29 +142,27 @@ function Empilhadeira({ x = 0, y = 0, carga = 'baixa' }: { x?: number; y?: numbe
 }
 
 function Sinal({ x, braco }: { x: number; braco: 'icar' | 'baixar' | 'parar' | 'emergencia' }) {
-  const bracos = {
-    icar: 'M0 -88 L-18 -60 M0 -88 L10 -118 L10 -140',
-    baixar: 'M0 -88 L-18 -60 M0 -88 L22 -60 L26 -40',
-    parar: 'M0 -88 L-18 -60 M0 -88 L46 -88',
-    emergencia: 'M0 -88 L-46 -88 M0 -88 L46 -88',
-  }[braco];
-  const m = (d: string, w: number, cor = '#2B4F75') => (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={d} stroke={L} strokeWidth={w + 3.2} /><path d={d} stroke={cor} strokeWidth={w} /></g>
-  );
+  // Braços em tamanho natural (antes da redução para 117 de altura). La = braço esquerdo do desenho.
+  const bracos: Record<typeof braco, { la: [P2, P2]; ca: [P2, P2] }> = {
+    icar: { la: [[-28, -112], [-31, -80]], ca: [[24, -178], [18, -214]] },
+    baixar: { la: [[-28, -112], [-31, -80]], ca: [[38, -112], [44, -76]] },
+    parar: { la: [[-28, -112], [-31, -80]], ca: [[46, -140], [76, -142]] },
+    emergencia: { la: [[-42, -140], [-68, -142]], ca: [[42, -140], [68, -142]] },
+  };
+  const b = bracos[braco];
   return (
     <g transform={`translate(${x} 270)`}>
-      {m('M0 -50 L-12 0 M0 -50 L12 0', 9, '#4B5563')}
-      {m('M0 -94 L0 -50', 18)}
-      {m(bracos, 7)}
-      <circle cx="0" cy="-106" r="11" fill="#EBC3A3" stroke={L} strokeWidth="2.5" />
-      <path d="M-13 -108 A13 13 0 0 1 13 -108 Z" fill="#FDE68A" stroke={L} strokeWidth="2.5" />
-      {braco === 'icar' && <path d="M-2 -158 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
-      {braco === 'baixar' && <path d="M14 -30 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
+      <g transform={`scale(${K_BONECO})`}>
+        <Gente capacete frente={0} pose={{ cabeca: [0, -168], pescoco: [0, -150], quadril: [0, -84], pernaLa: [[-10, -44], [-12, -6]], pernaCa: [[10, -44], [12, -6]], bracoLa: b.la, bracoCa: b.ca }} />
+      </g>
+      {braco === 'icar' && <path d="M-1 -150 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
+      {braco === 'baixar' && <path d="M16 -36 a12 6 0 1 0 24 0 a12 6 0 1 0 -24 0" stroke="#DC2626" strokeWidth="2.5" fill="none" />}
       {braco === 'parar' && <path d="M30 -100 h30 M30 -76 h30" stroke="#DC2626" strokeWidth="2.5" />}
       {braco === 'emergencia' && <path d="M-60 -100 h-14 M60 -100 h14 M-60 -76 h-14 M60 -76 h14" stroke="#DC2626" strokeWidth="2.5" />}
     </g>
   );
 }
+type P2 = [number, number];
 
 const FIGURAS = {
   ...FIGURAS_SOCORRO,
@@ -729,7 +719,7 @@ const FIGURAS = {
         <path d="M240 80 H400" stroke="#475569" strokeWidth="6" />
         <Escada pe={[180, 288]} topo={[236, 30]} degraus={12} />
         <path d="M222 78 l18 6" stroke="#475569" strokeWidth="4" />
-        <Boneco x={205} y={190} s={0.75} girar={-12} />
+        <Boneco cinto={false} x={205} y={190} s={0.75} girar={-12} />
         <path d="M150 290 V230 M150 290 H180" stroke="#0E4A5B" strokeWidth="2" strokeDasharray="4 3" />
       </g>
     ),
@@ -748,7 +738,7 @@ const FIGURAS = {
         <path d="M60 290 H400" stroke={L} strokeWidth="4" />
         <Escada pe={[90, 288]} topo={[250, 110]} degraus={10} />
         <rect x="80" y="276" width="24" height="12" fill="#A16207" />
-        <Boneco x={210} y={160} s={0.75} girar={-20} />
+        <Boneco cinto={false} x={210} y={160} s={0.75} girar={-20} />
         <rect x="215" y="62" width="40" height="28" fill="#94A3B8" stroke={L} />
       </g>
     ),
@@ -892,7 +882,7 @@ const FIGURAS = {
         <path d="M280 72 H330" stroke="#0E4A5B" strokeWidth="2" />
         <text x="290" y="66" fontSize="12" fontWeight="700" fill="#0E4A5B">1 m livre</text>
         <Escada pe={[160, 278]} topo={[175, 60]} degraus={9} />
-        <Boneco x={230} y={280} s={0.7} />
+        <Boneco cinto={false} x={230} y={280} s={0.7} />
       </g>
     ),
     pecas: [
@@ -1553,18 +1543,18 @@ const FIGURAS = {
     desenho: (
       <g>
         <Pontas />
-        <Boneco x={200} y={270} s={2} cor="#475569" />
+        <Boneco cinto={false} x={200} y={270} s={2} cor="#475569" bracoLa={[[-40, -118], [-31, -146]]} />
         <path d="M120 60 H160 L162 88" stroke="#F59E0B" strokeWidth="5" fill="none" />
         <path d="M110 52 l14 10 l-14 10" stroke="#F59E0B" strokeWidth="4" fill="none" />
-        <path d="M162 92 Q190 120 198 150 Q205 200 222 262" stroke="#DC2626" strokeWidth="5" strokeDasharray="10 6" fill="none" />
-        <path d="M188 146 q10 -12 20 0 q-4 14 -10 18 q-6 -4 -10 -18z" fill="#DC2626" />
+        <path d="M162 92 Q196 104 206 128 Q212 200 222 262" stroke="#DC2626" strokeWidth="5" strokeDasharray="10 6" fill="none" />
+        <path d="M196 122 q10 -12 20 0 q-4 14 -10 18 q-6 -4 -10 -18z" fill="#DC2626" />
         <path d="M210 274 H300" stroke="#78716C" strokeWidth="6" />
         <path d="M290 274 v12 M280 286 h20 M284 292 h12 M288 298 h4" stroke="#78716C" strokeWidth="3" />
       </g>
     ),
     pecas: [
       { nome: 'Mão encosta na parte energizada', ponto: [160, 80], marca: [80, 110] },
-      { nome: 'A corrente atravessa o peito e pode parar o coração', ponto: [198, 155], marca: [300, 120] },
+      { nome: 'A corrente atravessa o peito e pode parar o coração', ponto: [206, 130], marca: [300, 120] },
       { nome: 'Sai pelos pés para o chão (terra)', ponto: [222, 262], marca: [320, 230] },
       { nome: 'Os músculos travam: a mão pode não conseguir soltar', ponto: [150, 120], marca: [60, 180] },
     ],
@@ -1639,7 +1629,7 @@ const FIGURAS = {
     titulo: 'Proteção para trabalho com eletricidade',
     desenho: (
       <g>
-        <Boneco x={200} y={285} s={2.4} cor="#1E3A8A" />
+        <Boneco cinto={false} mangaLonga x={200} y={285} s={2.4} cor="#1E3A8A" />
         <path d="M168 34 A32 32 0 0 1 232 34 Z" fill="#F8FAFC" stroke={L} strokeWidth="2" />
         <rect x="178" y="36" width="44" height="22" rx="4" fill={VIDRO} fillOpacity="0.8" stroke={L} />
         <path d="M140 140 l-14 34 l20 6 z" fill="#FACC15" stroke={L} />
@@ -1666,9 +1656,9 @@ const FIGURAS = {
       <g>
         <rect x="20" y="40" width="80" height="110" rx="6" fill="#CBD5E1" stroke={L} strokeWidth="2" />
         <path d="M45 95 L80 70" stroke="#DC2626" strokeWidth="6" strokeLinecap="round" />
-        <Boneco x={70} y={260} s={1} />
+        <Boneco cinto={false} x={70} y={260} s={1} />
         <path d="M80 160 L72 175" stroke="#0E4A5B" strokeWidth="6" />
-        <Boneco x={280} y={290} s={1} girar={80} cor="#475569" />
+        <Boneco cinto={false} x={280} y={290} s={1} girar={80} cor="#475569" />
         <path d="M180 150 Q240 140 300 200" stroke="#F59E0B" strokeWidth="4" fill="none" />
       </g>
     ),
@@ -1684,8 +1674,8 @@ const FIGURAS = {
     desenho: (
       <g>
         <path d="M60 60 Q160 90 230 160" stroke="#F59E0B" strokeWidth="4" fill="none" />
-        <Boneco x={230} y={280} s={1} cor="#475569" />
-        <Boneco x={300} y={280} s={1} />
+        <Boneco cinto={false} x={230} y={280} s={1} cor="#475569" />
+        <Boneco cinto={false} x={300} y={280} s={1} />
         <path d="M282 200 L250 190" stroke="#0E4A5B" strokeWidth="7" strokeLinecap="round" />
         <path d="M260 175 l8 -14 l6 10 l8 -14" stroke="#DC2626" strokeWidth="3" fill="none" />
         <path d="M150 220 L190 260 M190 220 L150 260" stroke="#DC2626" strokeWidth="6" />
@@ -2057,7 +2047,7 @@ const FIGURAS = {
       <g>
         <circle cx="340" cy="50" r="26" fill="#FACC15" />
         {Array.from({ length: 8 }).map((_, i) => { const a = (i * Math.PI) / 4; return <path key={i} d={`M${340 + r1(Math.cos(a) * 34)} ${50 + r1(Math.sin(a) * 34)} L${340 + r1(Math.cos(a) * 46)} ${50 + r1(Math.sin(a) * 46)}`} stroke="#FACC15" strokeWidth="4" />; })}
-        <Boneco x={180} y={285} s={2.2} cor="#0E4A5B" />
+        <Boneco cinto={false} mangaLonga x={180} y={285} s={2.2} cor="#0E4A5B" />
         <path d="M140 46 Q180 10 220 46 Z" fill="#F5B83D" stroke={L} strokeWidth="2" />
         <path d="M150 46 L140 80 L160 80 Z M210 46 L220 80 L200 80 Z" fill="#F8FAFC" stroke={L} />
         <rect x="270" y="170" width="30" height="60" rx="8" fill="#38BDF8" stroke={L} strokeWidth="2" />
@@ -2101,7 +2091,7 @@ const FIGURAS = {
     titulo: 'Vestimenta e EPI na aplicação de agrotóxico',
     desenho: (
       <g>
-        <Boneco x={200} y={285} s={2.3} cor="#E2E8F0" />
+        <Boneco cinto={false} mangaLonga x={200} y={285} s={2.3} cor="#E2E8F0" />
         <path d="M160 40 Q200 5 240 40 Z" fill="#F8FAFC" stroke={L} strokeWidth="2" />
         <path d="M160 40 L150 85 L170 80 Z M240 40 L250 85 L230 80 Z" fill="#F8FAFC" stroke={L} />
         <rect x="180" y="38" width="40" height="22" rx="4" fill={VIDRO} fillOpacity="0.8" stroke={L} />
@@ -2254,7 +2244,7 @@ const FIGURAS = {
         <path d="M118 185 L248 85" stroke="#F59E0B" strokeWidth="3" />
         <path d="M130 205 Q190 230 250 112" stroke="#94A3B8" strokeWidth="2" strokeDasharray="4 4" fill="none" />
         <path d="M140 210 L240 120 M150 214 L246 130 M165 218 L250 140" stroke="#94A3B8" strokeWidth="1.5" />
-        <Boneco x={175} y={170} s={0.8} />
+        <Boneco cinto={false} x={175} y={170} s={0.8} />
         <path d="M168 120 h14 v20 h-14z" fill="#F97316" />
         <circle cx="60" cy="185" r="14" fill="none" stroke="#F97316" strokeWidth="6" />
       </g>
@@ -2271,13 +2261,13 @@ const FIGURAS = {
     desenho: (
       <g>
         <path d="M0 270 H400" stroke="#78716C" strokeWidth="4" />
-        <Boneco x={150} y={268} s={1.1} />
+        <Boneco cinto={false} mangaLonga x={150} y={268} s={1.1} />
         <rect x="136" y="122" width="28" height="22" rx="4" fill="#111827" />
         <path d="M168 200 L215 225" stroke="#334155" strokeWidth="6" />
         <path d="M218 228 l10 -10 M220 230 l14 -2 M218 232 l8 12" stroke="#FACC15" strokeWidth="3" />
         <rect x="225" y="230" width="60" height="40" fill="#94A3B8" stroke={L} />
         <path d="M60 150 H110 V270 H60Z" fill="#B45309" fillOpacity="0.25" stroke="#B45309" strokeWidth="3" />
-        <Boneco x={330} y={268} s={1.1} cor="#475569" />
+        <Boneco cinto={false} mangaLonga x={330} y={268} s={1.1} cor="#475569" />
         <rect x="355" y="210" width="20" height="45" rx="6" fill="#DC2626" stroke={L} />
         <rect x="250" y="40" width="80" height="60" rx="4" fill="#F8FAFC" stroke={L} strokeWidth="2" />
         <text x="290" y="62" textAnchor="middle" fontSize="11" fontWeight="800" fill={L}>PT</text>
@@ -2303,7 +2293,7 @@ const FIGURAS = {
         <rect x="100" y="120" width="40" height="120" fill="#166534" stroke={L} strokeWidth="3" />
         <rect x="80" y="235" width="60" height="10" fill="#475569" />
         {[180, 300, 360].map((x) => <circle key={x} cx={x} cy="250" r="20" fill="#111827" />)}
-        <Boneco x={55} y={268} s={0.9} />
+        <Boneco cinto={false} x={55} y={268} s={0.9} />
         <rect x="20" y="225" width="22" height="30" rx="4" fill="#475569" />
         <circle cx="300" cy="80" r="22" fill="#F8FAFC" stroke="#DC2626" strokeWidth="5" />
         <text x="300" y="86" textAnchor="middle" fontSize="13" fontWeight="900" fill={L}>10</text>

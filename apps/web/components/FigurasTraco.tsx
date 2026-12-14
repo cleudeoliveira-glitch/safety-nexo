@@ -109,9 +109,9 @@ const CABELO_FRENTE = 'M-12.4 1 C-14 -10 -8 -17 0 -17 C8 -17 14 -10 12.4 1 C11 -
 // Corpo com volume (ombro, peito, quadril), camisa de manga curta, braço de pele, mãos e sapatos com forma,
 // sombra de um tom só e contorno fino na cor da própria peça. Rosto sem olhos e boca (manual técnico).
 // A pose é dada pelas juntas; "frente" diz para que lado a pessoa está virada (1 direita, -1 esquerda).
-export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, escala = 1, depoisDoTronco, calca = CALCA, partes = 'tudo', punho }: {
+export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, escala = 1, depoisDoTronco, calca = CALCA, partes = 'tudo', punho, mangaLonga = false }: {
   pose: Pose; roupa?: string; capacete?: boolean; olhar?: 'direita' | 'esquerda' | 'cima' | 'baixo'; frente?: 1 | -1 | 0;
-  escala?: number; depoisDoTronco?: ReactNode; calca?: string; partes?: 'tudo' | 'semBracoCa' | 'bracoCa'; punho?: 'la' | 'ca' | 'ambos';
+  escala?: number; depoisDoTronco?: ReactNode; calca?: string; partes?: 'tudo' | 'semBracoCa' | 'bracoCa'; punho?: 'la' | 'ca' | 'ambos'; mangaLonga?: boolean;
 }) {
   const k = escala;
   const f = frente ?? (olhar === 'direita' ? 1 : olhar === 'esquerda' ? -1 : 0);
@@ -126,7 +126,7 @@ export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, es
   const pele2 = escurecer(PELE, 0.1);
   const roupaLa = escurecer(roupa, 0.14);
   const calcaLa = escurecer(calca, 0.14);
-  const ombro = em(9 * k, f ? -2 * k : 0);
+  const ombroLado = em(9 * k, f ? -2 * k : 0);
 
   const tronco = f
     ? ks([[2, 4], [8, 12.5], [0.32 * L, 17], [0.62 * L, 14], [L - 2, 14.5], [L + 6, 12], [L + 7, -9], [L + 2, -14.5], [0.62 * L, -12], [0.3 * L, -16.5], [8, -12.5], [1, -5]])
@@ -142,6 +142,7 @@ export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, es
     if (!p) return null;
     const [joelho, pe] = p;
     const cor = la ? calcaLa : calca;
+    const quadril = f ? pose.quadril : em(L, la ? 8 * k : -8 * k);
     const dirPe: P = ponta ? unit(pe, ponta) : f ? [f, 0] : [0, 0];
     const bico = ponta ?? soma(pe, dirPe, 12 * k);
     const calcanhar = soma(pe, dirPe, -4 * k);
@@ -157,6 +158,8 @@ export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, es
   const braco = (b: [P, P] | undefined, la: boolean, fechado: boolean) => {
     if (!b) return null;
     const [cot, mao] = b;
+    // De frente, cada braço sai do seu ombro; de lado, os dois saem do mesmo ponto.
+    const ombro = f ? ombroLado : em(12 * k, la ? 16 * k : -16 * k);
     const dm = unit(cot, mao);
     const nm: P = [-dm[1], dm[0]];
     const pulso = soma(mao, dm, -4 * k);
@@ -172,7 +175,11 @@ export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, es
             ? [capsula(soma(pulso, dm, 1 * k), soma(mao, dm, 2.5 * k), 11 * k, 10.5 * k)]
             : [capsula(pulso, soma(mao, dm, 7 * k), 9 * k, 7 * k), capsula(soma(pulso, nm, 3.6 * k), soma(soma(pulso, dm, 5 * k), nm, 5.6 * k), 3.6 * k, 3 * k)]),
         ]} />
-        <Forma d={capsula(ombro, fimManga, 16 * k, 13.5 * k)} cor={manga} />
+        {mangaLonga ? (
+          <Silhueta cor={manga} ds={[capsula(ombro, cot, 15 * k, 12.5 * k), capsula(cot, soma(pulso, dm, -1 * k), 12.5 * k, 10 * k)]} />
+        ) : (
+          <Forma d={capsula(ombro, fimManga, 16 * k, 13.5 * k)} cor={manga} />
+        )}
         <path d={`M${pt(soma(entre(ombro, cot, 0.3), nm, 4 * k))} q${r1(-dm[0] * 3 * k)} ${r1(-dm[1] * 3 * k)} ${r1(-nm[0] * 5 * k)} ${r1(-nm[1] * 5 * k)}`} stroke={escurecer(manga, 0.3)} strokeWidth={1.1} fill="none" strokeLinecap="round" />
       </g>
     );
