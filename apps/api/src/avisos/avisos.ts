@@ -45,7 +45,7 @@ export class AvisosService {
     const blocos: Bloco[] = [];
     for (const id of empresaIds) {
       const p = await this.painel.montar(consultoriaId, id);
-      blocos.push({ empresa: p.empresa.razaoSocial, empresaId: id, pendencias: p.pendencias.filter((x) => x.nivel !== 'em-dia').sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'vencido' ? -1 : 1)) });
+      blocos.push({ empresa: p.empresa.razaoSocial, empresaId: id, pendencias: p.pendencias.filter((x) => x.nivel !== 'em-dia' && x.rota !== '@/normas').sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === 'vencido' ? -1 : 1)) });
     }
     return blocos;
   }
@@ -84,7 +84,8 @@ export class AvisosService {
         }
         // Login da empresa cliente: só a empresa dela, sem as normas (isso é com a consultoria).
         for (const u of c.usuarios.filter((x) => x.papel === 'EMPRESA' && x.empresaId)) {
-          const b = blocos.find((x) => x.empresaId === u.empresaId);
+          const achado = blocos.find((x) => x.empresaId === u.empresaId);
+          const b = achado && { ...achado, pendencias: achado.pendencias.filter((x) => !x.soConsultoria) };
           if (!b?.pendencias.length) continue;
           await enviarEmail([u.email], `Segurança do trabalho: pendências da ${b.empresa}`, emailHtml(u.nome, [b], []));
           enviados++;

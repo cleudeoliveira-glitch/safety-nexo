@@ -11,9 +11,11 @@ import { situacaoCipa } from '../cipa/cipa.service';
 import { prazoCat } from '../saude/prazo-cat';
 import { PrismaService } from '../prisma/prisma.service';
 import { validadeDaTurma } from '../treinamentos/treinamentos.service';
+import { afeta } from '../normas/normas';
 
 // rota: tela onde se resolve (botão "Resolver" no painel). Ver onde-resolver.ts.
-export type Pendencia = { titulo: string; detalhe: string; nivel: 'vencido' | 'pendente' | 'em-dia'; rota?: string };
+// soConsultoria: só a consultoria resolve (eSocial, normas); fica fora do que vai para o login ou e-mail da empresa cliente.
+export type Pendencia = { titulo: string; detalhe: string; nivel: 'vencido' | 'pendente' | 'em-dia'; rota?: string; soConsultoria?: boolean };
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -21,7 +23,8 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 export class PainelService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async montar(consultoriaId: string, empresaId: string, hoje = new Date()) {
+  // daConsultoria: inclui o que só a consultoria resolve (eSocial e mudanças de norma); o login da empresa cliente não vê.
+  async montar(consultoriaId: string, empresaId: string, hoje = new Date(), daConsultoria = true) {
     const empresa = await this.prisma.empresa.findFirst({
       where: { id: empresaId, consultoriaId },
       include: {
@@ -164,6 +167,7 @@ export class PainelService {
     }
 
     pendencias.push(...(await this.pendenciasDeReinspecao(empresaId, hoje)));
+    pendencias.push(...(await this.pendenciasDaRotina(consultoriaId, empresa, hoje, daConsultoria)));
 
     // Relatos novos do QR code e ações do plano com prazo vencido.
     const [relatosNovos, acoesAtrasadas, acoesAbertas, riscos] = await Promise.all([
@@ -233,6 +237,33 @@ export class PainelService {
   }
 
   // Vale a inspeção mais recente de cada local: inspecionar de novo resolve o aviso.
+  // "Minha rotina de hoje": eSocial, mudanças de norma e DDS da semana.
+  private async pendenciasDaRotina(
+    consultoriaId: string,
+    empresa: { id: string; cnae: string | null; grauRisco: number | null; numFuncionarios: number },
+    hoje: Date, daConsultoria: boolean,
+  ): Promise<Pendencia[]> {
+    const r: Pendencia[] = [];
+    const semana = new Date(hoje.getTime() - 7 * DIA_MS), trimestre = new Date(hoje.getTime() - 90 * DIA_MS);
+    const [eventos, ddsSemana, ddsTrimestre, avisos, lidos] = await Promise.all([
+      daConsultoria ? this.prisma.eventoEsocial.groupBy({ by: ['status'], where: { empresaId: empresa.id, status: { in: ['ERRO', 'PENDENTE'] } }, _count: { _all: true } }) : Promise.resolve([] as { status: string; _count: { _all: number } }[]),
+      this.prisma.dds.count({ where: { empresaId: empresa.id, data: { gte: semana } } }),
+      this.prisma.dds.count({ where: { empresaId: empresa.id, data: { gte: trimestre } } }),
+      daConsultoria ? this.prisma.avisoNorma.findMany({ where: { status: 'PUBLICADO', criadoEm: { gte: new Date(hoje.getTime() - 180 * DIA_MS) } }, select: { id: true, titulo: true, normas: true, cnaePrefixos: true, grauRiscoMin: true, funcionariosMin: true } }) : [],
+      daConsultoria ? this.prisma.avisoNormaLido.findMany({ where: { consultoriaId }, select: { avisoId: true } }) : [],
+    ]);
+    const qtd = (st: string) => eventos.find((e) => e.status === st)?._count._all ?? 0;
+    if (qtd('ERRO')) r.push({ titulo: `eSocial: ${qtd('ERRO')} evento(s) com erro`, detalhe: 'Veja o motivo em cada evento, corrija o cadastro e gere de novo', nivel: 'vencido', rota: '/esocial', soConsultoria: true });
+    if (qtd('PENDENTE')) r.push({ titulo: `eSocial: ${qtd('PENDENTE')} evento(s) para enviar`, detalhe: 'Gerados e assinados, aguardando o envio', nivel: 'pendente', rota: '/esocial', soConsultoria: true });
+    const lido = new Set(lidos.map((l) => l.avisoId));
+    for (const a of avisos) {
+      if (!lido.has(a.id) && afeta(a, empresa)) r.push({ titulo: `Mudança na norma: ${a.titulo}`, detalhe: `${a.normas.join(', ')}. Veja o que muda para esta empresa e marque como lido`, nivel: 'pendente', rota: '@/normas', soConsultoria: true });
+    }
+    // Só cobra o DDS de quem já faz DDS pelo sistema (houve DDS nos últimos 90 dias, mas não nesta semana).
+    if (ddsTrimestre > 0 && ddsSemana === 0) r.push({ titulo: 'DDS da semana', detalhe: 'Nenhum DDS registrado nos últimos 7 dias. Veja os temas sugeridos pelos riscos', nivel: 'pendente', rota: '/operacao#dds' });
+    return r;
+  }
+
   private async pendenciasDeReinspecao(empresaId: string, hoje: Date): Promise<Pendencia[]> {
     const lista = await this.prisma.inspecao.findMany({
       where: { empresaId }, orderBy: [{ data: 'desc' }, { createdAt: 'desc' }],

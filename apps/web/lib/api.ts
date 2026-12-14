@@ -443,11 +443,16 @@ export type LinhaPainelGeral = {
   empresa: { id: string; razaoSocial: string; cnpj: string };
   percentual: number; vencidos: number; pendentes: number;
   principal: Pendencia | null;
+  pendencias: { titulo: string; nivel: 'vencido' | 'pendente' | 'em-dia'; rota?: string }[];
   proximoVencimento: Vencimento | null;
 };
 export type PainelGeral = {
   totais: { empresas: number; saudeMedia: number; comVencidos: number; vencidos: number; pendentes: number };
   empresas: LinhaPainelGeral[];
+  comercial?: {
+    cobrancasVencidas: { id: string; descricao: string; valorCentavos: number; vencimento: string; empresa: { id: string; razaoSocial: string } }[];
+    contratosARenovar: { id: string; numero: number; objeto: string; fim: string; empresa: { id: string; razaoSocial: string } }[];
+  };
 };
 export const carregarPainelGeral = () => chamar<PainelGeral>('GET', '/painel-geral');
 
@@ -1348,6 +1353,8 @@ export const conta = {
   salvar: (d: { nome?: string; email?: string; nomeConsultoria?: string; cnpj?: string; cidade?: string }) => chamar<MinhaConta>('PUT', '/conta', d),
   trocarSenha: (atual: string, nova: string) => chamar<{ ok: boolean } & Acesso>('PUT', '/conta/senha', { atual, nova }),
   doisFatores: (ligar: boolean, senha: string) => chamar<{ ok: boolean; doisFatores: boolean }>('PUT', '/conta/dois-fatores', { ligar, senha }),
+  atalhos: () => chamar<{ atalhos: string[] }>('GET', '/conta/atalhos'),
+  salvarAtalhos: (atalhos: string[]) => chamar<{ atalhos: string[] }>('PUT', '/conta/atalhos', { atalhos }),
   enviarLogo: (arq: File) => { const f = new FormData(); f.append('arquivo', arq); return chamar<unknown>('PUT', '/consultoria/logo', f); },
   integracoes: () => chamar<Integracoes>('GET', '/integracoes'),
 };

@@ -313,6 +313,8 @@ model Usuario {
   empresaId     String?
   empresa       Empresa?    @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   ultimoAcesso  DateTime?   // atualizado ao entrar e no uso (no máximo 1 vez por hora)
+  // Atalhos do celular na ordem escolhida (até 8). Vazio = os atalhos padrão.
+  atalhos       String[]    @default([])
   createdAt     DateTime    @default(now())
 
   @@index([consultoriaId])
