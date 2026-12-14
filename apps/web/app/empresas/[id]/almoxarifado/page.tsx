@@ -2,18 +2,18 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Aviso, Botao, Campo, Cartao } from '@/components/ui';
+import { Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import { buscarEmpresa, Empresa, estoque, excluir, ItemEstoque, MovEstoque, TrocasEpi } from '@/lib/api';
 import { BotaoExcluir } from '@/components/BotaoExcluir';
 
 const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '-');
-const TIPO = { ENTRADA: 'Entrada', SAIDA: 'Entrega', AJUSTE: 'Ajuste' } as const;
+const TIPO = { ENTRADA: 'Entrada', SAIDA: 'Entrega', AJUSTE: 'Ajuste', BAIXA: 'Baixa' } as const;
 
 export default function AlmoxarifadoPage({ params }: { params: { id: string } }) {
   const empresaId = params.id;
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [itens, setItens] = useState<ItemEstoque[]>([]);
-  const [aberto, setAberto] = useState<{ id: string; acao: 'entrada' | 'ajuste' | 'historico' } | null>(null);
+  const [aberto, setAberto] = useState<{ id: string; acao: 'entrada' | 'ajuste' | 'baixa' | 'historico' } | null>(null);
   const [movs, setMovs] = useState<MovEstoque[]>([]);
   const [trocas, setTrocas] = useState<TrocasEpi | null>(null);
   const [chave, setChave] = useState(0);
@@ -68,13 +68,16 @@ export default function AlmoxarifadoPage({ params }: { params: { id: string } })
       <Cartao titulo="Incluir EPI no almoxarifado">
         <form key={chave} className="grid gap-4 md:grid-cols-3" onSubmit={(ev) => {
           ev.preventDefault(); const d = new FormData(ev.currentTarget);
-          agir(async () => { await estoque.criar(empresaId, { epi: txt(d, 'epi'), ca: txt(d, 'ca'), ...(txt(d, 'validadeCa') ? { validadeCa: txt(d, 'validadeCa') } : {}), ...(txt(d, 'tamanho') ? { tamanho: txt(d, 'tamanho') } : {}), ...(txt(d, 'fabricante') ? { fabricante: txt(d, 'fabricante') } : {}), quantidade: Number(txt(d, 'quantidade') || 0), minimo: Number(txt(d, 'minimo') || 0), ...(txt(d, 'vidaUtil') ? { vidaUtilDias: Number(txt(d, 'vidaUtil')) } : {}) }); return 'EPI incluído no almoxarifado.'; });
+          agir(async () => { await estoque.criar(empresaId, { epi: txt(d, 'epi'), ca: txt(d, 'ca'), ...(txt(d, 'validadeCa') ? { validadeCa: txt(d, 'validadeCa') } : {}), ...(txt(d, 'tamanho') ? { tamanho: txt(d, 'tamanho') } : {}), ...(txt(d, 'fabricante') ? { fabricante: txt(d, 'fabricante') } : {}), quantidade: Number(txt(d, 'quantidade') || 0), minimo: Number(txt(d, 'minimo') || 0), ...(txt(d, 'vidaUtil') ? { vidaUtilDias: Number(txt(d, 'vidaUtil')) } : {}), ...(txt(d, 'lote') ? { lote: txt(d, 'lote') } : {}), ...(txt(d, 'fabricacao') ? { fabricacao: txt(d, 'fabricacao') } : {}), ...(txt(d, 'aquisicao') ? { aquisicao: txt(d, 'aquisicao') } : {}) }); return 'EPI incluído no almoxarifado.'; });
         }}>
           <Campo id="est-epi" name="epi" rotulo="EPI" required placeholder="Ex.: Luva térmica" />
           <Campo id="est-ca" name="ca" rotulo="Número do CA" required placeholder="Ex.: 12345" />
           <Campo id="est-validade" name="validadeCa" type="date" rotulo="Validade do CA" />
           <Campo id="est-tamanho" name="tamanho" rotulo="Tamanho (se tiver)" placeholder="Ex.: G, 42" />
           <Campo id="est-fabricante" name="fabricante" rotulo="Fabricante ou fornecedor" placeholder="Ex.: 3M" />
+          <Campo id="est-lote" name="lote" rotulo="Lote (se tiver)" placeholder="Ex.: L2026-118" dica="Vai na ficha de EPI de quem receber, para rastrear um lote com defeito." />
+          <Campo id="est-fabricacao" name="fabricacao" type="date" rotulo="Data de fabricação (se tiver)" />
+          <Campo id="est-aquisicao" name="aquisicao" type="date" rotulo="Data da compra (se tiver)" />
           <Campo id="est-qtd" name="quantidade" type="number" min={0} rotulo="Quantidade em estoque" required defaultValue={0} />
           <Campo id="est-min" name="minimo" type="number" min={0} rotulo="Avisar quando chegar a" defaultValue={0} dica="Quantidade mínima: abaixo disso aparece no painel para comprar." />
           <Campo id="est-vida" name="vidaUtil" type="number" min={0} rotulo="Vida útil (dias)" placeholder="Automático" dica="Em quantos dias cada unidade entregue deve ser trocada, pelo manual do fabricante. Vazio: o sistema usa uma referência pelo tipo de EPI. 0 = descartável." />
@@ -90,7 +93,7 @@ export default function AlmoxarifadoPage({ params }: { params: { id: string } })
               <tbody>
                 {itens.map((i) => (
                   <tr key={i.id} className={`border-b border-border align-top ${i.ativo ? '' : 'text-text/40'}`}>
-                    <td className="py-2.5"><strong>{i.epi}</strong>{i.tamanho && <span className="text-text/60"> · {i.tamanho}</span>}{!i.ativo && ' (fora de uso)'}{i.fabricante && <span className="block text-xs text-text/60">{i.fabricante}</span>}</td>
+                    <td className="py-2.5"><strong>{i.epi}</strong>{i.tamanho && <span className="text-text/60"> · {i.tamanho}</span>}{!i.ativo && ' (fora de uso)'}{(i.fabricante || i.lote) && <span className="block text-xs text-text/60">{[i.fabricante, i.lote && `lote ${i.lote}`, i.fabricacao && `fabricado em ${data(i.fabricacao)}`].filter(Boolean).join(' · ')}</span>}{i.vidaUtilEstimada && i.vidaUtilDias ? <span className="block text-xs text-text/60">Troca a cada {i.vidaUtilDias} dias (estimativa pelo tipo de EPI; confira o manual do fabricante)</span> : null}</td>
                     <td>{i.ca}</td>
                     <td className={i.caVencido ? 'font-semibold text-danger' : ''}>{data(i.validadeCa)}{i.caVencido && ' · vencido'}</td>
                     <td className={`text-right text-base font-semibold ${i.baixo ? 'text-danger' : ''}`}>{i.quantidade}</td>
@@ -99,11 +102,26 @@ export default function AlmoxarifadoPage({ params }: { params: { id: string } })
                       <span className="flex flex-wrap justify-end gap-2">
                         <Botao variante="secundario" onClick={() => setAberto({ id: i.id, acao: 'entrada' })}>Entrada</Botao>
                         <Botao variante="secundario" onClick={() => setAberto({ id: i.id, acao: 'ajuste' })}>Contagem</Botao>
+                        <Botao variante="secundario" onClick={() => setAberto({ id: i.id, acao: 'baixa' })}>Descarte ou perda</Botao>
                         <Botao variante="secundario" onClick={async () => { setMovs(await estoque.movimentos(empresaId, i.id)); setAberto({ id: i.id, acao: 'historico' }); }}>Histórico</Botao>
                         <BotaoExcluir pergunta={`Excluir ${i.epi} (CA ${i.ca}) do almoxarifado? Sai o item com o histórico de entradas e saídas dele. As entregas já feitas continuam na ficha de EPI de cada pessoa.`}
                           excluir={() => excluir.itemEstoque(empresaId, i.id)} aoTerminar={async () => { setAviso({ tipo: 'ok', texto: `${i.epi} excluído do almoxarifado.` }); await carregar(); }} aoErrar={(m) => setAviso({ tipo: 'erro', texto: m })} />
                       </span>
-                      {aberto?.id === i.id && aberto.acao !== 'historico' && (
+                      {aberto?.id === i.id && aberto.acao === 'baixa' && (
+                        <form className="mt-2 flex flex-wrap items-end justify-end gap-2 text-left" onSubmit={(ev) => {
+                          ev.preventDefault(); const d = new FormData(ev.currentTarget); const q = Number(txt(d, 'q'));
+                          const motivo = txt(d, 'motivo') as 'DESCARTE' | 'EXTRAVIO' | 'VENCIDO';
+                          agir(async () => { await estoque.baixa(empresaId, i.id, q, motivo, txt(d, 'obs')); return `Baixa de ${q} ${i.epi} registrada.`; });
+                        }}>
+                          <Campo id={`bq-${i.id}`} name="q" type="number" min={1} max={i.quantidade} required rotulo="Quantas saem" className="w-32" />
+                          <Selecao id={`bm-${i.id}`} name="motivo" rotulo="Motivo" required defaultValue="DESCARTE" className="w-44">
+                            <option value="DESCARTE">Descarte</option><option value="EXTRAVIO">Extravio (perdido)</option><option value="VENCIDO">Vencido</option>
+                          </Selecao>
+                          <Campo id={`bo-${i.id}`} name="obs" rotulo="Observação" className="w-56" placeholder="Ex.: rasgado no corte" />
+                          <Botao type="submit">Guardar</Botao>
+                        </form>
+                      )}
+                      {aberto?.id === i.id && (aberto.acao === 'entrada' || aberto.acao === 'ajuste') && (
                         <form className="mt-2 flex flex-wrap items-end justify-end gap-2 text-left" onSubmit={(ev) => {
                           ev.preventDefault(); const d = new FormData(ev.currentTarget); const q = Number(txt(d, 'q'));
                           agir(async () => { if (aberto.acao === 'entrada') { await estoque.entrada(empresaId, i.id, q, txt(d, 'obs')); return `Entrada de ${q} ${i.epi} registrada.`; } await estoque.ajuste(empresaId, i.id, q, txt(d, 'obs')); return `Saldo de ${i.epi} ajustado para ${q}.`; });

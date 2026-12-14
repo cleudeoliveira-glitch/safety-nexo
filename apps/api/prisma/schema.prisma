@@ -356,6 +356,8 @@ model EntregaEpi {
   devolvidoEm     DateTime?
   motivoDevolucao String?   // TROCA | DANIFICADO | SAIDA_EMPRESA | OUTRO
   vidaUtilDias  Int?        // prazo de uso até a troca; vazio = sem troca prevista
+  vidaUtilEstimada Boolean  @default(false) // prazo de troca estimado pelo tipo de EPI (não informado pelo fabricante)
+  lote          String?     // lote do item entregue, quando veio do almoxarifado
   createdAt     DateTime    @default(now())
   idEnvio       String?     @unique // código do aparelho no envio sem internet: o mesmo envio repetido não duplica o registro
 
@@ -1177,6 +1179,10 @@ model EstoqueEpi {
   quantidade Int                @default(0)
   minimo     Int                @default(0)
   vidaUtilDias Int?             // prazo de uso de cada unidade entregue, até a troca
+  vidaUtilEstimada Boolean      @default(false) // true: prazo veio da referência pelo tipo de EPI, não do fabricante
+  lote       String?            // lote do fabricante, para rastrear (NR-06)
+  fabricacao DateTime?          // data de fabricação do lote
+  aquisicao  DateTime?          // data da compra
   ativo      Boolean            @default(true)
   createdAt  DateTime           @default(now())
   movimentos MovimentoEstoque[]
@@ -1188,7 +1194,7 @@ model MovimentoEstoque {
   id           String     @id @default(cuid())
   estoqueId    String
   estoque      EstoqueEpi @relation(fields: [estoqueId], references: [id], onDelete: Cascade)
-  tipo         String     // ENTRADA | SAIDA | AJUSTE
+  tipo         String     // ENTRADA | SAIDA | AJUSTE | BAIXA (descarte, extravio ou vencido)
   quantidade   Int        // + entra, - sai
   saldo        Int        // saldo depois do movimento
   entregaEpiId String?

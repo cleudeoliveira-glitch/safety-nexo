@@ -121,8 +121,8 @@ export type Aso = {
   medicoExaminadorNome: string; medicoExaminadorCrm: string; exames: string[]; riscos: string[]; proximoExame: string | null;
   arquivoPath?: string | null; // PDF do ASO feito pela clínica
 };
-export type EntregaEpi = { id: string; epi: string; ca: string; validadeCa: string | null; fabricante?: string | null; quantidade: number; motivo: string; dataEntrega: string; estoqueId?: string | null; devolvidoEm?: string | null; motivoDevolucao?: string | null; vidaUtilDias?: number | null };
-export const MOTIVOS_DEVOLUCAO = [['TROCA', 'Troca por outro'], ['DANIFICADO', 'Danificado'], ['SAIDA_EMPRESA', 'Saída da empresa'], ['OUTRO', 'Outro motivo']] as const;
+export type EntregaEpi = { id: string; epi: string; ca: string; validadeCa: string | null; fabricante?: string | null; quantidade: number; motivo: string; dataEntrega: string; estoqueId?: string | null; devolvidoEm?: string | null; motivoDevolucao?: string | null; vidaUtilDias?: number | null; vidaUtilEstimada?: boolean; lote?: string | null };
+export const MOTIVOS_DEVOLUCAO = [['TROCA', 'Troca por outro'], ['DANIFICADO', 'Danificado'], ['EXTRAVIO', 'Extravio (perdido)'], ['DESCARTE', 'Descartado'], ['SAIDA_EMPRESA', 'Saída da empresa'], ['OUTRO', 'Outro motivo']] as const;
 // Situação do exame demissional de quem saiu (NR-07: dispensa se o último exame for recente).
 export type SituacaoDemissional = { feito: boolean; dispensa: boolean; limite: number; dias: number | null };
 export type ColaboradorDetalhe = Colaborador & { ghe: Ghe | null; asos: Aso[]; entregasEpi: EntregaEpi[]; presencasFaciais?: { refId: string; codigo: string }[]; demissional?: SituacaoDemissional | null };
@@ -1020,13 +1020,15 @@ export const rosto = {
 };
 
 // Almoxarifado de EPI.
-export type ItemEstoque = { id: string; epi: string; ca: string; validadeCa: string | null; tamanho: string | null; fabricante?: string | null; quantidade: number; minimo: number; vidaUtilDias?: number | null; ativo: boolean; baixo: boolean; caVencido: boolean };
-export type MovEstoque = { id: string; tipo: 'ENTRADA' | 'SAIDA' | 'AJUSTE'; quantidade: number; saldo: number; observacao: string | null; colaborador: string | null; createdAt: string };
+export type ItemEstoque = { id: string; epi: string; ca: string; validadeCa: string | null; tamanho: string | null; fabricante?: string | null; quantidade: number; minimo: number; vidaUtilDias?: number | null; vidaUtilEstimada?: boolean; lote?: string | null; fabricacao?: string | null; aquisicao?: string | null; ativo: boolean; baixo: boolean; caVencido: boolean };
+export type MovEstoque = { id: string; tipo: 'ENTRADA' | 'SAIDA' | 'AJUSTE' | 'BAIXA'; quantidade: number; saldo: number; observacao: string | null; colaborador: string | null; createdAt: string };
 export const estoque = {
   listar: (e: string) => chamar<ItemEstoque[]>('GET', `/empresas/${e}/estoque`),
-  criar: (e: string, d: { epi: string; ca: string; validadeCa?: string; tamanho?: string; fabricante?: string; quantidade: number; minimo?: number; vidaUtilDias?: number }) => chamar<ItemEstoque>('POST', `/empresas/${e}/estoque`, d),
+  criar: (e: string, d: { epi: string; ca: string; validadeCa?: string; tamanho?: string; fabricante?: string; quantidade: number; minimo?: number; vidaUtilDias?: number; lote?: string; fabricacao?: string; aquisicao?: string }) => chamar<ItemEstoque>('POST', `/empresas/${e}/estoque`, d),
   editar: (e: string, id: string, d: { validadeCa?: string | null; minimo?: number; ativo?: boolean; fabricante?: string; vidaUtilDias?: number }) => chamar<ItemEstoque>('PATCH', `/empresas/${e}/estoque/${id}`, d),
   entrada: (e: string, id: string, quantidade: number, observacao?: string) => chamar<ItemEstoque>('POST', `/empresas/${e}/estoque/${id}/entrada`, { quantidade, observacao }),
+  // Descarte, extravio ou vencido: sai do saldo com o motivo.
+  baixa: (e: string, id: string, quantidade: number, motivo: 'DESCARTE' | 'EXTRAVIO' | 'VENCIDO', observacao?: string) => chamar<ItemEstoque>('POST', `/empresas/${e}/estoque/${id}/baixa`, { quantidade, motivo, observacao }),
   ajuste: (e: string, id: string, quantidade: number, observacao: string) => chamar<ItemEstoque>('POST', `/empresas/${e}/estoque/${id}/ajuste`, { quantidade, observacao }),
   movimentos: (e: string, id: string) => chamar<MovEstoque[]>('GET', `/empresas/${e}/estoque/${id}/movimentos`),
   trocas: (e: string, dias = 30) => chamar<TrocasEpi>('GET', `/empresas/${e}/estoque/trocas?dias=${dias}`),

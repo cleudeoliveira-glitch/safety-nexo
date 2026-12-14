@@ -1,7 +1,7 @@
 import { trocaPrevista, vidaUtilSugerida } from './vida-util';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CriarItemDto, EditarItemDto, MovimentoDto } from './dto';
+import { CriarItemDto, EditarItemDto, MovimentoDto, BaixaDto } from './dto';
 
 @Injectable()
 export class EstoqueService {
@@ -64,6 +64,9 @@ export class EstoqueService {
     return this.prisma.estoqueEpi.create({
       data: {
         empresaId: e, epi, ca, tamanho, fabricante: dto.fabricante?.trim() || null, validadeCa: dto.validadeCa ? new Date(dto.validadeCa) : null, quantidade: dto.quantidade, minimo: dto.minimo ?? 0, vidaUtilDias: dto.vidaUtilDias ?? vidaUtilSugerida(epi)?.dias ?? null,
+        // Sem prazo do fabricante, vale a referência pelo tipo de EPI, marcada como estimativa.
+        vidaUtilEstimada: dto.vidaUtilDias == null && vidaUtilSugerida(epi) != null,
+        lote: dto.lote?.trim() || null, fabricacao: dto.fabricacao ? new Date(dto.fabricacao) : null, aquisicao: dto.aquisicao ? new Date(dto.aquisicao) : null,
         movimentos: dto.quantidade ? { create: { tipo: 'ENTRADA', quantidade: dto.quantidade, saldo: dto.quantidade, observacao: 'Saldo inicial' } } : undefined,
       },
     });
@@ -71,7 +74,8 @@ export class EstoqueService {
 
   async editar(c: string, e: string, id: string, dto: EditarItemDto) {
     await this.item(c, e, id);
-    return this.prisma.estoqueEpi.update({ where: { id }, data: { ...(dto.fabricante !== undefined ? { fabricante: dto.fabricante.trim() || null } : {}), ...(dto.validadeCa !== undefined ? { validadeCa: dto.validadeCa ? new Date(dto.validadeCa) : null } : {}), ...(dto.minimo !== undefined ? { minimo: dto.minimo } : {}), ...(dto.vidaUtilDias !== undefined ? { vidaUtilDias: dto.vidaUtilDias } : {}), ...(dto.ativo !== undefined ? { ativo: dto.ativo } : {}) } });
+    return this.prisma.estoqueEpi.update({ where: { id }, data: { ...(dto.fabricante !== undefined ? { fabricante: dto.fabricante.trim() || null } : {}), ...(dto.validadeCa !== undefined ? { validadeCa: dto.validadeCa ? new Date(dto.validadeCa) : null } : {}), ...(dto.minimo !== undefined ? { minimo: dto.minimo } : {}), ...(dto.vidaUtilDias !== undefined ? { vidaUtilDias: dto.vidaUtilDias, vidaUtilEstimada: false } : {}), ...(dto.ativo !== undefined ? { ativo: dto.ativo } : {}),
+      ...(dto.lote !== undefined ? { lote: dto.lote.trim() || null } : {}), ...(dto.fabricacao !== undefined ? { fabricacao: dto.fabricacao ? new Date(dto.fabricacao) : null } : {}), ...(dto.aquisicao !== undefined ? { aquisicao: dto.aquisicao ? new Date(dto.aquisicao) : null } : {}) } });
   }
 
   async entrada(c: string, e: string, id: string, dto: MovimentoDto) {
@@ -80,6 +84,20 @@ export class EstoqueService {
     return this.prisma.$transaction(async (tx) => {
       const i = await tx.estoqueEpi.update({ where: { id }, data: { quantidade: { increment: dto.quantidade } } });
       await tx.movimentoEstoque.create({ data: { estoqueId: id, tipo: 'ENTRADA', quantidade: dto.quantidade, saldo: i.quantidade, observacao: dto.observacao?.trim() || null } });
+      return i;
+    });
+  }
+
+  // Descarte, extravio ou vencido: sai do saldo com o motivo registrado (rastreabilidade do EPI, NR-06).
+  async baixa(c: string, e: string, id: string, dto: BaixaDto) {
+    const atual = await this.item(c, e, id);
+    if (dto.quantidade > atual.quantidade) throw new BadRequestException(`Há só ${atual.quantidade} unidade(s) de ${atual.epi} no almoxarifado.`);
+    const nome = { DESCARTE: 'Descarte', EXTRAVIO: 'Extravio', VENCIDO: 'Vencido' }[dto.motivo];
+    return this.prisma.$transaction(async (tx) => {
+      const baixa = await tx.estoqueEpi.updateMany({ where: { id, quantidade: { gte: dto.quantidade } }, data: { quantidade: { decrement: dto.quantidade } } });
+      if (!baixa.count) throw new BadRequestException('O saldo mudou. Atualize a tela e tente de novo.');
+      const i = await tx.estoqueEpi.findUniqueOrThrow({ where: { id } });
+      await tx.movimentoEstoque.create({ data: { estoqueId: id, tipo: 'BAIXA', quantidade: -dto.quantidade, saldo: i.quantidade, observacao: [nome, dto.observacao?.trim()].filter(Boolean).join(': ') } });
       return i;
     });
   }

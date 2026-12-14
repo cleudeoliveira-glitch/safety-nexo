@@ -383,7 +383,7 @@ export default function ColaboradorPage({ params }: { params: { id: string; cola
                     {!e.devolvidoEm && e.vidaUtilDias && e.vidaUtilDias >= 7 ? (() => {
                       const troca = new Date(new Date(e.dataEntrega).getTime() + e.vidaUtilDias * 86_400_000);
                       const atrasada = troca < new Date();
-                      return <span className={atrasada ? 'font-semibold text-danger' : 'text-text/60'}>{atrasada ? 'Troca atrasada desde' : 'Trocar até'} {data(troca.toISOString())}</span>;
+                      return <span className={atrasada ? 'font-semibold text-danger' : 'text-text/60'}>{atrasada ? 'Troca atrasada desde' : 'Trocar até'} {data(troca.toISOString())}{e.vidaUtilEstimada ? ' (estimativa)' : ''}</span>;
                     })() : null}
                     {!e.devolvidoEm && devolvendo !== e.id && (
                       <button type="button" className="text-primary hover:underline" onClick={() => setDevolvendo(e.id)}>Registrar devolução</button>
