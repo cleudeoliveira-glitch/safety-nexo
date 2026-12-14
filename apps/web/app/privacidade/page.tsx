@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PRAZOS_GUARDA } from '@/lib/prazosGuarda';
 import { TextoLegal } from '@/components/TextoLegal';
 import { contatoPrivacidade, PLATAFORMA } from '@/lib/plataforma';
 
@@ -68,6 +69,12 @@ export default function Privacidade() {
         20 anos), então não apagamos esses registros por conta própria. Se a consultoria encerrar a conta, ela pode baixar os documentos, e
         combinamos o destino do restante.
       </p>
+      <p>Prazos mínimos por tipo de dado. O sistema não apaga nenhum deles sozinho:</p>
+      <ul>
+        {PRAZOS_GUARDA.map((p) => (
+          <li key={p.dado}><strong>{p.dado}:</strong> {p.prazo} ({p.norma}).</li>
+        ))}
+      </ul>
 
       <h2>Segurança</h2>
       <p>
