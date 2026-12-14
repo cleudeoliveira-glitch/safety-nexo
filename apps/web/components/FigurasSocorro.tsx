@@ -1,7 +1,7 @@
 // Primeiros socorros em desenho de traço. São os desenhos que as empresas não trocam por foto,
 // então precisam explicar sozinhos. Técnica conferida nas diretrizes vigentes (fonte em cada figura).
 
-import { Chao, Detalhe, DESTAQUE, PONTO, Gente, Membro, PELE, ROUPA, ROUPA_2, SetaTraco, TRACO, type Figura } from '@/components/FigurasTraco';
+import { Chao, Detalhe, DESTAQUE, escurecer, PONTO, Gente, Membro, PELE, ROUPA, ROUPA_2, SetaTraco, TRACO, type Figura } from '@/components/FigurasTraco';
 
 const AHA_RCP = 'AHA 2025, Diretrizes de RCP e ACE (Suporte Básico de Vida do adulto).';
 const AHA_PS = 'AHA e Cruz Vermelha Americana, Diretrizes de Primeiros Socorros 2024.';
@@ -14,14 +14,14 @@ export const FIGURAS_SOCORRO = {
     desenho: (
       <g>
         <Chao y={262} />
-        {/* Socorrista ajoelhado do outro lado da vítima: pernas atrás dela; tronco, braços e cabeça por cima */}
-        <Gente pose={{ cabeca: [292, 104], pescoco: [280, 124], quadril: [228, 190], pernaLa: [[246, 250], [190, 256]], pernaCa: [[240, 252], [182, 258]] }} />
-        <Gente roupa={ROUPA_2} pose={{ cabeca: [338, 236], pescoco: [316, 240], quadril: [186, 242], pernaLa: [[124, 244], [64, 246]], pernaCa: [[124, 246], [62, 248]], peCa: [58, 232] }} />
-        <Gente olhar="direita" pose={{ cabeca: [292, 104], pescoco: [280, 124], quadril: [228, 190], bracoCa: [[281, 170], [284, 212]] }} />
-        <ellipse cx="284" cy="219" rx="13" ry="5.5" fill={PONTO} stroke={TRACO} strokeWidth="2" />
-        <ellipse cx="284" cy="213" rx="12" ry="5" fill={PONTO} stroke={TRACO} strokeWidth="2" />
+        {/* Socorrista ajoelhado do outro lado da vítima: pernas atrás dela; braços esticados por cima */}
+        <Gente frente={1} partes="semBracoCa" pose={{ cabeca: [298, 110], pescoco: [284, 128], quadril: [236, 186], pernaLa: [[250, 240], [200, 248]], peLa: [190, 236], pernaCa: [[244, 242], [194, 250]], peCa: [184, 238], bracoLa: [[284, 172], [286, 210]] }} />
+        <Gente roupa={ROUPA_2} frente={-1} pose={{ cabeca: [336, 234], pescoco: [314, 238], quadril: [190, 240], pernaLa: [[130, 242], [72, 246]], peLa: [68, 230], pernaCa: [[130, 244], [70, 248]], peCa: [64, 232], bracoCa: [[262, 250], [222, 252]] }} />
+        <Gente frente={1} partes="bracoCa" pose={{ cabeca: [298, 110], pescoco: [284, 128], quadril: [236, 186], bracoCa: [[282, 172], [284, 210]] }} />
+        <ellipse cx="285" cy="219" rx="12" ry="4.5" fill={PONTO} stroke={escurecer(PONTO, 0.3)} strokeWidth="1.5" />
+        <ellipse cx="285" cy="214" rx="11" ry="4.5" fill={PONTO} stroke={escurecer(PONTO, 0.3)} strokeWidth="1.5" />
         {/* Linha de prumo: ombro em cima das mãos */}
-        <path d="M284 128 V206" stroke={TRACO} strokeWidth="1.2" strokeDasharray="4 4" />
+        <path d="M285 132 V206" stroke={TRACO} strokeWidth="1.2" strokeDasharray="4 4" />
         {/* Afunda e volta */}
         <SetaTraco d="M316 168 V206" />
         <SetaTraco d="M332 206 V170" cor="#0E7490" />
@@ -57,27 +57,27 @@ export const FIGURAS_SOCORRO = {
         <text x="100" y="26" textAnchor="middle" fontSize="13" fontWeight="800" fill={TRACO}>1. Cinco tapas nas costas</text>
         <text x="300" y="26" textAnchor="middle" fontSize="13" fontWeight="800" fill={TRACO}>2. Cinco compressões</text>
 
-        {/* Quadro 1: socorrista atrás, segura o peito e bate entre as escápulas */}
-        <Gente olhar="direita" pose={{ cabeca: [58, 92], pescoco: [62, 112], quadril: [64, 180], pernaLa: [[74, 228], [80, 276]], peLa: [94, 276], pernaCa: [[56, 228], [48, 276]], peCa: [62, 276], bracoLa: [[104, 158], [146, 150]] }} />
-        <Gente roupa={ROUPA_2} olhar="baixo" pose={{ cabeca: [156, 96], pescoco: [142, 116], quadril: [112, 178], pernaLa: [[118, 228], [116, 276]], peLa: [130, 276], pernaCa: [[108, 228], [104, 276]], peCa: [118, 276], bracoCa: [[154, 154], [160, 178]] }} />
-        <circle cx="146" cy="150" r="6" fill={PELE} stroke={TRACO} strokeWidth="2" />
-        <Membro pts={[[64, 122], [84, 150], [114, 132]]} w={12} cor={ROUPA} />
-        <ellipse cx="117" cy="130" rx="9" ry="7" fill={PONTO} stroke={TRACO} strokeWidth="2.5" />
-        <path d="M100 112 q8 -6 16 0 M96 104 q12 -10 24 0" stroke={DESTAQUE} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        {/* Quadro 1: socorrista atrás e ao lado, mão de trás erguida; vítima inclinada para frente, mãos no pescoço */}
+        <Gente frente={1} partes="semBracoCa" pose={{ cabeca: [58, 90], pescoco: [62, 110], quadril: [58, 180], pernaLa: [[72, 228], [80, 274]], peLa: [94, 274], pernaCa: [[48, 228], [38, 274]], peCa: [52, 274], bracoLa: [[88, 110], [110, 92]] }} />
+        <Gente roupa={ROUPA_2} frente={1} pose={{ cabeca: [168, 126], pescoco: [148, 128], quadril: [110, 182], pernaLa: [[124, 228], [116, 274]], peLa: [130, 274], pernaCa: [[108, 228], [98, 274]], peCa: [112, 274], bracoLa: [[150, 164], [162, 142]], bracoCa: [[146, 166], [158, 144]] }} />
+        <Gente frente={1} partes="bracoCa" pose={{ cabeca: [58, 90], pescoco: [62, 110], quadril: [58, 180], bracoCa: [[90, 150], [128, 140]] }} />
+        {/* Marcas do tapa entre as escápulas */}
+        <path d="M120 112 l-6 -7 M130 108 l0 -10 M140 112 l6 -7 M146 122 l9 -3" stroke={PONTO} strokeWidth="2.6" strokeLinecap="round" />
+        <text x="150" y="104" fontSize="18" fontWeight="800" fill={PONTO}>5x</text>
 
-        {/* Quadro 2: socorrista atrás, punho acima do umbigo, puxa para dentro e para cima */}
-        <Gente olhar="direita" pose={{ cabeca: [256, 92], pescoco: [260, 112], quadril: [262, 180], pernaLa: [[274, 228], [284, 276]], peLa: [298, 276], pernaCa: [[252, 228], [242, 276]], peCa: [256, 276] }} />
-        <Gente roupa={ROUPA_2} olhar="direita" pose={{ cabeca: [314, 94], pescoco: [306, 114], quadril: [298, 180], pernaLa: [[304, 228], [306, 276]], peLa: [320, 276], pernaCa: [[296, 228], [292, 276]], peCa: [306, 276], bracoCa: [[316, 150], [324, 176]] }} />
-        <Membro pts={[[261, 122], [276, 160], [312, 160]]} w={12} cor={ROUPA} />
-        <circle cx="315" cy="160" r="9" fill={PONTO} stroke={TRACO} strokeWidth="2.5" />
-        <SetaTraco d="M340 170 Q330 160 330 146" />
-        <circle cx="298" cy="170" r="2" fill={TRACO} />
+        {/* Quadro 2: socorrista atrás, abraça pela cintura; punho um pouco acima do umbigo */}
+        <Gente frente={-1} partes="semBracoCa" pose={{ cabeca: [306, 90], pescoco: [302, 110], quadril: [300, 180], pernaLa: [[314, 228], [322, 274]], peLa: [308, 274], pernaCa: [[292, 228], [300, 274]], peCa: [286, 274], bracoLa: [[276, 172], [254, 166]] }} />
+        <Gente roupa={ROUPA_2} frente={-1} pose={{ cabeca: [252, 102], pescoco: [260, 118], quadril: [266, 184], pernaLa: [[260, 230], [256, 274]], peLa: [242, 274], pernaCa: [[270, 230], [272, 274]], peCa: [258, 274], bracoLa: [[250, 158], [252, 132]], bracoCa: [[242, 156], [248, 134]] }} />
+        <Gente frente={-1} partes="bracoCa" punho="ca" pose={{ cabeca: [306, 90], pescoco: [302, 110], quadril: [300, 180], bracoCa: [[282, 176], [252, 164]] }} />
+        {/* Puxa para dentro e para cima */}
+        <SetaTraco d="M232 178 Q222 160 232 142" cor={PONTO} />
+        <SetaTraco d="M222 192 Q210 168 220 150" cor={PONTO} larg={2.4} />
       </g>
     ),
     pecas: [
-      { nome: 'Engasgo grave: não fala, não tosse, leva a mão ao pescoço. Peça para ligarem 192', ponto: [156, 96], marca: [176, 54] },
-      { nome: 'Incline a pessoa para frente e dê 5 tapas firmes entre as escápulas, com a base da mão', ponto: [114, 130], marca: [24, 150] },
-      { nome: 'Por trás, punho fechado um pouco acima do umbigo; puxe para dentro e para cima, 5 vezes', ponto: [318, 160], marca: [372, 120] },
+      { nome: 'Engasgo grave: não fala, não tosse, leva a mão ao pescoço. Peça para ligarem 192', ponto: [166, 128], marca: [186, 64] },
+      { nome: 'Incline a pessoa para frente e dê 5 tapas firmes entre as escápulas, com a base da mão', ponto: [112, 94], marca: [24, 60] },
+      { nome: 'Por trás, punho fechado um pouco acima do umbigo; puxe para dentro e para cima, 5 vezes', ponto: [250, 166], marca: [372, 150] },
       { nome: 'Repita 5 tapas e 5 compressões até sair. Desmaiou: deite, ligue 192 e comece as compressões no peito', ponto: [200, 200], marca: [200, 240] },
     ],
   },

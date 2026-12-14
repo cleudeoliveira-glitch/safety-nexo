@@ -42,75 +42,196 @@ export type Pose = {
 };
 
 export const CALCA = '#4B5563'; // calça: tom escuro, para separar tronco e pernas
-const CABELO = '#3F3A36';
+const CABELO = '#4A3B32';
+const SAPATO = '#3A2E2A';
 
-// Membro afinando (coxa mais grossa que a canela, braço mais grosso que o antebraço).
-function MembroAfinado({ a, b, c, w1, w2, cor }: { a: P; b: P; c: P; w1: number; w2: number; cor: string }) {
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const pt = (p: P) => `${r1(p[0])} ${r1(p[1])}`;
+const soma = (a: P, b: P, k = 1): P => [a[0] + b[0] * k, a[1] + b[1] * k];
+const entre = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const unit = (a: P, b: P): P => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+};
+
+// Escurece uma cor (sombra chapada de um tom só, como nas ilustrações de manual).
+export function escurecer(hex: string, f: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - f)));
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// Peça do corpo com as pontas arredondadas e afinando de "wa" para "wb" (coxa, canela, braço).
+function capsula(a: P, b: P, wa: number, wb: number) {
+  const u = unit(a, b);
+  const n: P = [-u[1], u[0]];
+  const ha = wa / 2, hb = wb / 2;
+  const p1 = soma(a, n, ha), p2 = soma(b, n, hb), p3 = soma(b, n, -hb), p4 = soma(a, n, -ha);
+  return `M${pt(p1)} L${pt(p2)} A${r1(hb)} ${r1(hb)} 0 0 0 ${pt(p3)} L${pt(p4)} A${r1(ha)} ${r1(ha)} 0 0 0 ${pt(p1)} Z`;
+}
+
+// Curva suave passando pelos pontos (contorno de tronco, roupa, cabelo).
+function suave(pts: P[], fechado = true) {
+  const m = pts.length;
+  const at = (i: number) => pts[fechado ? (i + m) % m : Math.max(0, Math.min(m - 1, i))];
+  let d = `M${pt(pts[0])}`;
+  const ate = fechado ? m : m - 1;
+  for (let i = 0; i < ate; i++) {
+    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+    const c1: P = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: P = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${pt(c1)} ${pt(c2)} ${pt(p2)}`;
+  }
+  return fechado ? `${d} Z` : d;
+}
+
+// Várias peças da mesma cor com um contorno só por fora (coxa + canela, braço + antebraço + mão).
+function Silhueta({ ds, cor, linha = 0.3 }: { ds: string[]; cor: string; linha?: number }) {
   return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`} stroke={TRACO} strokeWidth={w1 + 3} />
-      <path d={`M${b[0]} ${b[1]} L${c[0]} ${c[1]}`} stroke={TRACO} strokeWidth={w2 + 3} />
-      <path d={`M${b[0]} ${b[1]} L${c[0]} ${c[1]}`} stroke={cor} strokeWidth={w2} />
-      <path d={`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`} stroke={cor} strokeWidth={w1} />
+    <g>
+      {ds.map((d, i) => <path key={`c${i}`} d={d} fill={cor} stroke={escurecer(cor, linha)} strokeWidth={2.6} strokeLinejoin="round" />)}
+      {ds.map((d, i) => <path key={`f${i}`} d={d} fill={cor} />)}
     </g>
   );
 }
 
-// Pessoa em ilustração chapada (Rodrigo, 2026-12-14: "flat vector, proporções reais, rosto simples").
-// Camisa na cor da pessoa, calça escura, sapato preto, cabelo e rosto simples, contorno fino.
-// A pose é dada pelas juntas; "capacete" põe o casco amarelo; "olhar" vira o rosto.
-export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, escala = 1, depoisDoTronco, calca = CALCA }: {
-  pose: Pose; roupa?: string; capacete?: boolean; olhar?: 'direita' | 'esquerda' | 'cima' | 'baixo'; escala?: number; depoisDoTronco?: ReactNode; calca?: string;
+function Forma({ d, cor, linha = 0.3 }: { d: string; cor: string; linha?: number }) {
+  return <path d={d} fill={cor} stroke={escurecer(cor, linha)} strokeWidth={1.3} strokeLinejoin="round" />;
+}
+
+// Cabeça de perfil desenhada olhando para a direita, com o alto da cabeça para cima (raio 13).
+const CABECA_PERFIL = 'M-6 13 C-13 9 -15 -4 -10 -11 C-4 -17 8 -16 12 -8 L12.6 -2.5 L16.4 2.6 L13 4.6 L13.4 7.6 C12.6 11.4 9.6 14.2 5.6 14 C2 13.6 -2 12.2 -6 13 Z';
+const CABELO_PERFIL = 'M-7 7 C-15 2 -14 -11 -7 -14.5 C0 -18.5 10 -16 12.6 -8.4 C9.6 -10.2 5 -9.6 1.6 -8 C0 -5.6 -1.6 -3.2 -3.6 -1.4 C-4.6 1.6 -5 4.6 -7 7 Z';
+const CABECA_FRENTE = 'M0 -15 C9 -15 12.5 -8 12 0 C11.6 8 6.6 14.4 0 14.4 C-6.6 14.4 -11.6 8 -12 0 C-12.5 -8 -9 -15 0 -15 Z';
+const CABELO_FRENTE = 'M-12.4 1 C-14 -10 -8 -17 0 -17 C8 -17 14 -10 12.4 1 C11 -4 9 -7.6 4 -8.6 C-1 -9.6 -6 -8.6 -9 -6 C-11 -4 -11.8 -2 -12.4 1 Z';
+
+// Pessoa em ilustração chapada, com cara de gente (Rodrigo, 2026-12-14: "não pode parecer robozinho").
+// Corpo com volume (ombro, peito, quadril), camisa de manga curta, braço de pele, mãos e sapatos com forma,
+// sombra de um tom só e contorno fino na cor da própria peça. Rosto sem olhos e boca (manual técnico).
+// A pose é dada pelas juntas; "frente" diz para que lado a pessoa está virada (1 direita, -1 esquerda).
+export function Gente({ pose, roupa = ROUPA, capacete = false, olhar, frente, escala = 1, depoisDoTronco, calca = CALCA, partes = 'tudo', punho }: {
+  pose: Pose; roupa?: string; capacete?: boolean; olhar?: 'direita' | 'esquerda' | 'cima' | 'baixo'; frente?: 1 | -1 | 0;
+  escala?: number; depoisDoTronco?: ReactNode; calca?: string; partes?: 'tudo' | 'semBracoCa' | 'bracoCa'; punho?: 'la' | 'ca' | 'ambos';
 }) {
   const k = escala;
-  const r = 14 * k;
+  const f = frente ?? (olhar === 'direita' ? 1 : olhar === 'esquerda' ? -1 : 0);
   const { cabeca, pescoco, quadril } = pose;
-  const dx = quadril[0] - pescoco[0], dy = quadril[1] - pescoco[1];
-  const len = Math.hypot(dx, dy) || 1;
-  const d: P = [dx / len, dy / len];
+  const L = Math.hypot(quadril[0] - pescoco[0], quadril[1] - pescoco[1]) || 1;
+  const d = unit(pescoco, quadril);
   const n: P = [-d[1], d[0]];
-  const em = (o: P, ao: number, lado: number): P => [Math.round((o[0] + d[0] * ao + n[0] * lado) * 10) / 10, Math.round((o[1] + d[1] * ao + n[1] * lado) * 10) / 10];
-  const ombro = em(pescoco, 8 * k, 0);
-  const tronco = [em(pescoco, 4 * k, 19 * k), em(pescoco, 4 * k, -19 * k), em(quadril, 0, -15 * k), em(quadril, 0, 15 * k)];
-  const perna = (p: [P, P] | undefined, ponta: P | undefined) => p && (
-    <>
-      <MembroAfinado a={quadril} b={p[0]} c={p[1]} w1={18 * k} w2={14 * k} cor={calca} />
-      {ponta && <Membro pts={[p[1], ponta]} w={8 * k} cor="#111827" />}
-    </>
+  const fr: P = f ? [f * d[1], -f * d[0]] : n; // para onde fica a frente do corpo
+  const em = (a: number, s: number): P => [pescoco[0] + d[0] * a + fr[0] * s, pescoco[1] + d[1] * a + fr[1] * s];
+  const ks = (pts: [number, number][]) => pts.map(([a, s]) => em(a, s * k));
+
+  const pele2 = escurecer(PELE, 0.1);
+  const roupaLa = escurecer(roupa, 0.14);
+  const calcaLa = escurecer(calca, 0.14);
+  const ombro = em(9 * k, f ? -2 * k : 0);
+
+  const tronco = f
+    ? ks([[2, 4], [8, 12.5], [0.32 * L, 17], [0.62 * L, 14], [L - 2, 14.5], [L + 6, 12], [L + 7, -9], [L + 2, -14.5], [0.62 * L, -12], [0.3 * L, -16.5], [8, -12.5], [1, -5]])
+    : ks([[2, 7], [6, 19], [15, 21], [0.42 * L, 17.5], [0.72 * L, 15], [L + 6, 16], [L + 6, -16], [0.72 * L, -15], [0.42 * L, -17.5], [15, -21], [6, -19], [2, -7]]);
+  const sombra = f
+    ? ks([[8, -12.5], [0.3 * L, -16.5], [0.62 * L, -12], [0.8 * L, -12.6], [0.8 * L, -6], [0.55 * L, -6.5], [0.3 * L, -9], [10, -6]])
+    : ks([[15, -21], [0.42 * L, -17.5], [0.72 * L, -15], [0.8 * L, -15.2], [0.8 * L, -9], [0.45 * L, -11], [16, -14]]);
+  const cintura = f
+    ? ks([[0.8 * L, 14], [L, 14.5], [L + 6, 12], [L + 7, -9], [L + 2, -14.5], [0.8 * L, -12.6]])
+    : ks([[0.8 * L, 15.2], [L + 7, 16.4], [L + 7, -16.4], [0.8 * L, -15.2]]);
+
+  const perna = (p: [P, P] | undefined, ponta: P | undefined, la: boolean) => {
+    if (!p) return null;
+    const [joelho, pe] = p;
+    const cor = la ? calcaLa : calca;
+    const dirPe: P = ponta ? unit(pe, ponta) : f ? [f, 0] : [0, 0];
+    const bico = ponta ?? soma(pe, dirPe, 12 * k);
+    const calcanhar = soma(pe, dirPe, -4 * k);
+    return (
+      <g>
+        {f || ponta ? <Forma d={capsula(soma(calcanhar, [0, 1.5 * k]), soma(bico, [0, 1.5 * k]), 10 * k, 8 * k)} cor={la ? escurecer(SAPATO, 0.1) : SAPATO} /> : <ellipse cx={pe[0]} cy={pe[1] + 3 * k} rx={7 * k} ry={4.5 * k} fill={SAPATO} />}
+        <Silhueta ds={[capsula(joelho, pe, 13.5 * k, 10.5 * k), capsula(quadril, joelho, 17 * k, 14 * k)]} cor={cor} />
+        <path d={`M${pt(soma(joelho, unit(joelho, pe), 3 * k))} q${r1(2 * k)} ${r1(3 * k)} ${r1(-1 * k)} ${r1(7 * k)}`} stroke={escurecer(cor, 0.3)} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+      </g>
+    );
+  };
+
+  const braco = (b: [P, P] | undefined, la: boolean, fechado: boolean) => {
+    if (!b) return null;
+    const [cot, mao] = b;
+    const dm = unit(cot, mao);
+    const nm: P = [-dm[1], dm[0]];
+    const pulso = soma(mao, dm, -4 * k);
+    const pele = la ? pele2 : PELE;
+    const manga = la ? roupaLa : roupa;
+    const fimManga = entre(ombro, cot, 0.55);
+    return (
+      <g>
+        <Silhueta cor={pele} ds={[
+          capsula(entre(ombro, cot, 0.3), cot, 10.5 * k, 9 * k),
+          capsula(cot, pulso, 9 * k, 7.4 * k),
+          ...(fechado
+            ? [capsula(soma(pulso, dm, 1 * k), soma(mao, dm, 2.5 * k), 11 * k, 10.5 * k)]
+            : [capsula(pulso, soma(mao, dm, 7 * k), 9 * k, 7 * k), capsula(soma(pulso, nm, 3.6 * k), soma(soma(pulso, dm, 5 * k), nm, 5.6 * k), 3.6 * k, 3 * k)]),
+        ]} />
+        <Forma d={capsula(ombro, fimManga, 16 * k, 13.5 * k)} cor={manga} />
+        <path d={`M${pt(soma(entre(ombro, cot, 0.3), nm, 4 * k))} q${r1(-dm[0] * 3 * k)} ${r1(-dm[1] * 3 * k)} ${r1(-nm[0] * 5 * k)} ${r1(-nm[1] * 5 * k)}`} stroke={escurecer(manga, 0.3)} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+      </g>
+    );
+  };
+
+  if (partes === 'bracoCa') return braco(pose.bracoCa, false, punho === 'ca' || punho === 'ambos');
+
+  // Cabeça: desenhada de perfil (ou de frente) e girada conforme o pescoço.
+  const up = unit(pescoco, cabeca);
+  const ang = Math.round((Math.atan2(up[0], -up[1]) * 180) / Math.PI);
+  const s = k;
+  const cabecaDesenho = (
+    <g transform={`translate(${r1(cabeca[0])} ${r1(cabeca[1])}) rotate(${ang}) scale(${f === -1 ? -s : s} ${s})`}>
+      {f ? (
+        <>
+          <Forma d={CABECA_PERFIL} cor={PELE} />
+          <ellipse cx="-2.6" cy="1.6" rx="3" ry="4" fill={pele2} stroke={escurecer(PELE, 0.3)} strokeWidth={1.1} />
+          {!capacete && <Forma d={CABELO_PERFIL} cor={CABELO} />}
+        </>
+      ) : (
+        <>
+          <ellipse cx="-12.2" cy="1" rx="2.6" ry="3.8" fill={pele2} />
+          <ellipse cx="12.2" cy="1" rx="2.6" ry="3.8" fill={pele2} />
+          <Forma d={CABECA_FRENTE} cor={PELE} />
+          {!capacete && <Forma d={CABELO_FRENTE} cor={CABELO} />}
+        </>
+      )}
+      {capacete && (
+        <g>
+          <path d="M-14 -3 C-14.5 -22 14.5 -22 14 -3 Z" fill="#FACC15" stroke={escurecer('#FACC15', 0.35)} strokeWidth={1.3} />
+          <path d={f ? 'M-15 -3 H19' : 'M-17 -3 H17'} stroke={escurecer('#FACC15', 0.2)} strokeWidth={3} strokeLinecap="round" />
+          <path d="M0 -19 V-6" stroke={escurecer('#FACC15', 0.2)} strokeWidth={2} />
+        </g>
+      )}
+    </g>
   );
-  const braco = (b: [P, P] | undefined) => b && (
-    <>
-      <MembroAfinado a={ombro} b={b[0]} c={b[1]} w1={13 * k} w2={11 * k} cor={roupa} />
-      <circle cx={b[1][0]} cy={b[1][1]} r={6.5 * k} fill={PELE} stroke={TRACO} strokeWidth={2} />
-    </>
-  );
-  const lado = olhar === 'direita' ? 1 : olhar === 'esquerda' ? -1 : 0;
-  const ang = Math.round((Math.atan2(dy, dx) * 180) / Math.PI - 90);
+
   return (
     <g>
-      {perna(pose.pernaLa, pose.peLa)}
-      {braco(pose.bracoLa)}
-      <Membro pts={[pescoco, cabeca]} w={10 * k} cor={PELE} />
-      <path d={`M${tronco.map((p) => p.join(' ')).join(' L')} Z`} fill={roupa} stroke={TRACO} strokeWidth={2} strokeLinejoin="round" />
-      <path d={`M${em(quadril, -6 * k, 15 * k).join(' ')} L${em(quadril, -6 * k, -15 * k).join(' ')}`} stroke={TRACO} strokeWidth={1.5} opacity="0.5" />
-      {perna(pose.pernaCa, pose.peCa)}
+      {perna(pose.pernaLa, pose.peLa, true)}
+      {braco(pose.bracoLa, true, punho === 'la' || punho === 'ambos')}
+      <Forma d={capsula(em(6 * k, f ? -1 * k : 0), entre(pescoco, cabeca, 0.55), 11 * k, 10 * k)} cor={pele2} />
+      <Forma d={suave(tronco)} cor={roupa} />
+      <path d={suave(sombra)} fill={roupaLa} />
+      <path d={`M${pt(em(0.66 * L, f ? -4 * k : -6 * k))} q${r1(fr[0] * 6 * k)} ${r1(fr[1] * 6 * k)} ${r1(fr[0] * 10 * k + d[0] * 3 * k)} ${r1(fr[1] * 10 * k + d[1] * 3 * k)}`} stroke={escurecer(roupa, 0.3)} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+      {f ? (
+        <path d={`M${pt(em(1 * k, -5 * k))} Q${pt(em(4 * k, 4 * k))} ${pt(em(9 * k, 11 * k))}`} stroke={escurecer(roupa, 0.35)} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      ) : (
+        <path d={`M${pt(em(2 * k, -7 * k))} Q${pt(em(10 * k, 0))} ${pt(em(2 * k, 7 * k))}`} fill={pele2} stroke={escurecer(roupa, 0.35)} strokeWidth={2} />
+      )}
+      <Forma d={suave(cintura)} cor={calca} />
+      <path d={`M${pt(f ? em(0.8 * L, 14 * k) : em(0.8 * L, 15.2 * k))} L${pt(f ? em(0.8 * L, -12.6 * k) : em(0.8 * L, -15.2 * k))}`} stroke={escurecer(calca, 0.35)} strokeWidth={2} />
+      {perna(pose.pernaCa, pose.peCa, false)}
+      {/* Cobre o alto da coxa da frente: a perna sai de dentro da calça, sem emenda */}
+      <path d={suave(cintura)} fill={calca} />
+      <path d={`M${pt(f ? em(0.8 * L, 14 * k) : em(0.8 * L, 15.2 * k))} L${pt(f ? em(0.8 * L, -12.6 * k) : em(0.8 * L, -15.2 * k))}`} stroke={escurecer(calca, 0.35)} strokeWidth={2} />
       {depoisDoTronco}
-      {braco(pose.bracoCa)}
-      {/* Cabeça: rosto de pele, cabelo por cima, olho, nariz e boca simples */}
-      <g transform={`rotate(${lado ? ang : 0} ${cabeca[0]} ${cabeca[1]})`}>
-        <ellipse cx={cabeca[0]} cy={cabeca[1]} rx={r} ry={r * 1.08} fill={PELE} stroke={TRACO} strokeWidth={2} />
-        {!capacete && (
-          <path d={`M${cabeca[0] - r} ${cabeca[1] + 1} A${r} ${r * 1.08} 0 0 1 ${cabeca[0] + r} ${cabeca[1] + 1} Q${cabeca[0] + r * 0.3 * lado} ${cabeca[1] - r * 0.55} ${cabeca[0] - r} ${cabeca[1] + 1}Z`}
-            fill={CABELO} stroke={TRACO} strokeWidth={2} strokeLinejoin="round" />
-        )}
-        {/* Rosto de manual técnico: sem olhos nem boca, só o perfil do nariz quando está de lado */}
-        {lado !== 0 && (
-          <path d={`M${cabeca[0] + lado * (r - 0.5)} ${cabeca[1] - 1} l${lado * 3.5 * k} ${5 * k} l${-lado * 3.5 * k} ${1.5 * k}`} fill={PELE} stroke={TRACO} strokeWidth={1.6} strokeLinejoin="round" />
-        )}
-        {capacete && (
-          <path d={`M${cabeca[0] - r - 3} ${cabeca[1] - 1} A${r + 3} ${r + 3} 0 0 1 ${cabeca[0] + r + 3} ${cabeca[1] - 1} Z`} fill="#FACC15" stroke={TRACO} strokeWidth={2.5} />
-        )}
-      </g>
+      {partes === 'tudo' && braco(pose.bracoCa, false, punho === 'ca' || punho === 'ambos')}
+      {cabecaDesenho}
     </g>
   );
 }
