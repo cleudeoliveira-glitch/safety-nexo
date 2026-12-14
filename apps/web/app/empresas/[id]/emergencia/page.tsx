@@ -94,7 +94,7 @@ export default function EmergenciaPage({ params }: { params: { id: string } }) {
         catch (e) { setAviso({ tipo: 'erro', texto: (e as Error).message }); }
       }}>Baixar plano de emergência</Botao>}>
         <p className="mb-4 text-sm text-text/60">
-          {baseBrigada(sit.config?.uf).texto} Tabela A.1 da IT 17.
+          {baseBrigada(sit.config?.uf).texto} {sit.config?.uf === 'MG' ? 'Anexo A da IT 12 (MG).' : 'Tabela A.1 da IT 17.'}
         </p>
 
         {sit.calculo && (
@@ -130,7 +130,7 @@ export default function EmergenciaPage({ params }: { params: { id: string } }) {
             }), 'Dados da brigada salvos.');
           }}>
             <Selecao id="em-uf" rotulo="Estado do estabelecimento" value={uf} onChange={(e) => setUf(e.target.value)}
-              ajuda={{ oQueE: 'Cada estado tem a instrução técnica do seu Corpo de Bombeiros. Em SP o cálculo segue a IT 17/2025; nos outros estados o número sai como referência e deve ser conferido com a instrução local.', baseLegal: 'NR-23; IT 17/2025 (CBPMESP)' }}>
+              ajuda={{ oQueE: 'Cada estado tem a instrução técnica do seu Corpo de Bombeiros. Em SP o cálculo segue a IT 17/2025 e em MG a IT 12 do CBMMG; nos outros estados o número sai como referência e deve ser conferido com a instrução local.', baseLegal: 'NR-23; IT 17/2025 (CBPMESP); IT 12 (CBMMG)' }}>
               <option value="">Escolha</option>
               {UFS_BRASIL.map((u) => <option key={u} value={u}>{u}</option>)}
             </Selecao>

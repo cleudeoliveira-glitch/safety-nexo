@@ -295,9 +295,9 @@ export class PainelService {
     hoje: Date,
   ): Pendencia[] {
     const pendencias: Pendencia[] = [];
-    const config = empresa.emergencia as { divisao: string; risco: string; populacaoPorPavimento: number[] } | null;
+    const config = empresa.emergencia as { divisao: string; risco: string; populacaoPorPavimento: number[]; uf?: string } | null;
     if (config) {
-      const calculo = dimensionarBrigada(config.divisao, config.risco, config.populacaoPorPavimento);
+      const calculo = dimensionarBrigada(config.divisao, config.risco, config.populacaoPorPavimento, config.uf);
       const treinados = new Set(
         empresa.turmas.filter((t) => { const v = validadeDaTurma(t); return !v || v >= hoje; }).flatMap((t) => t.participantes.map((p) => p.colaboradorId)),
       ).size;

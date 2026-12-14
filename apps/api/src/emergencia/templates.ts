@@ -62,7 +62,9 @@ export function planoHtml(moldura: Moldura, d: DadosPlano, empresa?: { razaoSoci
         ['NR-23', 'Proteção contra incêndios'],
         ['ABNT NBR 15219', 'Plano de emergência: requisitos e procedimentos'],
         ['ABNT NBR 14276', 'Brigada de incêndio e emergência'],
-        d.uf && d.uf !== 'SP'
+        d.uf === 'MG'
+          ? ['IT 12 do Corpo de Bombeiros de Minas Gerais (3ª edição, Portaria 57/2020, com as emendas até a Portaria 73/2023)', 'Dimensionamento da brigada pelo Anexo A (porcentagem da população fixa por pavimento)']
+          : d.uf && d.uf !== 'SP'
           ? [`Instrução técnica do Corpo de Bombeiros de ${escape(d.uf)}`, 'Dimensionamento e treinamento da brigada no local. O número deste plano é referência pela IT 17/2025 de São Paulo e deve ser conferido com ela']
           : ['IT 17/2025 do Corpo de Bombeiros de São Paulo', d.uf ? 'Dimensionamento e treinamento da brigada' : 'Dimensionamento e treinamento da brigada (em outros estados, vale a instrução do Corpo de Bombeiros local)'],
       ]),
@@ -79,7 +81,7 @@ export function planoHtml(moldura: Moldura, d: DadosPlano, empresa?: { razaoSoci
     {
       titulo: 'Identificação da edificação',
       html: `<table><tbody>
-        <tr><th>Ocupação (IT 17)</th><td>${escape(d.divisao)} · ${escape(d.descricaoDivisao)}</td></tr>
+        <tr><th>Ocupação (divisão)</th><td>${escape(d.divisao)} · ${escape(d.descricaoDivisao)}</td></tr>
         <tr><th>Risco de incêndio</th><td>${risco}</td></tr>
         <tr><th>População fixa por turno</th><td>${d.populacao.length ? d.populacao.map((x, i) => `pavimento ${i + 1}: ${x}`).join(' · ') : '—'}</td></tr>
         <tr><th>Coordenador(a) da emergência</th><td>${escape(d.coordenador || '—')}</td></tr>
@@ -120,7 +122,7 @@ export function planoHtml(moldura: Moldura, d: DadosPlano, empresa?: { razaoSoci
     {
       titulo: 'Treinamentos, simulados e divulgação',
       html: p(
-        'Os brigadistas refazem o treinamento todo ano (IT 17, item 4.4.1.4.2). Pelo menos um simulado de abandono por ano deve ser feito com todo mundo que trabalha no local, e o resultado registrado.',
+        (d.uf === 'MG' ? 'Os brigadistas fazem o treinamento periódico pedido pela IT 12 de MG (item 5.4.5). Pelo menos um simulado a cada 12 meses (item 5.5.3.1), com o resultado registrado.' : 'Os brigadistas refazem o treinamento todo ano (IT 17, item 4.4.1.4.2). Pelo menos um simulado de abandono por ano deve ser feito com todo mundo que trabalha no local, e o resultado registrado.'),
         'Todo trabalhador novo deve conhecer este plano na integração. Um resumo com as saídas, o ponto de encontro e os telefones deve ficar em local visível.',
       ),
     },
