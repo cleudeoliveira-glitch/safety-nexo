@@ -378,7 +378,8 @@ export const calculos = {
 
 export const buscarConteudoOperacao = () => chamar<ConteudoOperacao>('GET', '/operacao/conteudo');
 export const listarAprs = (empresaId: string) => chamar<Apr[]>('GET', `/empresas/${empresaId}/aprs`);
-export const criarApr = (empresaId: string, dados: Omit<Apr, 'id' | 'numero'>) => chamar<Apr>('POST', `/empresas/${empresaId}/aprs`, dados);
+// idEnvio: código do envio sem internet; repetir o mesmo envio não duplica o registro.
+export const criarApr = (empresaId: string, dados: Omit<Apr, 'id' | 'numero'> & { idEnvio?: string }) => chamar<Apr>('POST', `/empresas/${empresaId}/aprs`, dados);
 export const listarPermissoes = (empresaId: string) => chamar<Permissao[]>('GET', `/empresas/${empresaId}/permissoes`);
 export const criarPermissao = (empresaId: string, dados: Omit<Permissao, 'id' | 'numero' | 'encerradaEm' | 'apr' | 'espaco' | 'planoResgate'> & { aprId?: string }) =>
   chamar<Permissao>('POST', `/empresas/${empresaId}/permissoes`, dados);
@@ -386,7 +387,7 @@ export const registrarMedicaoGas = (empresaId: string, id: string, dados: Medica
   chamar<Permissao>('POST', `/empresas/${empresaId}/permissoes/${id}/medicoes`, dados);
 export const encerrarPermissao = (empresaId: string, id: string) => chamar<Permissao>('POST', `/empresas/${empresaId}/permissoes/${id}/encerrar`);
 export const listarDds = (empresaId: string) => chamar<Dds[]>('GET', `/empresas/${empresaId}/dds`);
-export const criarDds = (empresaId: string, dados: Omit<Dds, 'id'>) => chamar<Dds>('POST', `/empresas/${empresaId}/dds`, dados);
+export const criarDds = (empresaId: string, dados: Omit<Dds, 'id'> & { idEnvio?: string }) => chamar<Dds>('POST', `/empresas/${empresaId}/dds`, dados);
 export const sugestoesDds = (empresaId: string) => chamar<SugestoesDds>('GET', `/empresas/${empresaId}/dds/sugestoes`);
 export const gerarPdfOperacao = (empresaId: string, tipo: 'aprs' | 'permissoes' | 'dds', id: string) =>
   baixarPdf(`/empresas/${empresaId}/${tipo}/${id}/pdf`, 'documento');
@@ -579,7 +580,7 @@ export type Inspecao = {
 export type NovaInspecao = Pick<Inspecao, 'modelo' | 'titulo' | 'local' | 'data' | 'inspetor' | 'itens'> & { proximaInspecao?: string };
 export const buscarModelosChecklist = () => chamar<ModeloChecklist[]>('GET', '/inspecoes/modelos');
 export const listarInspecoes = (empresaId: string) => chamar<Inspecao[]>('GET', `/empresas/${empresaId}/inspecoes`);
-export const criarInspecao = (empresaId: string, dados: NovaInspecao) => chamar<Inspecao>('POST', `/empresas/${empresaId}/inspecoes`, dados);
+export const criarInspecao = (empresaId: string, dados: NovaInspecao & { idEnvio?: string }) => chamar<Inspecao>('POST', `/empresas/${empresaId}/inspecoes`, dados);
 export function enviarFotosInspecao(empresaId: string, id: string, fotos: { foto: Blob; legenda: string }[]) {
   const f = new FormData();
   fotos.forEach((x, n) => f.append('fotos', x.foto, `foto-${n + 1}.jpg`));

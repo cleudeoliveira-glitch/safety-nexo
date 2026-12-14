@@ -1,3 +1,4 @@
+import { semRepetir } from '../common/sem-repetir';
 import { identificacao } from '../documentos/capa';
 import * as QRCode from 'qrcode';
 import { escape, folhaHtml } from '../documentos/layout';
@@ -90,9 +91,9 @@ export class InspecoesService {
       ...(i.grau ? { grau: i.grau } : {}),
     }));
     const { proximaInspecao, ...dados } = dto;
-    const criada = await this.prisma.inspecao.create({
-      data: { ...dados, local: dto.local.trim(), itens, empresaId, data: new Date(dto.data), proximaInspecao: proximaInspecao ? new Date(proximaInspecao) : null },
-    });
+    const criada = await semRepetir(dto.idEnvio, () => this.prisma.inspecao.findFirst({ where: { idEnvio: dto.idEnvio, empresaId } }), () => this.prisma.inspecao.create({
+      data: { ...dados, idEnvio: dto.idEnvio ?? null, local: dto.local.trim(), itens, empresaId, data: new Date(dto.data), proximaInspecao: proximaInspecao ? new Date(proximaInspecao) : null },
+    }));
     return this.paraTela(criada);
   }
 

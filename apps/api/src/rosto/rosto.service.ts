@@ -5,7 +5,9 @@ import { ContextoDocumentoService } from '../documentos/contexto.service';
 import { PdfService } from '../documentos/pdf.service';
 import { cifrar, decifrar } from '../esocial/cifra';
 import { PrismaService } from '../prisma/prisma.service';
-import { registrarEntrega } from '../estoque/baixa';
+import { registrarEntregaTx } from '../estoque/baixa';
+import { semRepetir } from '../common/sem-repetir';
+import { Prisma } from '@prisma/client';
 import { novoCodigo } from '../treinamentos/treinamentos.service';
 import { configFacial, descritorValido, menorDistancia, TEXTO_CONSENTIMENTO } from './calculo';
 import { CadastrarRostoDto, CapturaDto, EntregaRostoDto } from './dto';
@@ -123,11 +125,11 @@ export class RostoService {
     return em;
   }
 
-  private async registrar(empresaId: string, colaboradorId: string, tipo: string, refId: string, dist: number, dto: CapturaDto & { fotoItem?: string }, origem: Origem, item: unknown) {
+  private async registrar(empresaId: string, colaboradorId: string, tipo: string, refId: string, dist: number, dto: CapturaDto & { fotoItem?: string }, origem: Origem, item: unknown, db: Prisma.TransactionClient = this.prisma) {
     const quando = new Date();
     const capturadoEm = dto.capturadoEm ? new Date(dto.capturadoEm) : null;
     const base = { colaboradorId, tipo, refId, item, distancia: Number(dist.toFixed(4)), foto: sha(dto.foto), fotoItem: dto.fotoItem ? sha(dto.fotoItem) : null, latitude: dto.latitude ?? null, longitude: dto.longitude ?? null, provaDeVida: !!dto.provaDeVida, capturadoEm: capturadoEm?.toISOString() ?? null, quando: quando.toISOString() };
-    return this.prisma.presencaFacial.create({
+    return db.presencaFacial.create({
       data: {
         codigo: novoCodigo(), empresaId, colaboradorId, tipo, refId, foto: dto.foto, fotoItem: dto.fotoItem ?? null, distancia: base.distancia,
         latitude: dto.latitude ?? null, longitude: dto.longitude ?? null, precisaoM: dto.precisao ?? null, ip: origem.ip, aparelho: origem.aparelho?.slice(0, 300) ?? null,
@@ -149,12 +151,22 @@ export class RostoService {
     const col = await this.colaborador(c, e, id);
     const dist = this.conferir(col, dto.descritor);
     const dia = (capturadoEm ?? new Date()).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-    const entrega = await registrarEntrega(this.prisma, e, {
-      colaboradorId: id, estoqueId: dto.estoqueId, epi: dto.epi?.trim(), ca: dto.ca?.trim(), validadeCa: dto.validadeCa ? new Date(dto.validadeCa) : null,
-      quantidade: dto.quantidade ?? 1, motivo: dto.motivo, dataEntrega: new Date(`${dia}T00:00:00Z`),
-    });
-    const p = await this.registrar(e, id, 'EPI', entrega.id, dist, dto, origem, { epi: entrega.epi, ca: entrega.ca, quantidade: entrega.quantidade, motivo: entrega.motivo });
-    return { entrega, codigo: p.codigo, distancia: p.distancia };
+    // Envio repetido do aparelho (a internet caiu depois de gravar): devolve a mesma entrega e o mesmo comprovante.
+    const jaEnviada = async () => {
+      if (!dto.idEnvio) return null;
+      const entrega = await this.prisma.entregaEpi.findFirst({ where: { idEnvio: dto.idEnvio, colaboradorId: id } });
+      const p = entrega && (await this.prisma.presencaFacial.findFirst({ where: { tipo: 'EPI', refId: entrega.id } }));
+      return entrega && p ? { entrega, codigo: p.codigo, distancia: p.distancia, repetido: true } : null;
+    };
+    // Entrega, baixa no almoxarifado e comprovante do rosto numa operação só: ou grava tudo, ou nada.
+    return semRepetir(dto.idEnvio, jaEnviada, () => this.prisma.$transaction(async (tx) => {
+      const entrega = await registrarEntregaTx(tx, e, {
+        colaboradorId: id, estoqueId: dto.estoqueId, epi: dto.epi?.trim(), ca: dto.ca?.trim(), validadeCa: dto.validadeCa ? new Date(dto.validadeCa) : null,
+        quantidade: dto.quantidade ?? 1, motivo: dto.motivo, dataEntrega: new Date(`${dia}T00:00:00Z`), idEnvio: dto.idEnvio ?? null,
+      });
+      const p = await this.registrar(e, id, 'EPI', entrega.id, dist, dto, origem, { epi: entrega.epi, ca: entrega.ca, quantidade: entrega.quantidade, motivo: entrega.motivo }, tx);
+      return { entrega, codigo: p.codigo, distancia: p.distancia, repetido: false };
+    }));
   }
 
   async presencaDds(c: string, e: string, ddsId: string, dto: CapturaDto, origem: Origem) {

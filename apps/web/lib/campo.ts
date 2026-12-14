@@ -3,6 +3,7 @@ import { buscarConteudoOperacao, buscarModelosChecklist, criarApr, criarDds, cri
 import { apagarFotos, lerFotos } from './fotos-offline';
 import { carregarFaceApi, configRosto } from './rosto';
 import { guardarRostosCampo } from './rosto-offline';
+import { novoIdEnvio, umaAbaPorVez } from './envio-offline';
 
 const BASE = 'safety-nexo:campo';
 const PENDENTES = 'safety-nexo:campo-pendentes';
@@ -59,16 +60,22 @@ export async function prepararCampo(): Promise<BaseCampo> {
 
 export function guardarPendente(p: Omit<Pendente, 'id' | 'criadoEm'>) {
   const lista = lerPendentes();
-  const novo = { ...p, id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, criadoEm: new Date().toISOString() };
+  const novo = { ...p, id: novoIdEnvio(), criadoEm: new Date().toISOString() };
   if (!gravar(PENDENTES, [...lista, novo])) throw new Error('O aparelho está sem espaço para guardar. Libere espaço e tente de novo.');
   return novo;
 }
 
 export function removerPendente(id: string) { gravar(PENDENTES, lerPendentes().filter((p) => p.id !== id)); }
 
+const marcarErro = (id: string, erro: string) => gravar(PENDENTES, lerPendentes().map((x) => (x.id === id ? { ...x, erro } : x)));
+
 // Manda o que estava guardado. Erro de internet: tenta de novo depois. Erro de dado: fica marcado para corrigir.
+// Cada registro leva o próprio código (idEnvio): se a internet cair no meio, o reenvio não cria outro.
 let enviando = false;
-export async function enviarPendentes(): Promise<{ enviados: number; falhas: number }> {
+export function enviarPendentes(): Promise<{ enviados: number; falhas: number }> {
+  return umaAbaPorVez('safety-nexo-envio-campo', enviarAgora, { enviados: 0, falhas: 0 });
+}
+async function enviarAgora(): Promise<{ enviados: number; falhas: number }> {
   if (enviando || (typeof navigator !== 'undefined' && !navigator.onLine)) return { enviados: 0, falhas: 0 };
   enviando = true;
   let enviados = 0; let falhas = 0;
@@ -78,21 +85,30 @@ export async function enviarPendentes(): Promise<{ enviados: number; falhas: num
       try {
         if (p.tipo === 'inspecao') {
           const { abrirAcoes, ...dados } = p.dados as Parameters<typeof criarInspecao>[1] & { abrirAcoes?: boolean };
-          const feita = await criarInspecao(p.empresaId, dados);
-          // A inspeção já está no sistema: daqui para frente nada a repete, mesmo se a foto ou a ação falharem.
-          removerPendente(p.id); enviados++;
-          const fotos = await lerFotos(p.id).catch(() => []);
-          if (fotos.length) await enviarFotosInspecao(p.empresaId, feita.id, fotos).catch(() => undefined);
-          await apagarFotos(p.id);
+          // Reenvio da mesma inspeção devolve a que já está no sistema, sem criar outra.
+          const feita = await criarInspecao(p.empresaId, { ...dados, idEnvio: p.id });
+          // As ações não se repetem: o servidor pula as que já existem para essa inspeção.
           if (abrirAcoes && feita.itens.some((i) => i.resposta === 'NC')) await prevencao.acoesDaInspecao(p.empresaId, feita.id).catch(() => undefined);
+          const fotos = await lerFotos(p.id).catch(() => []);
+          // As fotos só saem do aparelho depois que o servidor confirmar que recebeu.
+          if (fotos.length && !feita.fotos?.length) {
+            try { await enviarFotosInspecao(p.empresaId, feita.id, fotos); }
+            catch (e) {
+              if (e instanceof TypeError) break; // sem conexão: a inspeção e as fotos continuam guardadas
+              marcarErro(p.id, `A inspeção já foi registrada, mas as fotos não subiram (${(e as Error).message}). As fotos continuam no aparelho: toque em tentar de novo.`); falhas++;
+              continue;
+            }
+          }
+          removerPendente(p.id); enviados++;
+          await apagarFotos(p.id);
           continue;
         }
-        if (p.tipo === 'dds') await criarDds(p.empresaId, p.dados as Parameters<typeof criarDds>[1]);
-        else await criarApr(p.empresaId, p.dados as Parameters<typeof criarApr>[1]);
+        if (p.tipo === 'dds') await criarDds(p.empresaId, { ...(p.dados as Parameters<typeof criarDds>[1]), idEnvio: p.id });
+        else await criarApr(p.empresaId, { ...(p.dados as Parameters<typeof criarApr>[1]), idEnvio: p.id });
         removerPendente(p.id); enviados++;
       } catch (e) {
         if (e instanceof TypeError) break; // sem conexão: para e tenta depois
-        gravar(PENDENTES, lerPendentes().map((x) => (x.id === p.id ? { ...x, erro: (e as Error).message } : x))); falhas++;
+        marcarErro(p.id, (e as Error).message); falhas++;
       }
     }
   } finally { enviando = false; }

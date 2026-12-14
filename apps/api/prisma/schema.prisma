@@ -357,6 +357,7 @@ model EntregaEpi {
   motivoDevolucao String?   // TROCA | DANIFICADO | SAIDA_EMPRESA | OUTRO
   vidaUtilDias  Int?        // prazo de uso até a troca; vazio = sem troca prevista
   createdAt     DateTime    @default(now())
+  idEnvio       String?     @unique // código do aparelho no envio sem internet: o mesmo envio repetido não duplica o registro
 
   @@index([colaboradorId])
 }
@@ -425,6 +426,7 @@ model Apr {
   contextos    String[]            @default([]) // situações especiais: ALTURA, ESPACO_CONFINADO... (src/operacao/conteudo.ts)
   createdAt    DateTime            @default(now())
   permissoes   PermissaoTrabalho[]
+  idEnvio       String?     @unique // código do aparelho no envio sem internet: o mesmo envio repetido não duplica o registro
 
   @@unique([empresaId, numero])
 }
@@ -530,6 +532,7 @@ model Dds {
   local         String?  // onde foi feito (ex.: Pátio de carga)
   participantes String[] // ids de colaboradores
   createdAt     DateTime @default(now())
+  idEnvio       String?     @unique // código do aparelho no envio sem internet: o mesmo envio repetido não duplica o registro
 
   @@index([empresaId])
 }
@@ -637,6 +640,7 @@ model Inspecao {
   relatorioIa Json?  // análise da IA sobre as fotos (sugestão: a técnica revisa)
   proximaInspecao DateTime? // quando inspecionar o local de novo (aviso no painel e no e-mail)
   createdAt DateTime @default(now())
+  idEnvio       String?     @unique // código do aparelho no envio sem internet: o mesmo envio repetido não duplica o registro
 
   @@index([empresaId])
 }
