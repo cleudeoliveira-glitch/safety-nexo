@@ -436,8 +436,9 @@ export default function ColaboradorPage({ params }: { params: { id: string; cola
         demissional={colaborador.demissional ?? null}
         salvar={async (d) => {
           try {
-            await registrarDesligamento(empresaId, colaboradorId, d);
-            setAviso({ tipo: 'ok', texto: d ? 'Saída registrada. O histórico fica guardado, mas ele não aparece mais nos alertas.' : 'Saída desfeita. Ele volta a aparecer nos alertas.' });
+            const r = await registrarDesligamento(empresaId, colaboradorId, d);
+            const rosto = r.rostoApagado ? ' O cadastro do rosto foi apagado (LGPD); os comprovantes já assinados continuam guardados.' : '';
+            setAviso({ tipo: 'ok', texto: d ? `Saída registrada. O histórico fica guardado, mas ele não aparece mais nos alertas.${rosto}` : 'Saída desfeita. Ele volta a aparecer nos alertas. Se ele usava o rosto, cadastre de novo.' });
             await recarregar();
           } catch (e) {
             setAviso({ tipo: 'erro', texto: (e as Error).message });

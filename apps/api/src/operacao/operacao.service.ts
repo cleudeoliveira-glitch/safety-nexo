@@ -1,3 +1,4 @@
+import { semRepetir } from '../common/sem-repetir';
 import { identificacao } from '../documentos/capa';
 import { selarIcp } from '../assinaturas/selo';
 import { EsocialService } from '../esocial/esocial.service';
@@ -83,9 +84,10 @@ export class OperacaoService {
     const equipe = await this.conferirColaboradores(empresaId, dto.equipe);
     const ghe = dto.gheId ? await this.prisma.ghe.findFirst({ where: { id: dto.gheId, empresaId }, select: { id: true } }) : null;
     if (dto.gheId && !ghe) throw new BadRequestException('Esse setor (GHE) não é desta empresa.');
-    return this.prisma.apr.create({
+    return semRepetir(dto.idEnvio, () => this.prisma.apr.findFirst({ where: { idEnvio: dto.idEnvio, empresaId } }), async () => this.prisma.apr.create({
       data: {
         empresaId,
+        idEnvio: dto.idEnvio ?? null,
         numero: await this.proximoNumero('apr', empresaId),
         atividade: dto.atividade.trim(),
         local: dto.local.trim(),
@@ -96,7 +98,7 @@ export class OperacaoService {
         etapas: dto.etapas.map((e) => ({ etapa: e.etapa, riscos: e.riscos, medidas: e.medidas, epis: e.epis ?? '' })),
         contextos: [...new Set((dto.contextos ?? []).filter(ehContextoApr))],
       },
-    });
+    }));
   }
 
   async pdfApr(consultoriaId: string, empresaId: string, aprId: string) {
@@ -242,9 +244,10 @@ export class OperacaoService {
 
   async criarDds(consultoriaId: string, empresaId: string, dto: CriarDdsDto) {
     await this.empresa(consultoriaId, empresaId);
-    return this.prisma.dds.create({
+    return semRepetir(dto.idEnvio, () => this.prisma.dds.findFirst({ where: { idEnvio: dto.idEnvio, empresaId } }), async () => this.prisma.dds.create({
       data: {
         empresaId,
+        idEnvio: dto.idEnvio ?? null,
         tema: dto.tema.trim(),
         conteudo: dto.conteudo.trim(),
         data: new Date(dto.data),
@@ -253,7 +256,7 @@ export class OperacaoService {
         local: dto.local?.trim() || null,
         participantes: await this.conferirColaboradores(empresaId, dto.participantes),
       },
-    });
+    }));
   }
 
   // Temas sugeridos pelos riscos da empresa (GHEs, espaços confinados e PTs recentes).

@@ -1,3 +1,4 @@
+import { IdEnvio } from '../common/sem-repetir';
 import { Type } from 'class-transformer';
 import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { TIPOS_PT } from './conteudo';
@@ -22,6 +23,7 @@ export class EtapaAprDto {
 }
 
 export class CriarAprDto {
+  @IdEnvio() idEnvio?: string;
   @IsString()
   @Length(2, 200)
   atividade!: string;
@@ -164,6 +166,7 @@ export class CriarPermissaoDto {
 }
 
 export class CriarDdsDto {
+  @IdEnvio() idEnvio?: string;
   @IsString()
   @Length(2, 200)
   tema!: string;

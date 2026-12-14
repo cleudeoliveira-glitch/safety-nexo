@@ -1,4 +1,5 @@
 import { Type } from 'class-transformer';
+import { IdEnvio } from '../common/sem-repetir';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, MaxLength, Min, ValidateIf } from 'class-validator';
 
 const FOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
@@ -27,6 +28,7 @@ export class EntregaRostoDto extends CapturaDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) quantidade?: number;
   @IsIn(['ENTREGA_INICIAL', 'DESGASTE', 'PERDA', 'DANO']) motivo!: string;
   @IsOptional() @Matches(FOTO, { message: 'Foto do EPI inválida.' }) @MaxLength(300_000) fotoItem?: string;
+  @IdEnvio() idEnvio?: string;
 }
 
 export class IdentificarDto {

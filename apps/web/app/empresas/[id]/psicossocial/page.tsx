@@ -66,7 +66,7 @@ function Fatores({ empresaId, r, agir }: { empresaId: string; r: ResultadoPs; ag
                     {editando === l.setor ? 'Fechar' : l.tecnica ? 'Ver avaliação técnica' : 'Avaliação técnica'}
                   </button>
                 </td>
-                <td className="pr-3">{l.respostas}{l.oculto && l.respostas > 0 ? <span className="block text-[11px] text-text/50">poucas, ocultas</span> : null}</td>
+                <td className="pr-3">{l.oculto && l.respostas > 0 ? <>menos de {r.avaliacao.minimoGrupo}<span className="block text-[11px] text-text/50">poucas, ocultas</span></> : l.respostas}</td>
                 {dims.map((d) => <td key={d.id} className="pr-2 text-center"><Celula c={l.matriz?.[d.id]} /></td>)}
               </tr>
             ))}
@@ -117,7 +117,7 @@ function Resultado({ empresaId, r, agir }: { empresaId: string; r: ResultadoPs; 
     <div className="space-y-6">
       {r.questionario.comPgr ? <Fatores empresaId={empresaId} r={r} agir={agir} /> : (
       <Cartao titulo={`Resultado · ${r.avaliacao.titulo}`}>
-        <p className="mb-3 text-xs text-text/60">Mostramos um setor só quando ele tem pelo menos {r.avaliacao.minimoGrupo} respostas, para ninguém ser identificado. Quanto mais forte o vermelho, maior o valor.</p>
+        <p className="mb-3 text-xs text-text/60">Mostramos um setor só quando ele tem pelo menos {r.avaliacao.minimoGrupo} respostas, para ninguém ser identificado. Quanto mais forte o vermelho, maior o valor.{r.totalSemOcultos ? ' O total não inclui os setores ocultos, para que ninguém descubra o resultado deles pela diferença.' : ''}</p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="text-left text-text/60"><th className="py-2 pr-3">Setor</th><th className="pr-3">Respostas</th>{dims.map((d) => <th key={d.id} className="pr-3">{d.nome}<br /><span className="text-xs font-normal">{d.rotuloResultado}</span></th>)}<th /></tr></thead>
@@ -125,7 +125,7 @@ function Resultado({ empresaId, r, agir }: { empresaId: string; r: ResultadoPs; 
               {linhas.map((l, i) => (
                 <tr key={l.setor} className={`border-t border-border ${i === 0 ? 'font-semibold' : ''}`}>
                   <td className="py-2 pr-3">{l.setor}</td>
-                  <td className="pr-3">{l.respostas}</td>
+                  <td className="pr-3">{i > 0 && l.oculto && l.respostas > 0 ? `menos de ${r.avaliacao.minimoGrupo}` : l.respostas}</td>
                   {dims.map((d) => (
                     <td key={d.id} className="pr-3">
                       {l.oculto ? <span className="text-xs text-text/50">poucas respostas</span>

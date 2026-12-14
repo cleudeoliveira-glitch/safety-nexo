@@ -56,7 +56,10 @@ export class ColaboradoresService {
       throw new BadRequestException('A saída não pode ser antes da admissão.');
     }
     await this.prisma.colaborador.update({ where: { id: colaboradorId }, data: { dataDesligamento } });
-    return { dataDesligamento, demissional: dataDesligamento ? await this.demissional(empresaId, colaborador, dataDesligamento) : null };
+    // LGPD (art. 15 e 16): com a saída, acaba o uso do rosto. O código do rosto é apagado;
+    // os comprovantes já assinados (entregas de EPI, presenças) ficam como prova. Se voltar, cadastra o rosto de novo.
+    const rostoApagado = dataDesligamento ? (await this.prisma.rostoColaborador.deleteMany({ where: { colaboradorId } })).count > 0 : false;
+    return { dataDesligamento, rostoApagado, demissional: dataDesligamento ? await this.demissional(empresaId, colaborador, dataDesligamento) : null };
   }
 
   private async demissional(empresaId: string, colaborador: { asos: { tipo: string; dataExame: Date }[] }, saida: Date) {

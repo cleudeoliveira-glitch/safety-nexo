@@ -1,3 +1,4 @@
+import { IdEnvio } from '../common/sem-repetir';
 import { Type } from 'class-transformer';
 import { ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, Max, Min, IsOptional, IsString, Length, MaxLength, ValidateNested } from 'class-validator';
 
@@ -10,6 +11,7 @@ export class ItemInspecaoDto {
 }
 
 export class CriarInspecaoDto {
+  @IdEnvio() idEnvio?: string;
   @IsString() modelo!: string;
   @IsString() @Length(2, 120) titulo!: string;
   @IsString() @Length(2, 200) local!: string;
