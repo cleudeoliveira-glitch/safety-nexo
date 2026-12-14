@@ -472,7 +472,7 @@ const rotaColaborador = (empresaId: string, colaboradorId: string) => `/empresas
 export const buscarColaborador = (empresaId: string, colaboradorId: string) =>
   chamar<ColaboradorDetalhe>('GET', rotaColaborador(empresaId, colaboradorId));
 export const registrarDesligamento = (empresaId: string, colaboradorId: string, data: string | null) =>
-  chamar<{ dataDesligamento: string | null; demissional: SituacaoDemissional | null }>('PUT', `${rotaColaborador(empresaId, colaboradorId)}/desligamento`, { data });
+  chamar<{ dataDesligamento: string | null; rostoApagado?: boolean; demissional: SituacaoDemissional | null }>('PUT', `${rotaColaborador(empresaId, colaboradorId)}/desligamento`, { data });
 export const editarColaborador = (empresaId: string, colaboradorId: string, dados: Record<string, string>) =>
   chamar<Colaborador>('PUT', rotaColaborador(empresaId, colaboradorId), dados);
 export const devolverEpi = (empresaId: string, colaboradorId: string, entregaId: string, dados: { data: string; motivo: string; voltaAoEstoque?: boolean }) =>
