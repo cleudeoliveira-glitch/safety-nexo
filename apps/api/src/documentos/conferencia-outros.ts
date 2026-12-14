@@ -263,7 +263,7 @@ export class ConferenciaOutrosService {
     const emp = await this.prisma.empresa.findFirst({ where: { id: e, consultoriaId: c }, select: { emergencia: true } });
     if (!emp) throw new NotFoundException('Empresa não encontrada');
     const config = (emp.emergencia ?? null) as { divisao: string; risco: string; populacaoPorPavimento: number[]; uf?: string; pontoEncontro?: string; contatos?: string; coordenador?: string; rotasFuga?: string } | null;
-    const calculo = config ? dimensionarBrigada(config.divisao, config.risco, config.populacaoPorPavimento ?? []) : null;
+    const calculo = config ? dimensionarBrigada(config.divisao, config.risco, config.populacaoPorPavimento ?? [], config.uf) : null;
     // Brigadistas com treinamento válido: mesma regra da tela de emergência (turmas da IT 17).
     const [turmas, controles] = await Promise.all([
       this.prisma.turma.findMany({ where: { empresaId: e, norma: 'IT-17' }, include: { participantes: { select: { colaboradorId: true } } } }),

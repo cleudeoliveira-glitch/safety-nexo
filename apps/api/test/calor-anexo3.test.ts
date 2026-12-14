@@ -30,5 +30,6 @@ test('Brigada: texto da base igual no motor e na tela, por estado', async () => 
   const web = await import('../../web/lib/calculos/brigada');
   for (const uf of [undefined, 'SP', 'MG', 'GO']) assert.deepEqual(api.baseBrigada(uf), web.baseBrigada(uf));
   assert.equal(api.baseBrigada('SP').sp, true);
-  assert.match(api.baseBrigada('MG').texto, /referência.*Corpo de Bombeiros de MG/);
+  assert.match(api.baseBrigada('GO').texto, /referência.*Corpo de Bombeiros de GO/);
+  assert.match(api.baseBrigada('MG').texto, /IT 12 do Corpo de Bombeiros de Minas Gerais/);
 });

@@ -46,7 +46,7 @@ export class EmergenciaService {
   async situacao(consultoriaId: string, empresaId: string) {
     const empresa = await this.empresa(consultoriaId, empresaId);
     const config = (empresa.emergencia ?? null) as ConfigEmergencia | null;
-    const calculo = config ? dimensionarBrigada(config.divisao, config.risco, config.populacaoPorPavimento) : null;
+    const calculo = config ? dimensionarBrigada(config.divisao, config.risco, config.populacaoPorPavimento, config.uf) : null;
     const [brigadistas, controles] = await Promise.all([
       this.brigadistas(empresaId),
       this.prisma.controleEmergencia.findMany({ where: { empresaId }, orderBy: [{ validade: 'asc' }, { createdAt: 'asc' }] }),
