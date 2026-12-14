@@ -1,5 +1,7 @@
 import { CalculosModule } from './calculos/calculos';
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ExemploInterceptor } from './common/exemplo';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { DiagnosticoModule } from './diagnostico/diagnostico';
@@ -54,5 +56,7 @@ import { ExclusoesModule } from './exclusoes/exclusoes';
 @Module({
   imports: [PushModule, AuthModule, AdminModule, DiagnosticoModule, PrismaModule, CnaeModule, EmpresasModule, DocumentosModule, LogosModule, PainelModule, ColaboradoresModule, CipaModule, OperacaoModule, TreinamentosModule, AcessosModule, SaudeModule, LaudosModule, InspecoesModule, EmergenciaModule, EsocialModule, HistoricoModule, ComercialModule, ConectoresModule, ArquivoModule, AssinaturasModule, PsicossocialModule, CulturaModule, FapModule, ImportacaoModule, ProntuarioModule, SsmaModule, RostoModule, EstoqueModule, PresencaModule, NormasModule, IaModule, PrevencaoModule, PortalModule, AvisosModule, PagamentosModule, ContaModule, CalculosModule, ConferenciaModule, DossieModule, FiscalizacaoModule, RelatorioMensalModule, SuporteModule, ExclusoesModule, LixeiraModule, MaterialFotosModule],
   controllers: [HealthController],
+  // Empresa de demonstração: marca a requisição para o PDF sair com a faixa de exemplo.
+  providers: [{ provide: APP_INTERCEPTOR, useClass: ExemploInterceptor }],
 })
 export class AppModule {}

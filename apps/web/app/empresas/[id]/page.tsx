@@ -8,6 +8,7 @@ import { CampoEndereco, CompletarPeloCnpj } from '@/components/BuscaCepCnpj';
 import { montarEndereco } from '@/lib/buscaCepCnpj';
 import { AreaTexto, Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import { AssistenteImplantacao } from '@/components/AssistenteImplantacao';
+import { AvisoEmpresaExemplo } from '@/components/EmpresaExemplo';
 import {
   atualizarEmpresa,
   AcessoEmpresa,
@@ -218,6 +219,7 @@ export default function EmpresaPage({ params }: { params: { id: string } }) {
 
       {cliente && <Aviso tipo="info">Aqui você cadastra os colaboradores e abre o ASO e o EPI de cada um. Os programas e documentos são feitos pela sua consultoria.</Aviso>}
 
+      {!cliente && <AvisoEmpresaExemplo empresa={empresa} />}
       {!cliente && <AssistenteImplantacao empresaId={empresaId} atualizar={empresa} />}
 
       {!cliente && (

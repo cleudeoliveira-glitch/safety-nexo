@@ -6,6 +6,7 @@ import * as QRCode from 'qrcode';
 import { emPrevia, planoAtual, temRecurso } from '../common/plano';
 import { WEB } from '../common/email';
 import { PrismaService } from '../prisma/prisma.service';
+import { comFaixaExemplo, emEmpresaExemplo } from '../common/exemplo';
 import { COR, ConfigDocumento, DEGRADE, MARCA_CODIGO, MARCA_QR, escape } from './layout';
 
 // Plano Grátis: o PDF sai com a marca "Versão Teste" em todas as páginas.
@@ -132,6 +133,8 @@ export class PdfService {
   constructor(@Optional() private readonly prisma?: PrismaService) {}
 
   async render(html: string, opcoes: { paisagem?: boolean } = {}): Promise<Buffer> {
+    // Empresa de demonstração: faixa "EXEMPLO FICTÍCIO, SEM VALOR" em todas as páginas.
+    if (emEmpresaExemplo()) html = comFaixaExemplo(html);
     const config = lerConfig(html);
     // Na pré-visualização não abre o navegador: devolve a página pronta para mostrar na tela.
     if (emPrevia()) {
@@ -192,6 +195,8 @@ export class PdfService {
       final = Buffer.from(await junto.save());
     }
 
+    // Empresa de exemplo: o PDF não entra na validação pública (o QR não confirma documento fictício).
+    if (emEmpresaExemplo()) return final;
     // Guarda a emissão para a página pública de validação. Se falhar, o PDF sai assim mesmo.
     const paginas = (await PDFDocument.load(final)).getPageCount();
     await this.prisma?.documentoEmitido

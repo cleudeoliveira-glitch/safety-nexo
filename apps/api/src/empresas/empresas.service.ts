@@ -7,6 +7,7 @@ import { conferirCpfRepetido } from '../common/documentos-br';
 import { PrismaService } from '../prisma/prisma.service';
 import { CodigoExameDto, EsocialColaboradorDto, AvaliacaoRiscoDto, PericulosidadeDto, CreateColaboradorDto, CreateEmpresaDto, CreateExameGheDto, CopiarDadosDto, CreateGheDto, CreateGheRiscoDto, UpdateGheRiscoDto, MedicoPcmsoDto, UpdateEmpresaDto } from './dto';
 import { chaveFuncao, FuncaoGhe, lerFuncoes } from './ghe-ambiente';
+import { ACOES_EXEMPLO, CNAE_EXEMPLO, CNPJ_EXEMPLO, GHES_EXEMPLO, RAZAO_EXEMPLO } from './exemplo-dados';
 import { PASSOS_IMPLANTACAO, passosImplantacao, passosResolvidos } from './implantacao';
 import { examesPelosRiscos } from './exames-por-risco';
 
@@ -27,7 +28,7 @@ export class EmpresasService {
   async criar(consultoriaId: string, dto: CreateEmpresaDto) {
     const consultoria = await this.prisma.consultoria.findUnique({
       where: { id: consultoriaId },
-      include: { _count: { select: { empresas: true } }, usuarios: { select: { email: true } } },
+      include: { _count: { select: { empresas: { where: { exemplo: false } } } }, usuarios: { select: { email: true } } },
     });
     if (!consultoria) throw new NotFoundException('Consultoria não encontrada');
     // A consultoria do dono da plataforma usa o sistema inteiro, sem plano e sem limite.
@@ -55,6 +56,42 @@ export class EmpresasService {
     });
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
     return empresa;
+  }
+
+  // Empresa de demonstração (teste grátis): uma por consultoria, fictícia e fora do limite do plano.
+  async criarExemplo(consultoriaId: string) {
+    const ja = await this.prisma.empresa.findFirst({ where: { consultoriaId, exemplo: true } });
+    if (ja) return ja;
+    const grauRisco = (await this.cnae.grauDeRisco(CNAE_EXEMPLO).catch(() => null)) ?? 3;
+    const hoje = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const empresa = await tx.empresa.create({
+        data: {
+          consultoriaId, exemplo: true, razaoSocial: RAZAO_EXEMPLO, cnpj: CNPJ_EXEMPLO, cnae: CNAE_EXEMPLO, grauRisco, numFuncionarios: 12,
+          endereco: 'Rua Fictícia, 100, Centro, Cidade Exemplo/SP',
+          localPadrao: 'Loja e produção',
+          descricaoProcessos: 'Padaria de bairro com produção própria: recebimento de farinha e insumos, preparo das massas na masseira e no cilindro, fermentação, forno e venda no balcão e no caixa.',
+        },
+      });
+      const riscoPorAgente = new Map<string, string>();
+      for (const g of GHES_EXEMPLO) {
+        const ghe = await tx.ghe.create({ data: { empresaId: empresa.id, nome: g.nome, codigo: g.codigo, setor: g.setor, descricao: g.descricao, funcoes: g.funcoes } });
+        for (const r of g.riscos) {
+          const risco = await tx.gheRisco.create({ data: { gheId: ghe.id, ...r } });
+          riscoPorAgente.set(r.agente, risco.id);
+        }
+        for (const ex of g.exames) await tx.exameGhe.create({ data: { gheId: ghe.id, ...ex } });
+      }
+      for (const a of ACOES_EXEMPLO) {
+        await tx.acaoCorretiva.create({
+          data: {
+            empresaId: empresa.id, origem: 'MANUAL', origemTexto: 'Exemplo', descricao: a.descricao, responsavel: a.responsavel, prioridade: a.prioridade,
+            hierarquia: a.hierarquia, riscoId: riscoPorAgente.get(a.agente) ?? null, prazo: new Date(hoje.getTime() + a.prazoDias * 86_400_000),
+          },
+        });
+      }
+      return empresa;
+    });
   }
 
   // Assistente de implantação: onde a empresa está nos 10 passos (ver implantacao.ts).
@@ -247,7 +284,8 @@ export class EmpresasService {
   async excluir(consultoriaId: string, empresaId: string, confirmacao: string) {
     const empresa = await this.buscar(consultoriaId, empresaId);
     const limpo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
-    if (limpo(confirmacao) !== limpo(empresa.razaoSocial)) throw new BadRequestException('Para excluir, digite o nome da empresa exatamente como está no cadastro.');
+    // A empresa de exemplo é fictícia: sai com um toque, sem digitar o nome.
+    if (!empresa.exemplo && limpo(confirmacao) !== limpo(empresa.razaoSocial)) throw new BadRequestException('Para excluir, digite o nome da empresa exatamente como está no cadastro.');
     await this.prisma.empresa.delete({ where: { id: empresaId } });
     return { ok: true };
   }

@@ -1,0 +1,1 @@
+ALTER TABLE "Empresa" ADD COLUMN "exemplo" BOOLEAN NOT NULL DEFAULT false;

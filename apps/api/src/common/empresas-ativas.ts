@@ -12,7 +12,9 @@ type ConsultoriaAtivas = { id: string; limiteEmpresas: number; empresasAtivas: s
 // Sem escolha feita (ou com escolha incompleta), completa com as empresas mexidas por último.
 export async function empresasAtivas(prisma: PrismaClient, c: ConsultoriaAtivas): Promise<Set<string> | null> {
   if (c.limiteEmpresas >= ILIMITADO) return null;
-  const empresas = await prisma.empresa.findMany({ where: { consultoriaId: c.id }, select: { id: true, createdAt: true } });
+  // A empresa de exemplo não conta no plano e fica sempre aberta.
+  const todas = await prisma.empresa.findMany({ where: { consultoriaId: c.id }, select: { id: true, createdAt: true, exemplo: true } });
+  const empresas = todas.filter((e) => !e.exemplo);
   if (empresas.length <= c.limiteEmpresas) return null;
   const existe = new Set(empresas.map((e) => e.id));
   const ativas = c.empresasAtivas.filter((id) => existe.has(id)).slice(0, c.limiteEmpresas);
@@ -23,7 +25,7 @@ export async function empresasAtivas(prisma: PrismaClient, c: ConsultoriaAtivas)
       .sort((a, b) => (ultimo.get(b.id) ?? 0) - (ultimo.get(a.id) ?? 0) || b.createdAt.getTime() - a.createdAt.getTime());
     ativas.push(...resto.slice(0, c.limiteEmpresas - ativas.length).map((e) => e.id));
   }
-  return new Set(ativas);
+  return new Set([...ativas, ...todas.filter((e) => e.exemplo).map((e) => e.id)]);
 }
 
 // Quando dá para trocar a escolha de novo (null = já pode).
