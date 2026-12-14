@@ -6,6 +6,7 @@ import { IconeSlide, SeloTema, Trabalhador } from '@/components/SlideArte';
 import type { IconeSlide as NomeIconeSlide } from '@/components/SlideArte';
 import { FiguraTecnica } from '@/components/FigurasTreinamento';
 import { MATERIAIS, Material } from '@/lib/materiais';
+import { PUBLICOS, publicosDo, semAcento, type Publico } from '@/lib/materiaisFiltros';
 import { libera, planoMinimo, usePlano } from '@/lib/plano';
 import { fotosMaterial, type FotoMaterial } from '@/lib/api';
 import { lerToken } from '@/lib/sessao';
@@ -604,6 +605,19 @@ function Enfeite({ claro = false }: { claro?: boolean }) {
 }
 
 function Lista() {
+  const [busca, setBusca] = useState('');
+  const [norma, setNorma] = useState('');
+  const [tipo, setTipo] = useState<'' | 'obrigatorio' | 'complementar'>('');
+  const [publico, setPublico] = useState('');
+  const normas = [...new Set(MATERIAIS.map((m) => m.norma))];
+  const termo = semAcento(busca.trim());
+  const lista = MATERIAIS.filter((m) =>
+    (!norma || m.norma === norma)
+    && (!tipo || (m.ficha?.categoria ?? 'obrigatorio') === tipo)
+    && (!publico || publicosDo(m.codigo).includes(publico as Publico))
+    && (!termo || semAcento(`${m.norma} ${m.nome} ${m.publico}`).includes(termo)));
+  const filtrando = !!(busca || norma || tipo || publico);
+  const caixa = 'mt-1 block w-full rounded-card border border-border bg-background px-3 py-2 text-sm font-normal min-h-[44px]';
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
       <div>
@@ -611,19 +625,49 @@ function Lista() {
         <h1 className="mt-2 text-2xl font-semibold text-primary">Slides para aplicar</h1>
         <p className="text-sm text-text/60">Slides para apresentar no celular ou na TV, roteiro do instrutor e prova com gabarito. Depois de abrir esta tela uma vez com internet, ela funciona sem sinal no campo.</p>
       </div>
+      <div className="grid gap-3 rounded-card border border-border bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+        <label className="text-sm font-semibold text-primary">Buscar pelo nome
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: altura, solda, caldeira" className={caixa} />
+        </label>
+        <label className="text-sm font-semibold text-primary">Norma
+          <select value={norma} onChange={(e) => setNorma(e.target.value)} className={caixa}>
+            <option value="">Todas</option>
+            {normas.map((n) => <option key={n} value={n}>{n === 'Complementar' ? 'Complementares (várias NRs)' : n}</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-semibold text-primary">Tipo
+          <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} className={caixa}>
+            <option value="">Todos</option>
+            <option value="obrigatorio">Obrigatório por norma</option>
+            <option value="complementar">Complementar</option>
+          </select>
+        </label>
+        <label className="text-sm font-semibold text-primary">Público
+          <select value={publico} onChange={(e) => setPublico(e.target.value)} className={caixa}>
+            <option value="">Todos</option>
+            {PUBLICOS.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+        <p className="text-sm text-text/60 sm:col-span-2 lg:col-span-4">
+          {lista.length === MATERIAIS.length ? `${MATERIAIS.length} treinamentos na biblioteca.` : `${lista.length} de ${MATERIAIS.length} treinamentos.`}
+          {filtrando && <button type="button" onClick={() => { setBusca(''); setNorma(''); setTipo(''); setPublico(''); }} className="ml-2 min-h-[44px] font-semibold text-primary underline">Limpar filtros</button>}
+        </p>
+      </div>
+      {lista.length === 0 && <p className="rounded-card border border-dashed border-border p-6 text-center text-sm text-text/60">Nenhum treinamento com esses filtros. Tente outra palavra ou limpe os filtros.</p>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {MATERIAIS.map((m) => (
+        {lista.map((m) => (
           <li key={m.codigo}>
             <a href={`/material#${m.codigo}`} className="flex h-full flex-col rounded-card border border-border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40">
-              <span className="flex items-center gap-2 text-sm font-bold text-success"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-menta"><IconeSlide nome={m.icone ?? 'escudo'} className="h-5 w-5" /></span>{m.norma}{m.tipo === 'palestra' && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Palestra</span>}</span>
+              <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-success"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-menta"><IconeSlide nome={m.icone ?? 'escudo'} className="h-5 w-5" /></span>{m.norma}{m.tipo === 'palestra' && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Palestra</span>}{m.ficha?.categoria === 'complementar' && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">Complementar</span>}</span>
               <span className="mt-1 text-lg font-semibold text-primary">{m.nome}</span>
               <span className="mt-2 flex-1 text-sm text-text/60">{m.slides.length} slides · prova com {m.prova.length} questões{m.slides.some((s) => s.figuras) ? ' · com desenhos identificados' : ''}</span>
+              <span className="mt-2 text-xs text-text/50">{publicosDo(m.codigo).join(' · ')}</span>
               <span className="mt-3 text-sm font-semibold text-primary">Abrir →</span>
             </a>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-text/50">Curso: a NR pede capacitação. Palestra: a NR pede que o trabalhador seja informado, sem carga fixa. Mais NRs entram aos poucos. Todo material é uma base: revise e adapte à empresa antes de aplicar.</p>
+      <p className="text-xs text-text/50">Obrigatório: a NR pede o treinamento. Complementar: o assunto vem das normas, mas nenhuma fixa um curso com esse nome. Palestra: a NR pede que o trabalhador seja informado, sem carga fixa. Todo material é uma base: revise e adapte à empresa antes de aplicar.</p>
     </main>
   );
 }

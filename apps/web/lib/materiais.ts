@@ -40,6 +40,8 @@ export type Ficha = {
 };
 
 import { MATERIAIS_NRS } from './materiaisNrs';
+import { MATERIAIS_NRS2 } from './materiaisNrs2';
+import { MATERIAIS_COMPLEMENTARES } from './materiaisComplementares';
 
 const PRIMEIRO_LOTE: Material[] = [
   {
@@ -284,8 +286,14 @@ const PRIMEIRO_LOTE: Material[] = [
   },
 ];
 
-export const MATERIAIS: Material[] = [...PRIMEIRO_LOTE, ...MATERIAIS_NRS].sort((a, b) => a.norma.localeCompare(b.norma));
+// Os complementares (norma 'Complementar') ficam no fim da lista, depois das NRs.
+export const MATERIAIS: Material[] = [
+  ...[...PRIMEIRO_LOTE, ...MATERIAIS_NRS, ...MATERIAIS_NRS2].sort((a, b) => a.norma.localeCompare(b.norma)),
+  ...MATERIAIS_COMPLEMENTARES,
+];
 
 export const materialDa = (norma: string | null | undefined, nome = '') =>
   MATERIAIS.find((m) => m.norma === norma && (!m.combina || m.combina.test(nome)))
-  ?? MATERIAIS.find((m) => !!norma && m.outrasNormas?.includes(norma) && (!m.combina || m.combina.test(nome)));
+  ?? MATERIAIS.find((m) => !!norma && m.outrasNormas?.includes(norma) && (!m.combina || m.combina.test(nome)))
+  // Turma sem NR (ou de NR sem material próprio) com nome de um complementar, ex.: "Bloqueio e etiquetagem".
+  ?? MATERIAIS.find((m) => m.norma === 'Complementar' && !!m.combina?.test(nome));
