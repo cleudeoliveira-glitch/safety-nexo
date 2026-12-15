@@ -1,0 +1,28 @@
+name: teste-guarda (temporario)
+on:
+  push:
+    branches: [claude/project-thread-w8nsza]
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Testar envio ao Supabase Storage
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          cat > t.mjs <<'JS'
+          const U = process.env.SUPABASE_URL.trim().replace(/\/$/, ''); const K = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
+          console.log('tipo de chave:', K.startsWith('eyJ') ? 'JWT antiga' : K.startsWith('sb_secret_') ? 'sb_secret nova' : 'outra', 'url ok:', /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(U));
+          const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+          const variantes = { ambos: { apikey: K, Authorization: `Bearer ${K}` }, so_apikey: { apikey: K } };
+          const b = await fetch(`${U}/storage/v1/bucket`, { headers: variantes.ambos }); console.log('buckets', b.status, (await b.text()).replace(/"owner":"[^"]*"/g,'').slice(0, 600));
+          const g = await fetch(`${U}/storage/v1/bucket/safety-nexo`, { headers: variantes.ambos }); console.log('bucket safety-nexo', g.status, (await g.text()).slice(0, 400));
+          for (const [n, h] of Object.entries(variantes)) {
+            const caminho = `teste-diagnostico/teste-${n}.png`;
+            const r = await fetch(`${U}/storage/v1/object/safety-nexo/${caminho}`, { method: 'POST', headers: { ...h, 'Content-Type': 'image/png', 'x-upsert': 'true' }, body: png });
+            console.log('enviar', n, r.status, (await r.text()).slice(0, 400));
+            const d = await fetch(`${U}/storage/v1/object/safety-nexo/${caminho}`, { method: 'DELETE', headers: h }); console.log('apagar teste', n, d.status);
+          }
+          JS
+          node t.mjs
