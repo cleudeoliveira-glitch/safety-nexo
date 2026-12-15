@@ -49,14 +49,24 @@ export const cabecalhoSupabase = (chave: string): Record<string, string> => ({ a
 const cabecalho = () => cabecalhoSupabase(CHAVE!);
 const urlObjeto = (caminho: string) => `${URL_SB}/storage/v1/object/${BUCKET}/${caminho.split('/').map(encodeURIComponent).join('/')}`;
 
+// Cria a pasta (bucket) privada no Supabase. Só fica lembrado quando deu certo (ou ela já existia):
+// antes, uma primeira tentativa recusada ficava guardada até o servidor reiniciar, e nenhum arquivo subia
+// ("Bucket not found" em logos, fotos dos slides, ASO etc.).
 let bucketPronto: Promise<void> | null = null;
-function garantirBucket() {
-  bucketPronto ??= fetch(`${URL_SB}/storage/v1/bucket`, {
-    method: 'POST', headers: { ...cabecalho(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }),
-  }).then(() => undefined).catch(() => { bucketPronto = null; });
+function garantirBucket(): Promise<void> {
+  bucketPronto ??= (async () => {
+    const r = await fetch(`${URL_SB}/storage/v1/bucket`, {
+      method: 'POST', headers: { ...cabecalho(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: BUCKET, name: BUCKET, public: false }),
+    });
+    if (r.ok) return;
+    const corpo = await r.text();
+    if (/already exists|Duplicate|409/i.test(corpo) || r.status === 409) return;
+    throw new Error(`Supabase Storage não criou a pasta "${BUCKET}" (${r.status}): ${corpo.slice(0, 200)}`);
+  })().catch((e) => { bucketPronto = null; throw e; });
   return bucketPronto;
 }
+const semBucket = (status: number, corpo: string) => (status === 400 || status === 404) && /bucket not found|NoSuchBucket/i.test(corpo);
 
 // Diagnóstico: o Supabase Storage responde e a pasta (bucket) existe?
 export async function conferirGuarda(): Promise<{ ok: boolean; motivo: string }> {
@@ -70,7 +80,16 @@ export async function conferirGuarda(): Promise<{ ok: boolean; motivo: string }>
     if (r.ok) return { ok: true, motivo: `Pasta "${BUCKET}" do Supabase Storage respondendo.${obs}` };
     const corpo = r.status === 400 || r.status === 404 ? await r.text() : '';
     if (/authorization|jwt|signature/i.test(corpo)) return { ok: false, motivo: `O Supabase Storage recusou o acesso: ${corpo.slice(0, 200)}` };
-    if (r.status === 404 || r.status === 400) return { ok: true, motivo: `A pasta "${BUCKET}" ainda não existe; ela é criada sozinha no primeiro arquivo enviado.${obs}` };
+    if (r.status === 404 || r.status === 400) {
+      // A pasta não existe: cria agora. Antes o Diagnóstico dava "ok" aqui e os envios falhavam sem ninguém ver.
+      try {
+        bucketPronto = null;
+        await garantirBucket();
+        return { ok: true, motivo: `A pasta "${BUCKET}" não existia e foi criada agora no Supabase Storage.${obs}` };
+      } catch (e) {
+        return { ok: false, motivo: `A pasta "${BUCKET}" não existe no Supabase Storage e não deu para criar: ${(e as Error).message}` };
+      }
+    }
     if (r.status === 401 || r.status === 403) return { ok: false, motivo: `O Supabase recusou a chave (${r.status}). Confira se o SUPABASE_SERVICE_ROLE_KEY no Render é a chave secreta (service_role ou sb_secret_...) do mesmo projeto de ${URL_SB}.` };
     return { ok: false, motivo: `O Supabase Storage respondeu ${r.status}: ${(await r.text()).slice(0, 200)}` };
   } catch (e) {
@@ -83,9 +102,20 @@ export class Guarda {
 
   async gravar(caminho: string, conteudo: Buffer, mime = 'application/octet-stream') {
     if (guardaNaNuvem) {
-      await garantirBucket();
-      const r = await fetch(urlObjeto(`${this.prefixo}/${caminho}`), { method: 'POST', headers: { ...cabecalho(), 'Content-Type': mime, 'x-upsert': 'true' }, body: new Uint8Array(conteudo) });
-      if (!r.ok) throw new Error(`Supabase Storage recusou o arquivo (${r.status}): ${await r.text()}`);
+      const enviar = () => fetch(urlObjeto(`${this.prefixo}/${caminho}`), { method: 'POST', headers: { ...cabecalho(), 'Content-Type': mime, 'x-upsert': 'true' }, body: new Uint8Array(conteudo) });
+      await garantirBucket().catch(() => undefined); // se falhar aqui, tenta de novo abaixo e mostra o motivo
+      let r = await enviar();
+      if (!r.ok) {
+        let corpo = await r.text();
+        if (semBucket(r.status, corpo)) {
+          // A pasta sumiu ou nunca foi criada: cria agora e manda de novo.
+          bucketPronto = null;
+          await garantirBucket();
+          r = await enviar();
+          corpo = r.ok ? '' : await r.text();
+        }
+        if (!r.ok) throw new Error(`Supabase Storage recusou o arquivo (${r.status}): ${corpo.slice(0, 300)}`);
+      }
       return;
     }
     const destino = join(this.pastaLocal, caminho);
