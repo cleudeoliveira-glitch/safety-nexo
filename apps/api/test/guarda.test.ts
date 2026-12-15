@@ -66,3 +66,61 @@ test('Se o Storage recusar o arquivo, o erro diz o motivo (vai para o Diagnósti
     globalThis.fetch = original;
   }
 });
+
+// Visto no site (2026-12-15): foto do slide dava erro 500 com "403 Unauthorized, Invalid Compact JWS".
+// O Storage recusava a chave do Render. Agora o arquivo fica guardado no banco e o cliente não vê erro.
+test('Chave recusada pelo Storage (Invalid Compact JWS): arquivo vai para o banco e é lido de lá', async () => {
+  const recusa = JSON.stringify({ statusCode: '403', error: 'Unauthorized', message: 'Invalid Compact JWS', code: 'AccessDenied' });
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(recusa, { status: 400 })) as unknown as typeof fetch;
+  const tabela = new Map<string, Buffer>();
+  const banco = {
+    async $executeRawUnsafe(sql: string, ...v: unknown[]) {
+      if (sql.startsWith('INSERT')) tabela.set(v[0] as string, v[1] as Buffer);
+      if (sql.startsWith('DELETE')) tabela.delete(v[0] as string);
+      return 1;
+    },
+    async $queryRawUnsafe(sql: string, ...v: unknown[]) {
+      if (sql.includes('WHERE "caminho"')) { const c = tabela.get(v[0] as string); return c ? [{ conteudo: c }] : []; }
+      if (sql.includes('count(*)')) return [{ qtd: tabela.size, bytes: [...tabela.values()].reduce((a, b) => a + b.length, 0) }];
+      return [];
+    },
+  };
+  const avisos = console.warn; console.warn = () => undefined;
+  try {
+    const { Guarda, ligarReserva, conferirGuarda } = await import('../src/common/guarda');
+    ligarReserva(banco as never);
+    const g = new Guarda('fotos-material', '/tmp/nao-usado');
+    await g.gravar('cons1/nr05-3-1.jpg', Buffer.from('foto'), 'image/jpeg');
+    assert.equal(tabela.has('fotos-material/cons1/nr05-3-1.jpg'), true);
+    assert.equal((await g.ler('cons1/nr05-3-1.jpg')).toString(), 'foto');
+    const d = await conferirGuarda();
+    assert.equal(d.ok, false);
+    assert.match(d.motivo, /recusou a chave/);
+    assert.match(d.motivo, /1 arquivo\(s\)/);
+    await g.apagarDeVez('cons1/nr05-3-1.jpg');
+    assert.equal(tabela.size, 0);
+  } finally {
+    globalThis.fetch = original; console.warn = avisos;
+    const { ligarReserva } = await import('../src/common/guarda');
+    ligarReserva(null as never);
+  }
+});
+
+test('Chave colada com aspas, "Bearer" ou quebra de linha é limpa', async () => {
+  const { limparChave } = await import('../src/common/guarda');
+  assert.equal(limparChave('  "Bearer eyJa.b\n c"  '), 'eyJa.bc');
+  assert.equal(limparChave("'sb_secret_abc'"), 'sb_secret_abc');
+});
+
+test('Diz que tipo de chave está no Render e o que está errado', async () => {
+  const { descreverChave } = await import('../src/common/guarda');
+  const jwt = (dados: object) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(dados)).toString('base64url')}.assinatura`;
+  const url = 'https://shcnpzubllhdotgvzito.supabase.co';
+  assert.equal(descreverChave(jwt({ role: 'service_role', ref: 'shcnpzubllhdotgvzito' }), url).problema, undefined);
+  assert.match(descreverChave(jwt({ role: 'anon', ref: 'shcnpzubllhdotgvzito' }), url).problema!, /anon/);
+  assert.match(descreverChave(jwt({ role: 'service_role', ref: 'outroprojeto12345' }), url).problema!, /outroprojeto12345/);
+  assert.match(descreverChave('sb_publishable_xyz123456789', url).problema!, /PÚBLICA/);
+  assert.match(descreverChave('eyJabc.def', url).problema!, /cortada/);
+  assert.equal(descreverChave('sb_secret_abcdefghijklmnop', url).problema, undefined);
+});

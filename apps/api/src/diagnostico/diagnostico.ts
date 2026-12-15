@@ -246,6 +246,7 @@ export class DiagnosticoService {
     const r = await conferirGuarda();
     return [{
       id: 'arquivos', grupo: GRUPOS.motor, titulo: r.ok ? 'Arquivos guardados no Supabase' : 'Problema para guardar arquivos', situacao: r.ok ? 'ok' : 'falha', resumo: r.motivo,
+      ...(!r.ok && /recusou a chave/.test(r.motivo) ? { comoResolver: 'No Supabase do projeto do banco: Project Settings > API Keys > aba "Legacy API Keys" > service_role > copiar. No Render: safety-nexo-api > Environment > SUPABASE_SERVICE_ROLE_KEY > colar (sem aspas, sem espaço) > Save. O motor reinicia sozinho; depois clique em "Conferir de novo" aqui. Os arquivos guardados no banco nesse meio-tempo vão sozinhos para o Storage.' } : {}),
       ...(r.ok ? {} : { pedido: montarPedido({ titulo: 'Arquivos (logos, PDFs, fotos) com problema no Supabase Storage', achado: r.motivo, ondeOlhar: ['apps/api/src/common/guarda.ts', 'SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no Render'], oQueFazer: 'Descubra por que o Storage não responde e me diga o que conferir no Supabase ou no Render.' }) }),
     }];
   }
