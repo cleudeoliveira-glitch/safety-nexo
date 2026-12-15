@@ -1558,3 +1558,12 @@ model ChaveApi {
 
   @@index([consultoriaId])
 }
+
+// Arquivo guardado no banco enquanto o Supabase Storage recusa a chave do servidor (ver common/guarda.ts).
+// Sai daqui sozinho e vai para o Storage quando a chave volta a funcionar.
+model ArquivoReserva {
+  caminho   String   @id
+  conteudo  Bytes
+  mime      String
+  createdAt DateTime @default(now())
+}
