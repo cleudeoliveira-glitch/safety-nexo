@@ -33,3 +33,36 @@ test('Chave antiga (JWT) também vai nos dois cabeçalhos', async () => {
   const { cabecalhoSupabase } = await import('../src/common/guarda');
   assert.deepEqual(cabecalhoSupabase('eyJabc'), { apikey: 'eyJabc', Authorization: 'Bearer eyJabc' });
 });
+
+// Visto no site (2026-12-15): a pasta "safety-nexo" não existia no Storage e logo da empresa e foto do slide
+// davam erro. A primeira tentativa de criar a pasta tinha sido recusada e ficava lembrada até o servidor reiniciar.
+test('Pasta (bucket) que não existe é criada na hora e o arquivo sobe', async () => {
+  let existe = false;
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    const u = String(url);
+    if (u.endsWith('/storage/v1/bucket') && init?.method === 'POST') { existe = true; return new Response('{"name":"safety-nexo"}', { status: 200 }); }
+    if (u.includes('/storage/v1/object/') && !existe) return new Response(JSON.stringify({ statusCode: '404', error: 'Bucket not found', message: 'Bucket not found', code: 'NoSuchBucket' }), { status: 400 });
+    return new Response('{}', { status: 200 });
+  }) as typeof fetch;
+  try {
+    const { Guarda } = await import('../src/common/guarda');
+    await new Guarda('logos', '/tmp/nao-usado').gravar('empresa-1.png', Buffer.from('png'), 'image/png');
+    assert.equal(existe, true);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('Se o Storage recusar o arquivo, o erro diz o motivo (vai para o Diagnóstico)', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => String(url).includes('/storage/v1/object/')
+    ? new Response('{"message":"Payload too large"}', { status: 413 })
+    : new Response('{}', { status: 200 })) as typeof fetch;
+  try {
+    const { Guarda } = await import('../src/common/guarda');
+    await assert.rejects(new Guarda('logos', '/tmp/x').gravar('a.png', Buffer.from('x'), 'image/png'), /413.*Payload too large/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
