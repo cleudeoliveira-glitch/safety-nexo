@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { Great_Vibes, Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { AtendimentoCleude } from '@/components/AtendimentoCleude';
+import { FUNDADORA } from '@/lib/fundadora';
+import { linkWhatsApp, MENSAGENS } from '@/lib/whatsapp';
 import { DUVIDAS_VITRINE, LinkWhatsApp, ListaDuvidas } from '@/components/DuvidasPlanos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { TelasPorDentro } from '@/components/TelasPorDentro';
@@ -16,6 +19,7 @@ import { PLANOS_DESTAQUE_LANDING, PLANOS_SITE, PlanoSite, precoAnual, reais, tex
 // Nada aqui promete o que o sistema não faz: se uma função mudar, ajuste o texto. Planos e preços vêm de lib/planos.ts.
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
+const assinatura = Great_Vibes({ subsets: ['latin'], weight: '400', display: 'swap' });
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['600', '700', '800'], display: 'swap', variable: '--fonte-titulo' });
 
 const WHATSAPP = (process.env.NEXT_PUBLIC_WHATSAPP_SUPORTE ?? '5562994343838').replace(/\D/g, '');
@@ -103,6 +107,7 @@ export function Landing() {
 
       <EmCampo />
       <Recursos />
+      {FUNDADORA.publicar && <Fundadora />}
       <Seguranca />
 
       {/* Planos. */}
@@ -160,6 +165,7 @@ export function Landing() {
           </nav>
         </div>
       </footer>
+      <AtendimentoCleude />
     </main>
   );
 }
@@ -421,7 +427,46 @@ function ComoFuncionaPlanos() {
       </dl>
       <p className="mt-4 text-center text-sm">
         <Link href="/planos" className="font-semibold text-primary hover:underline">Comparar tudo o que vem em cada plano</Link>
+        <span className="mx-2 text-text/30">·</span>
+        <a href={linkWhatsApp(MENSAGENS.planos)} target="_blank" rel="noreferrer" className="font-semibold text-primary hover:underline">Ajuda para escolher pelo WhatsApp</a>
       </p>
     </div>
+  );
+}
+
+// Quem está por trás do Safety Nexo (item 10 de 15/12). Só aparece com FUNDADORA.publicar (lib/fundadora.ts).
+// Computador: foto à esquerda e texto à direita. Celular: um embaixo do outro. Sem foto, fica só o texto (nada vazio).
+function Fundadora() {
+  const f = FUNDADORA;
+  return (
+    <section id="fundadora" className="scroll-mt-16 bg-white">
+      <div className={`mx-auto grid max-w-5xl items-center gap-10 px-5 py-12 sm:px-6 lg:py-16 ${f.foto ? 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}>
+        {f.foto && (
+          <div className="relative mx-auto w-full max-w-sm">
+            <div aria-hidden className="fundo-destaque absolute -inset-3 -z-0 translate-x-3 translate-y-3 rounded-[2rem] opacity-90" />
+            <img src={f.foto} alt={f.nome} loading="lazy" className="relative aspect-[4/5] w-full rounded-[2rem] object-cover shadow-xl" />
+          </div>
+        )}
+        <div className={f.foto ? '' : 'mx-auto max-w-3xl'}>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-emerald-700">{f.titulo}</p>
+          <h2 className="fonte-titulo mt-2 text-[1.75rem] font-bold leading-tight tracking-tight text-primary-escuro sm:text-4xl">{f.subtitulo}</h2>
+          <p className="mt-5 font-semibold text-primary-escuro">{f.nome}</p>
+          <p className="text-sm text-text/60">{f.cargo}</p>
+          <div className="mt-5 space-y-3 text-base leading-relaxed text-text/75">
+            {f.texto.map((t) => <p key={t}>{t}</p>)}
+          </div>
+          <blockquote className="mt-6 border-l-4 border-menta pl-4 text-lg font-semibold italic text-primary-escuro">{f.frase}</blockquote>
+          <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className={`${assinatura.className} text-4xl leading-none text-primary`}>{f.assinatura}</p>
+              <p className="mt-1 text-sm text-text/60">{f.assinaturaCargo}</p>
+            </div>
+            <a href={linkWhatsApp(MENSAGENS.cleude)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border-2 border-primary px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-primary hover:text-white">
+              <IconeWhatsApp className="h-4 w-4" /> Fale comigo
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
