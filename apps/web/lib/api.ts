@@ -1473,3 +1473,43 @@ export const carteirinha = {
   pdf: (empresaId: string, colaboradorId: string) => baixarPdf(`${rotaColaborador(empresaId, colaboradorId)}/carteirinha/pdf`, 'carteirinha'),
   consultar: (token: string) => chamar<CarteirinhaPublica>('GET', `/carteirinha/${token}`),
 };
+
+// Diário de Campo SST: relatório do dia montado com os registros que já estão no sistema.
+export type ParteDiario = 'DDS' | 'APR' | 'PT' | 'INSPECAO' | 'DESVIOS' | 'EPI' | 'TREINAMENTO' | 'ACOES' | 'PENDENCIAS';
+export type RegistroDiario = { quando: string | null; titulo: string; local: string | null; quem: string; detalhe: string | null };
+export type ColetaDiario = {
+  inicio: string; fim: string; umDia: boolean;
+  contagem: { dds: number; pessoasDds: number; aprs: number; pts: number; inspecoes: number; desvios: number; epis: number; pessoasEpi: number; treinamentos: number; pessoasTreinadas: number; acoesAbertas: number; acoesFeitas: number; pendencias: number };
+  registros: {
+    dds: RegistroDiario[]; aprs: RegistroDiario[]; pts: RegistroDiario[]; inspecoes: RegistroDiario[]; treinamentos: RegistroDiario[];
+    desvios: { inspecao: string; local: string; data: string; item: string; observacao: string | null }[];
+    epis: { epi: string; ca: string; quantidade: number; pessoas: number; nomes: string[] }[];
+    acoesAbertas: { descricao: string; local: string | null; responsavel: string | null; prazo: string | null; origem: string | null }[];
+    acoesFeitas: { descricao: string; local: string | null; feitaEm: string | null; feitaPor: string | null }[];
+    pendencias: { descricao: string; responsavel: string | null; prazo: string | null; atrasada: boolean }[];
+  };
+  fotosDisponiveis: { inspecaoId: string; n: number; legenda: string; titulo: string }[];
+  sugestaoEfetivo: number | null;
+  acoesDeRelatoFora: number;
+};
+export type FotoDiarioTela = { origem: 'DIARIO'; n: number; legenda: string } | { origem: 'INSPECAO'; inspecaoId: string; n: number; legenda: string };
+export type DiarioCampo = {
+  id: string; data: string; dataFim: string | null; local: string | null; responsavel: string; soDoResponsavel: boolean; incluir: ParteDiario[];
+  complementos: Record<string, string>; fotos: FotoDiarioTela[]; versao: number; emitidoEm: string | null; pendentesNaEmissao: number | null; atualizadoEm: string;
+};
+export type ItemDiario = { id: string; data: string; dataFim: string | null; local: string | null; responsavel: string; versao: number; emitidoEm: string | null; atualizadoEm: string };
+export type DadosDiario = Pick<DiarioCampo, 'data' | 'dataFim' | 'local' | 'responsavel' | 'soDoResponsavel' | 'incluir' | 'complementos'> & { fotos: FotoDiarioTela[] };
+const rotaDiario = (e: string) => `/empresas/${e}/diario-campo`;
+export const diarioCampo = {
+  listar: (e: string, f: { de?: string; ate?: string; responsavel?: string } = {}) => chamar<ItemDiario[]>('GET', `${rotaDiario(e)}?${new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])}`),
+  coletar: (e: string, f: { data: string; dataFim?: string | null; local?: string | null; responsavel?: string; so?: boolean }) =>
+    chamar<ColetaDiario>('GET', `${rotaDiario(e)}/coletar?${new URLSearchParams({ data: f.data, ...(f.dataFim ? { dataFim: f.dataFim } : {}), ...(f.local ? { local: f.local } : {}), ...(f.responsavel ? { responsavel: f.responsavel } : {}), ...(f.so ? { so: '1' } : {}) })}`),
+  ver: (e: string, id: string) => chamar<DiarioCampo>('GET', `${rotaDiario(e)}/${id}`),
+  criar: (e: string, d: DadosDiario) => chamar<DiarioCampo>('POST', rotaDiario(e), d),
+  salvar: (e: string, id: string, d: DadosDiario) => chamar<DiarioCampo>('PUT', `${rotaDiario(e)}/${id}`, d),
+  excluir: (e: string, id: string) => chamar<{ ok: boolean }>('DELETE', `${rotaDiario(e)}/${id}`),
+  enviarFotos: (e: string, id: string, fotos: Blob[]) => { const f = new FormData(); fotos.forEach((x, n) => f.append('fotos', x, `foto-${n + 1}.jpg`)); return chamar<DiarioCampo>('POST', `${rotaDiario(e)}/${id}/fotos`, f); },
+  foto: (e: string, id: string, n: number) => imagemProtegida(`${rotaDiario(e)}/${id}/fotos/${n}`),
+  removerFoto: (e: string, id: string, n: number) => chamar<DiarioCampo>('DELETE', `${rotaDiario(e)}/${id}/fotos/${n}`),
+  pdf: (e: string, id: string, pendentes: number) => baixarPdf(`${rotaDiario(e)}/${id}/pdf${pendentes ? `?pendentes=${pendentes}` : ''}`, 'Diário de Campo'),
+};

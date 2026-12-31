@@ -449,12 +449,13 @@ function Indicadores({ empresaId }: { empresaId: string }) {
   );
 }
 
-const botoesCampo: { id: string; nome: string; texto: string; icone: NomeIcone; rota: string; geral?: boolean; soConsultoria?: boolean }[] = [
+const botoesCampo: { id: string; nome: string; texto: string; icone: NomeIcone; rota: string; geral?: boolean; soConsultoria?: boolean; opcional?: boolean }[] = [
   { id: 'inspecao-foto', nome: 'Inspeção rápida com foto', texto: 'Até sem internet', icone: 'lupa', rota: '/campo?aba=inspecao', geral: true },
   { id: 'inspecao-checklist', nome: 'Inspeção por checklist', texto: 'Modelos das NRs e AEP', icone: 'lista', rota: '/operacao#checklist' },
   { id: 'dds', nome: 'DDS', texto: 'Tema e presença', icone: 'fala', rota: '/campo?aba=dds', geral: true },
   { id: 'entrega-epi', nome: 'Entrega de EPI', texto: 'Com o rosto', icone: 'cracha', rota: '/campo?aba=epi', geral: true },
   { id: 'apr', nome: 'APR', texto: 'Análise de risco', icone: 'escudo', rota: '/campo?aba=apr', geral: true },
+  { id: 'diario-campo', nome: 'Relatório do dia', texto: 'Diário de Campo SST', icone: 'lista', rota: '/diario-campo', opcional: true }, // só aparece se a pessoa escolher em "Editar atalhos"
   { id: 'riscos-ghe', nome: 'Riscos dos GHEs', texto: 'Agentes e medidas', icone: 'alerta', rota: '#ghes', soConsultoria: true },
   { id: 'plano-acao', nome: 'Plano de ação', texto: 'Quadro 5W2H', icone: 'check', rota: '/prevencao#acoes' },
   { id: 'vencimentos', nome: 'Vencimentos', texto: 'O que vence', icone: 'calendario', rota: '#vencimentos', geral: true },
@@ -466,9 +467,10 @@ const CHAVE_ATALHOS = 'sn-atalhos';
 
 // Ordem guardada na conta (com cópia no aparelho para abrir sem internet). Vazia = todos, na ordem padrão.
 function ordenarAtalhos(ids: string[], disponiveis: typeof botoesCampo) {
-  if (!ids.length) return disponiveis;
+  const padrao = disponiveis.filter((b) => !b.opcional);
+  if (!ids.length) return padrao;
   const escolhidos = ids.map((id) => disponiveis.find((b) => b.id === id)).filter((b): b is (typeof botoesCampo)[number] => !!b);
-  return escolhidos.length ? escolhidos : disponiveis;
+  return escolhidos.length ? escolhidos : padrao;
 }
 
 // No celular, a primeira coisa da tela: botões grandes para o que se faz em campo, nas cores da marca.
