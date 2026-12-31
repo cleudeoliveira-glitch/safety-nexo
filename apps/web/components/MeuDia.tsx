@@ -38,11 +38,11 @@ export function MeuDia({ empresaId }: { empresaId: string }) {
         {linhas?.map((l) => (
           <li key={l.chave} className={`flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2.5 ${l.urgente ? 'border-danger/40 bg-danger/5' : 'border-border'}`}>
             <span className="text-xl" aria-hidden="true">{l.icone}</span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-[12rem]">
               <p className="font-semibold">{l.titulo}</p>
               <p className="text-sm text-text/60">{l.detalhe}</p>
             </div>
-            <Link href={`${base}${l.href}`} className="inline-flex min-h-[44px] items-center rounded-card bg-primary px-4 text-sm font-semibold text-white">{l.botao}</Link>
+            <Link href={`${base}${l.href}`} className="inline-flex min-h-[44px] w-full items-center justify-center rounded-card sm:w-auto bg-primary px-4 text-sm font-semibold text-white">{l.botao}</Link>
           </li>
         ))}
       </ul>

@@ -73,3 +73,24 @@ test('Botão Corrigir da prévia leva para a tela certa', () => {
   assert.equal(linkParaCorrigir('e1', 'Colaboradores: ligue cada pessoa ao seu grupo.'), '/empresas/e1/colaboradores');
   assert.equal(linkParaCorrigir('e1', 'Confira com o médico do PCMSO.'), undefined);
 });
+
+test('"Manter efetivo declarado": documentos saem com o informado, sem aviso, até o número mudar', () => {
+  const m = { declarados: 48, contados: 6, em: '2026-12-31T10:00:00.000Z', por: 'Ana' };
+  const e = { ...empresa(48, []), efetivoMantido: m };
+  const c = contarTrabalhadores(e, ativos(6));
+  assert.equal(c.total, 48);
+  assert.equal(c.origem, 'MANTIDO');
+  assert.equal(c.divergente, false);
+  assert.equal(c.contados, 6);
+  assert.equal(avisoDivergencia(c), null);
+  // cadastrou mais gente, ainda abaixo: a decisão continua valendo (não repete o aviso)
+  assert.equal(contarTrabalhadores(e, ativos(10)).origem, 'MANTIDO');
+  // número informado mudou: volta a conferir e avisa de novo
+  const trocou = contarTrabalhadores({ ...empresa(50, []), efetivoMantido: m }, ativos(6));
+  assert.equal(trocou.mantido, null);
+  assert.equal(trocou.divergente, true);
+  // cadastro chegou ao informado: usa o cadastro
+  const chegou = contarTrabalhadores(e, ativos(48));
+  assert.equal(chegou.origem, 'CADASTRO');
+  assert.equal(chegou.mantido, null);
+});

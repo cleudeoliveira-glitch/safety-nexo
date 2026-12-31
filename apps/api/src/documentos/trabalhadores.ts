@@ -36,14 +36,28 @@ export type ContagemTrabalhadores = {
   ghesDigitados: number;
   funcoesSemQuantidade: number; // funções de GHE sem cadastro que ainda não têm quantidade
   total: number; // o número que sai em todos os documentos (PGR, PCMSO, LTCAT, laudos e programas)
-  origem: 'CADASTRO' | 'DIGITADO' | 'MISTO' | 'DECLARADO';
+  origem: 'CADASTRO' | 'DIGITADO' | 'MISTO' | 'DECLARADO' | 'MANTIDO';
   divergente: boolean; // total diferente do declarado
+  contados: number; // cadastrados + digitados (o que o sistema contaria sem a decisão de manter)
+  mantido: { em: string; por: string | null } | null; // a consultora decidiu manter o número informado
 };
+
+export type EfetivoMantido = { declarados: number; contados: number; em: string; por?: string | null };
+
+// A decisão de manter o número informado vale enquanto ele não mudar e o cadastro continuar abaixo dele.
+// Se alguém troca o número informado ou o cadastro chega ao informado, a conferência volta a valer.
+export function lerEfetivoMantido(v: unknown, declarados: number, contados: number): EfetivoMantido | null {
+  if (!v || typeof v !== 'object') return null;
+  const m = v as Partial<EfetivoMantido>;
+  if (typeof m.declarados !== 'number' || typeof m.em !== 'string') return null;
+  if (m.declarados !== declarados || declarados <= 0 || contados >= declarados) return null;
+  return { declarados: m.declarados, contados: Number(m.contados) || 0, em: m.em, por: m.por ?? null };
+}
 
 // Mesma regra do PGR: cadastrados ativos + digitados nos GHEs sem cadastro; sem nada disso, o declarado.
 // Chamar depois de aplicarTrabalhadoresDigitados.
 export function contarTrabalhadores(
-  empresa: { numFuncionarios: number; ghes: { funcoes: unknown }[] },
+  empresa: { numFuncionarios: number; ghes: { funcoes: unknown }[]; efetivoMantido?: unknown },
   ativos: { gheId: string | null }[],
 ): ContagemTrabalhadores {
   const digitadosGhes = empresa.ghes.filter(ehDigitado);
@@ -52,8 +66,9 @@ export function contarTrabalhadores(
   const cadastrados = ativos.length;
   const contados = cadastrados + digitados;
   const declarados = empresa.numFuncionarios || 0;
-  const total = contados || declarados;
-  const origem = !contados ? 'DECLARADO' : cadastrados && digitados ? 'MISTO' : cadastrados ? 'CADASTRO' : 'DIGITADO';
+  const mantido = lerEfetivoMantido(empresa.efetivoMantido, declarados, contados);
+  const total = mantido ? declarados : contados || declarados;
+  const origem = mantido ? 'MANTIDO' : !contados ? 'DECLARADO' : cadastrados && digitados ? 'MISTO' : cadastrados ? 'CADASTRO' : 'DIGITADO';
   return {
     declarados,
     cadastrados,
@@ -64,5 +79,7 @@ export function contarTrabalhadores(
     total,
     origem,
     divergente: declarados > 0 && total !== declarados,
+    contados,
+    mantido: mantido ? { em: mantido.em, por: mantido.por ?? null } : null,
   };
 }

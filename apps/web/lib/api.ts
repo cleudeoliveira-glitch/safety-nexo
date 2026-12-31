@@ -270,11 +270,15 @@ export const gerarRelatorioPcmso = (empresaId: string, ano: number) =>
 // Quadro "Conferência de trabalhadores": declarado x cadastrado x digitado, e o número que sai nos documentos.
 export type ConferenciaTrabalhadores = {
   declarados: number; cadastrados: number; cadastradosSemGhe: number; digitados: number; ghesDigitados: number;
-  funcoesSemQuantidade: number; total: number; origem: 'CADASTRO' | 'DIGITADO' | 'MISTO' | 'DECLARADO'; divergente: boolean;
+  funcoesSemQuantidade: number; total: number; origem: 'CADASTRO' | 'DIGITADO' | 'MISTO' | 'DECLARADO' | 'MANTIDO'; divergente: boolean;
+  contados: number; mantido: { em: string; por: string | null } | null;
   ghes: { id: string; nome: string; origem: 'CADASTRO' | 'DIGITADO'; trabalhadores: number; semFuncao: boolean }[];
 };
 export const buscarConferenciaTrabalhadores = (empresaId: string) =>
   chamar<ConferenciaTrabalhadores>('GET', `/empresas/${empresaId}/documentos/conferencia-trabalhadores`);
+// "Manter efetivo declarado" (manter: true) ou "Voltar a usar o cadastro" (manter: false).
+export const manterEfetivoDeclarado = (empresaId: string, manter: boolean) =>
+  chamar<ConferenciaTrabalhadores>('PUT', `/empresas/${empresaId}/documentos/efetivo-mantido`, { manter });
 
 export const buscarCipa = (empresaId: string) => chamar<Cipa>('GET', `/empresas/${empresaId}/cipa`);
 export const salvarCipa = (empresaId: string, dados: { atendidaSesmt?: boolean; mei?: boolean; inicioMandato?: string; representante?: string }) =>

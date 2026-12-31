@@ -49,6 +49,7 @@ export default function ColaboradoresPage({ params }: { params: { id: string } }
   useEffect(() => { const b = new URLSearchParams(window.location.search).get('busca'); if (b) setBusca(b); }, []); // vindo da busca geral
   const [filtro, setFiltro] = useState<'ativos' | 'pendentes' | 'sairam' | 'todos'>('ativos');
   const [novoAberto, setNovoAberto] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('novo') === '1') setNovoAberto(true); }, []); // "Cadastrar colaboradores" da conferência de trabalhadores
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
   const recarregar = useCallback(async () => {

@@ -1,8 +1,9 @@
-import { BadRequestException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseIntPipe, Post, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException, Param, ParseIntPipe, Post, Put, Res } from '@nestjs/common';
 import { AntesDeGerarService, DOCUMENTOS_CONFERIDOS, DocConferido } from './antes-de-gerar';
 import { PrismaService } from '../prisma/prisma.service';
 import { emPrevia, mensagemUpgrade, planoAtual, Recurso, temRecurso } from '../common/plano';
 import { Response } from 'express';
+import { Sessao, SessaoUsuario } from '../common/sessao.decorator';
 import { ConsultoriaId } from '../common/consultoria.decorator';
 import { LtcatService } from './ltcat.service';
 import { MapaRiscoService } from './mapa-risco.service';
@@ -31,6 +32,13 @@ export class DocumentosController {
   @Get('conferencia-trabalhadores')
   conferenciaTrabalhadores(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string) {
     return this.antes.conferenciaTrabalhadores(consultoriaId, empresaId);
+  }
+
+  // Botão "Manter efetivo declarado" (e "Voltar a usar o cadastro") do mesmo quadro.
+  @Put('efetivo-mantido')
+  async manterEfetivo(@ConsultoriaId() consultoriaId: string, @Param('empresaId') empresaId: string, @Body() body: { manter?: unknown }, @Sessao() s: SessaoUsuario) {
+    const u = await this.prisma.usuario.findUnique({ where: { id: s.sub }, select: { nome: true } });
+    return this.antes.manterEfetivo(consultoriaId, empresaId, body?.manter === true, u?.nome ?? null);
   }
 
   @Recurso('documentos', 'O LTCAT')
