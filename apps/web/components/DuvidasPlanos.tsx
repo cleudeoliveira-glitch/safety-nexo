@@ -103,6 +103,35 @@ export const DUVIDAS_SISTEMA: Duvida[] = [
     ),
   },
   {
+    pergunta: 'Serve para consultoria e para empresa?',
+    resposta: (
+      <>
+        Serve para os dois. A consultoria cadastra as empresas que atende e cuida de todas num lugar só. Quem trabalha dentro de uma
+        empresa (técnico, engenheiro ou gestor de SST) cadastra só ela e usa do mesmo jeito.
+      </>
+    ),
+  },
+  {
+    pergunta: 'Como funciona o reconhecimento pelo rosto?',
+    resposta: (
+      <>
+        Ele é usado só na entrega de EPI. O rosto do trabalhador é cadastrado uma vez, com a autorização dele marcada na tela. Na
+        entrega, ele olha para a câmera do celular e o sistema confere quem está recebendo, com data e hora. O rosto não vira foto
+        de crachá nem aparece em documento, e é apagado quando o trabalhador sai da empresa. Esse recurso vem no Profissional e no
+        Ilimitado (e nos 14 dias de teste).
+      </>
+    ),
+  },
+  {
+    pergunta: 'Como funciona o suporte?',
+    resposta: (
+      <>
+        Pelo WhatsApp, com gente de verdade, em horário comercial. Dentro do sistema também tem o botão &quot;Relatar problema&quot;,
+        a ajuda de cada tela e o &quot;?&quot; do lado de cada campo.
+      </>
+    ),
+  },
+  {
     pergunta: 'Nunca usei um sistema assim. Vou conseguir?',
     resposta: (
       <>
@@ -121,6 +150,16 @@ export const DUVIDAS_PLANOS: Duvida[] = [
       <>
         Não. Para criar a conta basta nome, e-mail e senha. Nos primeiros 14 dias você usa todos os recursos do sistema, como no plano
         Profissional, com 1 empresa. Quer testar com mais empresas? Chame a gente no WhatsApp. Quando o teste acaba, a conta passa sozinha para o plano Grátis e nada é cobrado.
+      </>
+    ),
+  },
+  {
+    pergunta: 'O que acontece depois dos 14 dias?',
+    resposta: (
+      <>
+        Se você não escolher um plano, a conta passa sozinha para o Grátis e nada é cobrado. O que você cadastrou continua lá. O
+        Grátis fica com 1 empresa, até 10 funcionários e PDF com a marca &quot;Versão Teste&quot;. Para voltar a ter tudo, é só
+        escolher um plano em Meu plano.
       </>
     ),
   },
@@ -269,3 +308,22 @@ export function DuvidasPlanos() {
     </div>
   );
 }
+
+// Versão curta para a página inicial: as perguntas que mais aparecem antes de criar a conta.
+// Usa as mesmas respostas de cima (uma fonte só). A lista completa fica em /planos.
+const PERGUNTAS_VITRINE = [
+  'Preciso instalar alguma coisa?',
+  'Funciona no celular?',
+  'E se eu estiver numa obra ou fazenda sem internet?',
+  'Serve para consultoria e para empresa?',
+  'Preciso de cartão para testar?',
+  'O que acontece depois dos 14 dias?',
+  'Qual plano devo escolher?',
+  'Os documentos saem com a minha logo?',
+  'Como funciona o reconhecimento pelo rosto?',
+  'Dá para trocar de plano depois?',
+  'Posso cancelar quando quiser?',
+  'Como funciona o suporte?',
+  'Meus dados ficam seguros?',
+];
+export const DUVIDAS_VITRINE: Duvida[] = PERGUNTAS_VITRINE.map((p) => [...DUVIDAS_SISTEMA, ...DUVIDAS_PLANOS].find((d) => d.pergunta === p)).filter((d): d is Duvida => !!d);
