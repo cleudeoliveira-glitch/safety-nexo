@@ -47,7 +47,7 @@ export class AuthGuard implements CanActivate {
     // Plano que vale agora (teste de 14 dias, plano pago ou consultoria do dono da plataforma).
     const plano = planoEfetivo(usuario.consultoria, usuario.consultoria.usuarios.some((u) => ehAdminPlataforma(u.email)));
     const caixa = caixaPlano.getStore();
-    if (caixa) caixa.plano = plano;
+    if (caixa) { caixa.plano = plano; caixa.consultoriaId = usuario.consultoriaId; }
     // Exclusão feita pela consultoria: o que sair vai antes para a Lixeira (30 dias), ver lixeira/.
     if (caixa && req.method === 'DELETE' && usuario.papel !== 'EMPRESA') caixa.lixeira = { arvores: [], arquivos: [] };
     // Mudança feita por alguém logado: o histórico guarda o antes e o depois, ver historico/antes-depois.ts.

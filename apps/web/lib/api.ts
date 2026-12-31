@@ -440,7 +440,16 @@ export async function validarCertificado(codigo: string): Promise<CertificadoVal
   return res.json();
 }
 
-export type DocumentoValidado = { codigo: string; titulo: string; empresa: string | null; consultoria: string; responsavel: string | null; paginas: number | null; emitidoEm: string };
+export type SituacaoDocumento = 'REGISTRADO' | 'SUBSTITUIDO' | 'REVOGADO';
+export type DocumentoValidado = {
+  codigo: string; titulo: string; empresa: string | null; consultoria: string; responsavel: string | null; paginas: number | null; emitidoEm: string;
+  hash: string | null; situacao: SituacaoDocumento; substituidoEm: string | null; substituidoPor: string | null; revogadoEm: string | null; motivoRevogacao: string | null;
+};
+export type ValidacaoArquivo = { codigo: string; situacao: SituacaoDocumento; motivoRevogacao: string | null } | null;
+export const documentosEmitidos = {
+  revogar: (e: string, codigo: string, motivo: string) => chamar<{ codigo: string; situacao: SituacaoDocumento }>('POST', `/empresas/${e}/documentos-emitidos/${encodeURIComponent(codigo)}/revogar`, { motivo }),
+  desfazer: (e: string, codigo: string) => chamar<{ codigo: string; situacao: SituacaoDocumento }>('POST', `/empresas/${e}/documentos-emitidos/${encodeURIComponent(codigo)}/desfazer-revogacao`),
+};
 export async function validarDocumento(codigo: string): Promise<DocumentoValidado | null> {
   const res = await fetch(`${API_URL}/validar-documento/${encodeURIComponent(codigo)}`);
   if (res.status === 404) return null;
@@ -861,10 +870,11 @@ export const atestados = {
 };
 
 // ---------- Arquivo de documentos (GED) ----------
-export type VersaoArquivo = { id: string; versao: number; criadoEm: string; criadoPorNome: string; nomeArquivo: string };
+export type VersaoArquivo = { id: string; versao: number; criadoEm: string; criadoPorNome: string; nomeArquivo: string; validacao?: ValidacaoArquivo };
 export type ItemArquivo = {
   id: string; titulo: string; categoria: string; origem: 'GERADO' | 'ENVIADO'; versao: number; nomeArquivo: string; mime: string; tamanho: number;
   descricao: string | null; criadoPorNome: string; criadoEm: string; visualizacoes: number; trecho: string | null; achadoNaVersao: number | null; anteriores: VersaoArquivo[];
+  validacao?: ValidacaoArquivo;
 };
 export type AcessoArquivo = { id: string; usuarioNome: string; papel: 'CONSULTORIA' | 'EMPRESA'; em: string; arquivo: { versao: number } };
 export const arquivo = {
@@ -1198,8 +1208,14 @@ export type PerigoIa = { descricao: string; nr: string | null; tipo: string; pro
 export type AnaliseFotoIa = { resumo: string; imagemUtil: boolean; perigos: PerigoIa[]; boasPraticas: string[] };
 export type Relato = {
   id: string; numero: number; tipo: TipoRelato; descricao: string; local: string | null; nome: string | null;
-  status: 'NOVO' | 'EM_ANALISE' | 'ENCERRADO'; resposta: string | null; analiseIa: AnaliseFotoIa | null; criadoEm: string; temFoto: boolean; acoes: boolean;
+  status: SituacaoRelato; resposta: string | null; analiseIa: AnaliseFotoIa | null; criadoEm: string; temFoto: boolean; acoes: boolean;
+  protocolo: string | null; responsavel: string | null; prazo: string | null; classificacao: 'BAIXA' | 'MEDIA' | 'ALTA' | null; concluidoEm: string | null; atualizadoEm: string | null;
+  tratativas: TratativaRelato[];
 };
+export type SituacaoRelato = 'NOVO' | 'EM_ANALISE' | 'EM_TRATAMENTO' | 'AGUARDANDO' | 'ENCERRADO' | 'ARQUIVADO';
+export const NOME_SITUACAO_RELATO: Record<SituacaoRelato, string> = { NOVO: 'Recebido', EM_ANALISE: 'Em análise', EM_TRATAMENTO: 'Em tratamento', AGUARDANDO: 'Aguardando informações', ENCERRADO: 'Concluído', ARQUIVADO: 'Arquivado' };
+export type TratativaRelato = { id: string; texto: string; paraAutor: boolean; status: string | null; autorNome: string; criadoEm: string };
+export type AcompanhamentoRelato = { protocolo: string; empresa: string; tipo: TipoRelato; situacao: SituacaoRelato; nomeSituacao: string; recebidoEm: string; atualizadoEm: string; concluidoEm: string | null; prazo: string | null; mensagens: { texto: string; em: string }[] };
 export type Prioridade = 'ALTA' | 'MEDIA' | 'BAIXA';
 export type Esforco = 'RAPIDO' | 'MEDIO' | 'DEMORADO';
 export type AcaoCorretiva = {
@@ -1231,7 +1247,9 @@ export const prevencao = {
   cartaz: (e: string) => baixarPdf(`/empresas/${e}/relatos/cartaz`, 'cartaz'),
   relatos: (e: string) => chamar<Relato[]>('GET', `/empresas/${e}/relatos`),
   fotoRelato: (e: string, id: string) => imagemProtegida(`/empresas/${e}/relatos/${id}/foto`),
-  tratar: (e: string, id: string, d: { status: Relato['status']; resposta?: string }) => chamar<Relato>('PUT', `/empresas/${e}/relatos/${id}`, d),
+  tratar: (e: string, id: string, d: { status: Relato['status']; resposta?: string; responsavel?: string | null; prazo?: string | null; classificacao?: string | null }) => chamar<Relato>('PUT', `/empresas/${e}/relatos/${id}`, d),
+  tratativa: (e: string, id: string, d: { texto: string; paraAutor: boolean }) => chamar<TratativaRelato>('POST', `/empresas/${e}/relatos/${id}/tratativas`, d),
+  removerTratativa: (e: string, id: string, tid: string) => chamar<{ ok: boolean }>('DELETE', `/empresas/${e}/relatos/${id}/tratativas/${tid}`),
   analisarRelato: (e: string, id: string) => chamar<AnaliseFotoIa>('POST', `/empresas/${e}/relatos/${id}/ia`),
   acoes: (e: string) => chamar<AcaoCorretiva[]>('GET', `/empresas/${e}/acoes`),
   criarAcao: (e: string, d: NovaAcao) => chamar<AcaoCorretiva>('POST', `/empresas/${e}/acoes`, d),
@@ -1252,7 +1270,8 @@ export const prevencao = {
 export const relatoPublico = {
   dados: (token: string) => chamar<{ empresa: string; consultoria: string; setores: string[] }>('GET', `/relato/${token}`),
   enviar: (token: string, d: { tipo: TipoRelato; descricao: string; local?: string; nome?: string }, foto?: Blob | null) =>
-    chamar<{ ok: boolean; numero: number }>('POST', `/relato/${token}`, comFoto(d, foto)),
+    chamar<{ ok: boolean; numero: number; protocolo: string | null }>('POST', `/relato/${token}`, comFoto(d, foto)),
+  acompanhar: (protocolo: string) => chamar<AcompanhamentoRelato>('GET', `/relato/acompanhar/${encodeURIComponent(protocolo.trim())}`),
 };
 
 export type AprIa = { etapas: EtapaApr[]; permissoes: string[]; observacao: string | null };

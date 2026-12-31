@@ -9,7 +9,8 @@ import { analisarFoto } from '../ia/ia';
 import { grau5, nivelRisco, pontosRisco } from '../documentos/nivel-risco';
 import { PRAZO_POR_NIVEL, SUGESTAO_POR_TIPO } from './hierarquia';
 import { PrismaService } from '../prisma/prisma.service';
-import { AcaoDto, AtualizarAcaoDto, EficaciaDto, InvestigacaoDto, RelatoPublicoDto, TratarRelatoDto } from './dto';
+import { AcaoDto, AtualizarAcaoDto, EficaciaDto, InvestigacaoDto, RelatoPublicoDto, TratarRelatoDto, TratativaDto } from './dto';
+import { limparProtocolo, NOME_SITUACAO, novoProtocolo, semMetadados, SituacaoRelato, situacaoFechada } from './relato-protocolo';
 import { cartazHtml, investigacaoHtml, planoAcaoHtml } from './templates';
 
 const guarda = new Guarda('prevencao', process.env.PREVENCAO_DIR ?? join(__dirname, '..', '..', 'storage', 'prevencao'));
@@ -26,6 +27,17 @@ function limitar(ip: string) {
   if (lista.length >= 20) throw new HttpException('Muitos relatos seguidos deste aparelho. Tente de novo mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
   lista.push(agora);
   envios.set(ip, lista);
+}
+
+// Consulta de protocolo: 30 por hora por endereço (o protocolo é aleatório, isso só evita tentativa em massa).
+const consultas = new Map<string, number[]>();
+function limitarConsulta(ip: string) {
+  const agora = Date.now();
+  const lista = (consultas.get(ip) ?? []).filter((t) => agora - t < 3600_000);
+  if (lista.length >= 30) throw new HttpException('Muitas consultas seguidas deste aparelho. Tente de novo mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
+  lista.push(agora);
+  consultas.set(ip, lista);
+  if (consultas.size > 10_000) consultas.clear();
 }
 
 type Foto = Express.Multer.File | undefined;
@@ -84,20 +96,40 @@ export class PrevencaoService {
     const e = await this.porToken(token);
     const relato = await this.prisma.$transaction(async (tx) => {
       const ultimo = await tx.relato.findFirst({ where: { empresaId: e.id }, orderBy: { numero: 'desc' }, select: { numero: true } });
-      return tx.relato.create({ data: { empresaId: e.id, numero: (ultimo?.numero ?? 0) + 1, tipo: d.tipo, descricao: d.descricao.trim(), local: d.local?.trim() || null, nome: d.tipo === 'DENUNCIA' ? null : d.nome?.trim() || null } });
+      return tx.relato.create({ data: { empresaId: e.id, numero: (ultimo?.numero ?? 0) + 1, tipo: d.tipo, descricao: d.descricao.trim(), local: d.local?.trim() || null, nome: d.tipo === 'DENUNCIA' ? null : d.nome?.trim() || null, protocolo: novoProtocolo() } });
     });
     if (foto) {
       const caminho = `relatos/${e.id}/${relato.id}.${ext(foto.mimetype)}`;
-      await guarda.gravar(caminho, foto.buffer, foto.mimetype);
+      // Sem localização, modelo do celular e outros dados escondidos na foto: protege quem relatou.
+      await guarda.gravar(caminho, semMetadados(foto.buffer, foto.mimetype), foto.mimetype);
       await this.prisma.relato.update({ where: { id: relato.id }, data: { fotoPath: caminho } });
     }
-    return { ok: true, numero: relato.numero };
+    return { ok: true, numero: relato.numero, protocolo: relato.protocolo };
+  }
+
+  // Quem relatou acompanha pelo protocolo: só a situação, as datas e as mensagens escritas para ele.
+  // Não volta o texto do relato, a foto, o nome nem nada do tratamento interno.
+  async acompanhar(protocolo: string, ip: string) {
+    limitarConsulta(ip);
+    const r = await this.prisma.relato.findUnique({
+      where: { protocolo: limparProtocolo(protocolo) },
+      select: { protocolo: true, tipo: true, status: true, criadoEm: true, atualizadoEm: true, concluidoEm: true, prazo: true, resposta: true,
+        empresa: { select: { razaoSocial: true, consultoria: { select: { bloqueada: true } } } },
+        tratativas: { where: { paraAutor: true }, orderBy: { criadoEm: 'asc' }, select: { texto: true, criadoEm: true } } },
+    });
+    if (!r || r.empresa.consultoria.bloqueada) throw new NotFoundException('Protocolo não encontrado. Confira se digitou igual ao comprovante.');
+    const situacao = (r.status in NOME_SITUACAO ? r.status : 'NOVO') as SituacaoRelato;
+    return {
+      protocolo: r.protocolo, empresa: r.empresa.razaoSocial, tipo: r.tipo, situacao, nomeSituacao: NOME_SITUACAO[situacao],
+      recebidoEm: r.criadoEm, atualizadoEm: r.atualizadoEm ?? r.criadoEm, concluidoEm: r.concluidoEm, prazo: r.prazo,
+      mensagens: r.tratativas.map((t) => ({ texto: t.texto, em: t.criadoEm })),
+    };
   }
 
   // A empresa cliente não vê as denúncias: elas podem envolver a própria chefia.
   async relatos(consultoriaId: string, empresaId: string, ehEmpresa = false) {
     await this.empresa(consultoriaId, empresaId);
-    const lista = await this.prisma.relato.findMany({ where: { empresaId, ...(ehEmpresa ? { tipo: { not: 'DENUNCIA' } } : {}) }, orderBy: { numero: 'desc' } });
+    const lista = await this.prisma.relato.findMany({ where: { empresaId, ...(ehEmpresa ? { tipo: { not: 'DENUNCIA' } } : {}) }, orderBy: { numero: 'desc' }, include: { tratativas: { orderBy: { criadoEm: 'asc' } } } });
     const acoes = await this.prisma.acaoCorretiva.findMany({ where: { empresaId, origem: 'RELATO' }, select: { origemId: true } });
     const comAcao = new Set(acoes.map((a) => a.origemId));
     return lista.map(({ fotoPath, ...r }) => ({ ...r, temFoto: !!fotoPath, acoes: comAcao.has(r.id) }));
@@ -126,9 +158,40 @@ export class PrevencaoService {
     return { dados: await guarda.ler(r.fotoPath), tipo: r.fotoPath.endsWith('.png') ? 'image/png' : r.fotoPath.endsWith('.webp') ? 'image/webp' : 'image/jpeg' };
   }
 
-  async tratar(consultoriaId: string, empresaId: string, id: string, d: TratarRelatoDto, ehEmpresa = false) {
-    await this.relato(consultoriaId, empresaId, id, ehEmpresa);
-    return this.prisma.relato.update({ where: { id }, data: { status: d.status, resposta: d.resposta?.trim() || null } });
+  async tratar(consultoriaId: string, empresaId: string, id: string, d: TratarRelatoDto, ehEmpresa = false, quem = '—') {
+    const r = await this.relato(consultoriaId, empresaId, id, ehEmpresa);
+    const fechou = situacaoFechada(d.status);
+    const atualizado = await this.prisma.relato.update({
+      where: { id },
+      data: {
+        status: d.status, resposta: d.resposta === undefined ? r.resposta : d.resposta?.trim() || null,
+        ...(d.responsavel !== undefined ? { responsavel: d.responsavel?.trim() || null } : {}),
+        ...(d.prazo !== undefined ? { prazo: d.prazo ? new Date(d.prazo) : null } : {}),
+        ...(d.classificacao !== undefined ? { classificacao: d.classificacao || null } : {}),
+        concluidoEm: fechou ? (r.concluidoEm ?? new Date()) : null, atualizadoEm: new Date(),
+      },
+    });
+    // Mudança de situação fica no histórico do relato (interno: quem relatou vê só a situação nova).
+    if (r.status !== d.status) {
+      await this.prisma.relatoTratativa.create({ data: { relatoId: id, texto: `Situação: ${NOME_SITUACAO[d.status as SituacaoRelato] ?? d.status}.`, status: d.status, autorNome: quem } });
+    }
+    return atualizado;
+  }
+
+  async novaTratativa(consultoriaId: string, empresaId: string, id: string, d: TratativaDto, ehEmpresa = false, quem = '—') {
+    const r = await this.relato(consultoriaId, empresaId, id, ehEmpresa);
+    if (d.paraAutor && !r.protocolo) throw new BadRequestException('Este relato chegou antes do protocolo: quem relatou não tem como ler mensagens. Registre como anotação interna.');
+    const t = await this.prisma.relatoTratativa.create({ data: { relatoId: id, texto: d.texto.trim(), paraAutor: !!d.paraAutor, status: r.status, autorNome: quem } });
+    await this.prisma.relato.update({ where: { id }, data: { atualizadoEm: new Date() } });
+    return t;
+  }
+
+  async removerTratativa(consultoriaId: string, empresaId: string, id: string, tratativaId: string) {
+    await this.relato(consultoriaId, empresaId, id);
+    const t = await this.prisma.relatoTratativa.findFirst({ where: { id: tratativaId, relatoId: id }, select: { id: true } });
+    if (!t) throw new NotFoundException('Registro não encontrado');
+    await this.prisma.relatoTratativa.delete({ where: { id: t.id } });
+    return { ok: true };
   }
 
   async analisarRelato(consultoriaId: string, empresaId: string, id: string) {
@@ -164,6 +227,13 @@ export class PrevencaoService {
   async criarAcao(consultoriaId: string, empresaId: string, d: AcaoDto) {
     await this.empresa(consultoriaId, empresaId);
     const risco = d.riscoId ? await this.riscoDaEmpresa(empresaId, d.riscoId) : null;
+    // Ação que nasce de denúncia vai para o plano da empresa (que a empresa vê e sai no PGR): a origem fica genérica,
+    // sem o número do relato, para não ajudar ninguém a ligar a ação a quem denunciou.
+    let origemTexto = d.origemTexto?.trim() || null;
+    if (d.origem === 'RELATO' && d.origemId) {
+      const r = await this.prisma.relato.findFirst({ where: { id: d.origemId, empresaId }, select: { tipo: true } });
+      if (r?.tipo === 'DENUNCIA') origemTexto = 'Canal de denúncia (sigiloso)';
+    }
     return this.prisma.acaoCorretiva.create({
       data: {
         hierarquia: d.hierarquia ?? null, riscoId: risco?.id ?? null,
@@ -171,7 +241,7 @@ export class PrevencaoService {
         empresaId, descricao: d.descricao.trim(), local: d.local?.trim() || null, responsavel: d.responsavel?.trim() || null,
         responsavelEmail: d.responsavelEmail?.trim().toLowerCase() || null,
         prazo: d.prazo ? new Date(d.prazo) : null, prioridade: d.prioridade ?? 'MEDIA', esforco: d.esforco ?? 'MEDIO',
-        origem: d.origem ?? 'MANUAL', origemId: d.origemId ?? null, origemTexto: d.origemTexto?.trim() || null,
+        origem: d.origem ?? 'MANUAL', origemId: d.origemId ?? null, origemTexto,
       },
     });
   }

@@ -9,11 +9,11 @@ import { PdfService } from './pdf.service';
 import { LtcatService } from './ltcat.service';
 import { MapaRiscoService } from './mapa-risco.service';
 import { PgrService } from './pgr.service';
-import { ValidacaoDocumentoController } from './validacao.controller';
+import { DocumentosEmitidosController, ValidacaoDocumentoController } from './validacao.controller';
 
 @Module({
   imports: [LogosModule],
-  controllers: [DocumentosController, ValidacaoDocumentoController, ConferenciaOutrosController],
+  controllers: [DocumentosController, ValidacaoDocumentoController, DocumentosEmitidosController, ConferenciaOutrosController],
   providers: [AntesDeGerarService, ConferenciaOutrosService, ContextoDocumentoService, PdfService, PgrService, PcmsoService, LtcatService, MapaRiscoService],
   exports: [ContextoDocumentoService, PdfService],
 })

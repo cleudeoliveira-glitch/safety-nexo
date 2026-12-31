@@ -280,6 +280,19 @@ model DocumentoEmitido {
   responsavel String?
   paginas     Int?
   emitidoEm   DateTime @default(now())
+  // Conferência e rastreabilidade (2026-12): o resumo SHA-256 do PDF final, de quem é e a que série pertence.
+  hash            String?   // sha256 do arquivo PDF entregue (hex)
+  consultoriaId   String?
+  empresaId       String?
+  serie           String?   // endereço que gerou (mesmo documento da mesma empresa = mesma série)
+  substituidoPor  String?   // código da versão mais nova da mesma série
+  substituidoEm   DateTime?
+  revogadoEm      DateTime?
+  motivoRevogacao String?   // aparece na consulta pública
+  revogadoPor     String?
+
+  @@index([consultoriaId, serie])
+  @@index([empresaId])
 }
 
 // NR-04 Anexo I (Quadro I): grau de risco por classe CNAE (XX.XX-X).
@@ -933,6 +946,7 @@ model Arquivo {
   criadoPorId   String?
   criadoPorNome String
   criadoEm      DateTime @default(now())
+  codigoValidacao String? // código do rodapé (DocumentoEmitido), quando o PDF tem
   acessos       ArquivoAcesso[]
 
   @@index([empresaId, chave])
@@ -1292,12 +1306,34 @@ model Relato {
   local       String?
   nome        String?  // vazio = anônimo
   fotoPath    String?
-  status      String   @default("NOVO") // NOVO | EM_ANALISE | ENCERRADO
+  status      String   @default("NOVO") // NOVO (recebido) | EM_ANALISE | EM_TRATAMENTO | AGUARDANDO (informações) | ENCERRADO (concluído) | ARQUIVADO
   resposta    String?  // o que foi feito, para registro
   analiseIa   Json?
   criadoEm    DateTime @default(now())
+  // Acompanhamento (2026-12): quem relatou consulta pelo protocolo, sem login e sem se identificar.
+  protocolo     String?   @unique // aleatório, não segue o número do relato
+  responsavel   String?             // quem cuida do caso
+  prazo         DateTime? @db.Date
+  classificacao String?             // BAIXA | MEDIA | ALTA (gravidade)
+  concluidoEm   DateTime?
+  atualizadoEm  DateTime?
+  tratativas    RelatoTratativa[]
 
   @@unique([empresaId, numero])
+}
+
+// Cada passo do tratamento de um relato. "paraAutor" = mensagem que aparece para quem relatou, na consulta pelo protocolo.
+model RelatoTratativa {
+  id        String   @id @default(cuid())
+  relatoId  String
+  relato    Relato   @relation(fields: [relatoId], references: [id], onDelete: Cascade)
+  texto     String
+  paraAutor Boolean  @default(false)
+  status    String?  // situação do relato quando a tratativa foi registrada
+  autorNome String
+  criadoEm  DateTime @default(now())
+
+  @@index([relatoId])
 }
 
 // Plano de ação único da empresa: junta o que vem de relatos, inspeções, investigações, APR e IA.

@@ -219,7 +219,8 @@ export const GUIAS: GuiaTela[] = [
     titulo: 'Relatos, plano de ação e investigação',
     paraQue: 'Relatos dos trabalhadores pelo QR code, plano de ação e investigação de acidentes.',
     partes: [
-      { titulo: 'Relatos pelo QR code', aba: 'relatos', passos: ['Imprima o QR code e cole no setor.', 'O trabalhador aponta o celular e relata um risco ou quase acidente, com foto, sem precisar de login.', 'Os relatos chegam aqui. Transforme o relato em ação do plano.'] },
+      { titulo: 'Relatos pelo QR code', aba: 'relatos', passos: ['Imprima o QR code e cole no setor.', 'O trabalhador aponta o celular e relata um risco ou quase acidente, com foto, sem precisar de login.', 'Ao enviar, ele recebe um protocolo (RL-...) para acompanhar o relato sem se identificar. A foto sai sem localização e sem os dados do celular.', 'Os relatos chegam aqui. Transforme o relato em ação do plano.'] },
+      { titulo: 'Acompanhamento e retorno', aba: 'relatos', passos: ['Abra "Acompanhamento" no relato: escolha a situação (recebido, em análise, em tratamento, aguardando informações, concluído, arquivado), o responsável, o prazo e a gravidade, e salve.', 'Registre cada passo no histórico. Marque "Enviar para quem relatou" quando a mensagem for para o trabalhador: ela aparece na consulta pelo protocolo.', 'Quem relatou vê só a situação, as datas e as mensagens enviadas para ele. Nada do histórico interno, nomes ou fotos.', 'Denúncias só a consultoria vê. Ação criada a partir de denúncia vai para o plano da empresa com a origem "Canal de denúncia (sigiloso)".', 'No alto da lista ficam os números do canal: recebidos, em aberto, com prazo vencido, concluídos e o tempo médio até concluir.'] },
       { titulo: 'Plano de ação', aba: 'acoes', passos: ['Escreva o que fazer, o local, o responsável e o prazo.', 'Escolha a prioridade e o esforço.', 'Quando terminar, marque como feita e anexe a foto de como ficou. Ações atrasadas aparecem no painel.'] },
       { titulo: 'Investigação de acidentes', aba: 'investigacao', passos: ['Dê um título, informe o local, a data e quem investigou.', 'Ligue à CAT, se houver.', 'Descreva as causas e gere as ações para não acontecer de novo.'] },
     ],
@@ -339,7 +340,10 @@ export const GUIAS: GuiaTela[] = [
     endereco: rota('/arquivo'),
     titulo: 'Arquivo de documentos',
     paraQue: 'Guarda todos os documentos da empresa num lugar só, por pasta.',
-    partes: [{ titulo: 'Como usar', passos: ['Clique em enviar documento, dê um nome e escolha a pasta.', 'Os documentos gerados pelo sistema também aparecem aqui.', 'Use a busca para achar um documento.'] }],
+    partes: [
+      { titulo: 'Como usar', passos: ['Clique em enviar documento, dê um nome e escolha a pasta.', 'Os documentos gerados pelo sistema também aparecem aqui.', 'Use a busca para achar um documento.'] },
+      { titulo: 'Código de verificação', passos: ['Os PDFs gerados mostram o código do rodapé e a situação: válido, substituído por versão mais nova ou revogado.', 'Ao gerar de novo o mesmo documento, a versão anterior passa a aparecer como substituída para quem ler o QR.', 'Use "Revogar" quando um documento não vale mais. Nada é apagado: o PDF continua aqui e dá para desfazer.', 'Na consulta pelo QR, quem recebeu o PDF pode conferir se o arquivo é exatamente o emitido. A conferência é feita no aparelho dele, o arquivo não é enviado.'] },
+    ],
   },
   {
     id: 'assinaturas',

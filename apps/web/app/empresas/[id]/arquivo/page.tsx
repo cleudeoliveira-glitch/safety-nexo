@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Aviso, Botao, EscolherArquivo, Campo, Cartao, Selecao } from '@/components/ui';
-import { AcessoArquivo, arquivo, buscarEmpresa, Empresa, ItemArquivo, salvarArquivo } from '@/lib/api';
+import { AcessoArquivo, arquivo, buscarEmpresa, documentosEmitidos, Empresa, ItemArquivo, salvarArquivo, ValidacaoArquivo } from '@/lib/api';
 import { ehEmpresa } from '@/lib/sessao';
 
 const CATEGORIAS = ['Programas e laudos', 'Funcionários', 'Saúde ocupacional', 'CIPA', 'Operação diária', 'Treinamentos', 'Emergência', 'Terceirizadas', 'Contratos e propostas', 'Outros'];
@@ -14,6 +14,30 @@ const tamanho = (b: number) => (b > 1_000_000 ? `${(b / 1_000_000).toLocaleStrin
 function Trecho({ texto }: { texto: string }) {
   const partes = texto.split(/(«[^»]*»)/g);
   return <p className="mt-1 rounded bg-background px-2 py-1 text-xs text-text/70">…{partes.map((p, i) => (p.startsWith('«') ? <mark key={i} className="bg-warning/30 text-text">{p.slice(1, -1)}</mark> : p))}…</p>;
+}
+
+const SITUACAO: Record<NonNullable<ValidacaoArquivo>['situacao'], [string, string]> = {
+  REGISTRADO: ['Válido', 'text-success'], SUBSTITUIDO: ['Substituído por versão mais nova', 'text-warning'], REVOGADO: ['Revogado', 'text-danger'],
+};
+
+// Código do rodapé do PDF e a situação que aparece para quem lê o QR. Revogar não apaga nada.
+function CodigoValidacao({ v, empresaId, cliente, agir }: { v: NonNullable<ValidacaoArquivo>; empresaId: string; cliente: boolean; agir: (f: () => Promise<string>) => void }) {
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-text/60">
+      <span>Código <Link href={`/validar-documento/${v.codigo}`} target="_blank" className="font-mono text-primary underline">{v.codigo}</Link></span>
+      <span className={`font-semibold ${SITUACAO[v.situacao][1]}`}>{SITUACAO[v.situacao][0]}{v.situacao === 'REVOGADO' && v.motivoRevogacao ? `: ${v.motivoRevogacao}` : ''}</span>
+      {!cliente && v.situacao !== 'REVOGADO' && (
+        <button className="text-danger underline" onClick={() => {
+          const motivo = window.prompt('Revogar este documento? Quem ler o QR vai ver que ele não vale mais. O PDF continua aqui no Arquivo.\n\nMotivo (aparece na consulta pública, não escreva dado pessoal):', '');
+          if (motivo === null) return;
+          agir(async () => { await documentosEmitidos.revogar(empresaId, v.codigo, motivo); return `Documento ${v.codigo} revogado.`; });
+        }}>Revogar</button>
+      )}
+      {!cliente && v.situacao === 'REVOGADO' && (
+        <button className="text-primary underline" onClick={() => agir(async () => { await documentosEmitidos.desfazer(empresaId, v.codigo); return `Revogação de ${v.codigo} desfeita.`; })}>Desfazer revogação</button>
+      )}
+    </p>
+  );
 }
 
 function Item({ a, empresaId, cliente, agir, abrir }: { a: ItemArquivo; empresaId: string; cliente: boolean; agir: (f: () => Promise<string>) => void; abrir: (id: string, nome: string, baixar?: boolean) => void }) {
@@ -36,6 +60,7 @@ function Item({ a, empresaId, cliente, agir, abrir }: { a: ItemArquivo; empresaI
             {a.origem === 'GERADO' ? 'Gerado pelo sistema' : 'Enviado'} por {a.criadoPorNome} em {dataHora(a.criadoEm)} · {tamanho(a.tamanho)}
             {a.descricao ? ` · ${a.descricao}` : ''}
           </p>
+          {a.validacao && <CodigoValidacao v={a.validacao} empresaId={empresaId} cliente={cliente} agir={agir} />}
           {a.trecho && <Trecho texto={a.trecho} />}
           {a.achadoNaVersao && <p className="mt-1 text-xs text-warning">Achado na versão {a.achadoNaVersao}, que não é a atual.</p>}
         </div>
@@ -59,7 +84,7 @@ function Item({ a, empresaId, cliente, agir, abrir }: { a: ItemArquivo; empresaI
         <ul className="mt-2 space-y-1 rounded-card border border-border bg-background p-3 text-sm">
           {a.anteriores.map((v) => (
             <li key={v.id} className="flex flex-wrap justify-between gap-2">
-              <span>Versão {v.versao} · {dataHora(v.criadoEm)} · {v.criadoPorNome}</span>
+              <span>Versão {v.versao} · {dataHora(v.criadoEm)} · {v.criadoPorNome}{v.validacao ? <> · <span className="font-mono">{v.validacao.codigo}</span> ({SITUACAO[v.validacao.situacao][0].toLowerCase()})</> : null}</span>
               <button className="text-primary underline" onClick={() => abrir(v.id, v.nomeArquivo)}>Abrir</button>
             </li>
           ))}

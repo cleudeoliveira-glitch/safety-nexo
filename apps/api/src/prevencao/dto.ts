@@ -14,8 +14,16 @@ export class RelatoPublicoDto {
 }
 
 export class TratarRelatoDto {
-  @IsIn(['NOVO', 'EM_ANALISE', 'ENCERRADO']) status!: string;
+  @IsIn(['NOVO', 'EM_ANALISE', 'EM_TRATAMENTO', 'AGUARDANDO', 'ENCERRADO', 'ARQUIVADO'], { message: 'Escolha a situação do relato.' }) status!: string;
   @IsOptional() @IsString() @MaxLength(3000) resposta?: string;
+  @IsOptional() @IsString() @MaxLength(120) responsavel?: string | null;
+  @IsOptional() @IsDateString({}, { message: 'Prazo inválido.' }) prazo?: string | null;
+  @IsOptional() @IsIn(['BAIXA', 'MEDIA', 'ALTA', '']) classificacao?: string | null;
+}
+
+export class TratativaDto {
+  @IsString() @Length(2, 3000, { message: 'Escreva o que foi feito ou a mensagem.' }) texto!: string;
+  @IsOptional() @IsBoolean() paraAutor?: boolean;
 }
 
 export class AcaoDto {

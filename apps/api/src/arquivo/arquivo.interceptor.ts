@@ -1,3 +1,4 @@
+import { caixaPlano } from '../common/plano';
 import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor } from '@nestjs/common';
 import { Observable, tap } from 'rxjs';
 import { ArquivoService } from './arquivo.service';
@@ -16,7 +17,7 @@ export class ArquivoInterceptor implements NestInterceptor {
       const empresaId = req.params?.empresaId;
       if (!pdf || !empresaId || !req.sessao?.sub) return;
       const rota = String(req.originalUrl ?? req.url).split('?')[0];
-      this.arquivo.guardarGerado(req.sessao, empresaId, rota, pdf.nome, pdf.pdf, req.params?.colaboradorId)
+      this.arquivo.guardarGerado(req.sessao, empresaId, rota, pdf.nome, pdf.pdf, req.params?.colaboradorId, caixaPlano.getStore()?.codigoEmitido)
         .catch((e) => this.log.warn(`não guardou ${pdf.nome}: ${e.message}`));
     }));
   }

@@ -41,7 +41,7 @@ export class ArquivoService {
     return (await this.prisma.usuario.findUnique({ where: { id }, select: { nome: true } }))?.nome ?? '—';
   }
 
-  private async gravar(dados: { empresaId: string; chave: string; titulo: string; categoria: string; origem: 'GERADO' | 'ENVIADO'; nomeArquivo: string; mime: string; conteudo: Buffer; descricao?: string; sessao: SessaoUsuario | { nome: string } }) {
+  private async gravar(dados: { empresaId: string; chave: string; titulo: string; categoria: string; origem: 'GERADO' | 'ENVIADO'; nomeArquivo: string; mime: string; conteudo: Buffer; descricao?: string; sessao: SessaoUsuario | { nome: string }; codigoValidacao?: string }) {
     const ultimo = await this.prisma.arquivo.findFirst({ where: { empresaId: dados.empresaId, chave: dados.chave }, orderBy: { versao: 'desc' }, select: { versao: true } });
     const caminho = `${dados.empresaId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}${TIPOS_ACEITOS[dados.mime] ?? ''}`;
     await guarda.gravar(caminho, dados.conteudo, dados.mime);
@@ -49,7 +49,7 @@ export class ArquivoService {
       data: {
         empresaId: dados.empresaId, chave: dados.chave, titulo: dados.titulo, categoria: dados.categoria, origem: dados.origem,
         versao: (ultimo?.versao ?? 0) + 1, nomeArquivo: dados.nomeArquivo, mime: dados.mime, tamanho: dados.conteudo.length, caminho,
-        descricao: dados.descricao, ...('sub' in dados.sessao ? { criadoPorId: dados.sessao.sub, criadoPorNome: await this.nomeUsuario(dados.sessao.sub) } : { criadoPorNome: dados.sessao.nome }),
+        descricao: dados.descricao, codigoValidacao: dados.codigoValidacao ?? null, ...('sub' in dados.sessao ? { criadoPorId: dados.sessao.sub, criadoPorNome: await this.nomeUsuario(dados.sessao.sub) } : { criadoPorNome: dados.sessao.nome }),
       },
     });
     if (dados.mime === 'application/pdf') {
@@ -62,14 +62,14 @@ export class ArquivoService {
   }
 
   // Chamado depois de cada PDF gerado pelo sistema (ver ArquivoInterceptor).
-  async guardarGerado(sessao: SessaoUsuario, empresaId: string, rota: string, nomeArquivo: string, pdf: Buffer, colaboradorId?: string) {
+  async guardarGerado(sessao: SessaoUsuario, empresaId: string, rota: string, nomeArquivo: string, pdf: Buffer, colaboradorId?: string, codigoValidacao?: string) {
     const base = nomeArquivo.replace(/\.pdf$/i, '').replace(/-v\d+$/, '');
     let titulo = base.replace(/-/g, ' ');
     if (colaboradorId) {
       const c = await this.prisma.colaborador.findFirst({ where: { id: colaboradorId, empresaId }, select: { nome: true } });
       if (c) titulo = `${titulo} · ${c.nome}`;
     }
-    return this.gravar({ empresaId, chave: `gerado:${rota}`, titulo, categoria: categoriaDoNome(base), origem: 'GERADO', nomeArquivo, mime: 'application/pdf', conteudo: pdf, sessao });
+    return this.gravar({ empresaId, chave: `gerado:${rota}`, titulo, categoria: categoriaDoNome(base), origem: 'GERADO', nomeArquivo, mime: 'application/pdf', conteudo: pdf, sessao, codigoValidacao });
   }
 
   // Uso interno (assinaturas): lê um arquivo da empresa sem registrar acesso.
@@ -127,15 +127,20 @@ export class ArquivoService {
     const todos = await this.prisma.arquivo.findMany({
       where: { empresaId, ...(chaves ? { chave: { in: chaves } } : {}) },
       orderBy: [{ criadoEm: 'desc' }],
-      select: { id: true, chave: true, titulo: true, categoria: true, origem: true, versao: true, nomeArquivo: true, mime: true, tamanho: true, descricao: true, criadoPorNome: true, criadoEm: true, _count: { select: { acessos: true } } },
+      select: { id: true, chave: true, titulo: true, categoria: true, origem: true, versao: true, nomeArquivo: true, mime: true, tamanho: true, descricao: true, criadoPorNome: true, criadoEm: true, codigoValidacao: true, _count: { select: { acessos: true } } },
     });
     const grupos = new Map<string, typeof todos>();
     for (const a of todos) grupos.set(a.chave, [...(grupos.get(a.chave) ?? []), a]);
+    // Situação de cada código de verificação: registrado, substituído por versão mais nova ou revogado.
+    const codigos = todos.map((a) => a.codigoValidacao).filter((c): c is string => !!c);
+    const emitidos = codigos.length ? await this.prisma.documentoEmitido.findMany({ where: { codigo: { in: codigos } }, select: { codigo: true, substituidoPor: true, revogadoEm: true, motivoRevogacao: true } }) : [];
+    const situacao = new Map(emitidos.map((d) => [d.codigo, { situacao: d.revogadoEm ? 'REVOGADO' : d.substituidoPor ? 'SUBSTITUIDO' : 'REGISTRADO', motivoRevogacao: d.motivoRevogacao }]));
+    const validacao = (c: string | null) => (c && situacao.has(c) ? { codigo: c, ...situacao.get(c)! } : null);
     return [...grupos.values()].map((versoes) => {
       versoes.sort((a, b) => b.versao - a.versao);
       const [atual, ...anteriores] = versoes;
       const achada = versoes.find((v) => trechos.has(v.id));
-      return { ...atual, visualizacoes: atual._count.acessos, trecho: achada ? trechos.get(achada.id)! : null, achadoNaVersao: achada && achada.id !== atual.id ? achada.versao : null, anteriores: anteriores.map((v) => ({ id: v.id, versao: v.versao, criadoEm: v.criadoEm, criadoPorNome: v.criadoPorNome, nomeArquivo: v.nomeArquivo })) };
+      return { ...atual, validacao: validacao(atual.codigoValidacao), visualizacoes: atual._count.acessos, trecho: achada ? trechos.get(achada.id)! : null, achadoNaVersao: achada && achada.id !== atual.id ? achada.versao : null, anteriores: anteriores.map((v) => ({ id: v.id, versao: v.versao, criadoEm: v.criadoEm, criadoPorNome: v.criadoPorNome, nomeArquivo: v.nomeArquivo, validacao: validacao(v.codigoValidacao) })) };
     });
   }
 
