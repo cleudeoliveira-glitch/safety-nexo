@@ -181,6 +181,10 @@ model Colaborador {
   assinaturasPresenca AssinaturaPresenca[]
   presencasFaciais PresencaFacial[]
   portalToken   String?  @unique // espaço do trabalhador: link pessoal (confere o CPF ao abrir)
+  // Carteirinha digital: código do QR (aleatório, troca ao cancelar). Vazio = sem carteirinha ou cancelada.
+  carteirinhaToken     String?   @unique
+  carteirinhaEmitidaEm DateTime?
+  carteirinhaFoto      Boolean   @default(false) // mostra a foto da lista de assinatura (nunca a do rosto) só com autorização marcada
   eleitorCipa   CipaEleitor[]
   toxicologicos Toxicologico[]
 

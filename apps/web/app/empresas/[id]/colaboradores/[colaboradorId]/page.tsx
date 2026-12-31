@@ -8,6 +8,7 @@ import { conferirNoAparelho, guardarCaptura } from '@/lib/rosto-offline';
 import { Aviso, Botao, Campo, Cartao, Selecao } from '@/components/ui';
 import { abrirAsoClinica, anexarAsoClinica, buscarColaborador, CATEGORIAS_CNH, ColaboradorDetalhe, devolverEpi, editarColaborador, Ghe, listarGhes, MOTIVOS_DEVOLUCAO, gerarAso, gerarDossie, gerarFichaEpi, gerarOs, gerarPpp, registrarAso, registrarDesligamento, type SituacaoDemissional, registrarEpi, rosto, estoque, fotoColaborador, salvarArquivo, type ConfigRosto, type ItemEstoque, type StatusRosto, excluir } from '@/lib/api';
 import { BotaoExcluir } from '@/components/BotaoExcluir';
+import { CarteirinhaColaborador } from '@/components/CarteirinhaColaborador';
 import { lembrar, ultimo } from '@/lib/lembrar';
 
 const TIPOS_ASO = [
@@ -292,6 +293,8 @@ export default function ColaboradorPage({ params }: { params: { id: string; cola
           {foto && <Botao variante="secundario" onClick={async () => { try { setFoto((await fotoColaborador.apagar(empresaId, colaboradorId)).foto); } catch (e) { setAviso({ tipo: 'erro', texto: (e as Error).message }); } }}>Apagar foto</Botao>}
         </div>
       </Cartao>
+
+      <CarteirinhaColaborador empresaId={empresaId} colaboradorId={colaboradorId} foto={foto} />
 
       {cfgRosto?.ativo && stRosto && (
         <Cartao titulo="Reconhecimento facial">

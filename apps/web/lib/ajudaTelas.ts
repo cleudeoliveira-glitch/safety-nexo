@@ -109,10 +109,11 @@ export const GUIAS: GuiaTela[] = [
     id: 'colaborador',
     endereco: rota('/colaboradores/[^/]+'),
     titulo: 'Ficha do colaborador',
-    paraQue: 'Tudo de uma pessoa: ASO, entregas de EPI, foto para a lista de presença e reconhecimento facial.',
+    paraQue: 'Tudo de uma pessoa: ASO, entregas de EPI, foto para a lista de presença, carteirinha digital e reconhecimento facial.',
     partes: [
       { titulo: 'ASO', passos: ['Escolha o tipo de exame, a data, o resultado e o médico com CRM.', 'O sistema calcula o próximo exame e avisa no painel quando estiver vencendo.', 'Baixe o ASO em PDF para assinar.'] },
       { titulo: 'Entrega de EPI', passos: ['Escolha o EPI do almoxarifado (a baixa no estoque é automática) ou digite um novo.', 'Informe o número do CA e a validade, a quantidade e o motivo (primeira entrega, troca, perda).', 'Baixe a ficha de EPI para o colaborador assinar. Se o reconhecimento facial estiver ligado, a entrega pode ser confirmada pelo rosto.'] },
+      { titulo: 'Carteirinha digital', passos: ['Clique em "Emitir carteirinha". Nome, função, matrícula e empresa vêm do cadastro; os treinamentos vêm das turmas em que a pessoa participou.', 'Cada treinamento aparece com a cor da situação: verde em dia, amarelo vence nos próximos 30 dias, vermelho vencido e cinza sem validade informada. Atualiza sozinho.', 'Baixe o PDF para imprimir frente e verso no tamanho de cartão, ou mande o link para o celular.', 'Quem aponta a câmera para o QR vê só nome, função, empresa e a situação dos treinamentos. Nunca CPF, endereço ou dados de saúde.', 'Perdeu a carteirinha ou a pessoa saiu? Use "Cancelar carteirinha": o QR antigo para de abrir na hora.'] },
     ],
     dicas: ['O CA do EPI se consulta no site do Ministério do Trabalho. CA vencido aparece em vermelho no painel.'],
   },

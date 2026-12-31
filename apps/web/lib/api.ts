@@ -1453,3 +1453,23 @@ export const fotosMaterial = {
   },
   excluir: (material: string, slide: number) => chamar<{ ok: boolean }>('DELETE', `/material-fotos/${encodeURIComponent(material)}/${slide}`),
 };
+
+// Carteirinha digital do colaborador (cadastro + treinamentos). O QR abre /carteirinha/<código>, sem CPF nem dados de saúde.
+export type SituacaoCapacitacao = 'VIGENTE' | 'VENCENDO' | 'VENCIDO' | 'SEM_VALIDADE';
+export type Capacitacao = { nome: string; norma: string | null; realizadoEm: string; validade: string | null; situacao: SituacaoCapacitacao };
+export type Carteirinha = {
+  ativa: boolean; link: string | null; emitidaEm: string | null; mostrarFoto: boolean; temFoto: boolean; desligado: boolean;
+  nome: string; cargo: string; matricula: string | null; empresa: string; capacitacoes: Capacitacao[];
+};
+export type CarteirinhaPublica = {
+  nome: string; cargo: string; matricula: string | null; empresa: string; exemplo: boolean; desligado: boolean;
+  emitidaEm: string | null; consultadoEm: string; foto: string | null; capacitacoes: Capacitacao[];
+};
+export const carteirinha = {
+  ver: (empresaId: string, colaboradorId: string) => chamar<Carteirinha>('GET', `${rotaColaborador(empresaId, colaboradorId)}/carteirinha`),
+  emitir: (empresaId: string, colaboradorId: string) => chamar<Carteirinha>('POST', `${rotaColaborador(empresaId, colaboradorId)}/carteirinha`),
+  cancelar: (empresaId: string, colaboradorId: string) => chamar<Carteirinha>('DELETE', `${rotaColaborador(empresaId, colaboradorId)}/carteirinha`),
+  foto: (empresaId: string, colaboradorId: string, mostrar: boolean) => chamar<Carteirinha>('PUT', `${rotaColaborador(empresaId, colaboradorId)}/carteirinha/foto`, { mostrar }),
+  pdf: (empresaId: string, colaboradorId: string) => baixarPdf(`${rotaColaborador(empresaId, colaboradorId)}/carteirinha/pdf`, 'carteirinha'),
+  consultar: (token: string) => chamar<CarteirinhaPublica>('GET', `/carteirinha/${token}`),
+};
