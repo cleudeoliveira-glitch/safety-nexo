@@ -9,7 +9,8 @@ import { MATERIAIS, Material } from '@/lib/materiais';
 import { PUBLICOS, publicosDo, semAcento, type Publico } from '@/lib/materiaisFiltros';
 import { libera, planoMinimo, usePlano } from '@/lib/plano';
 import { fotosMaterial, type FotoMaterial } from '@/lib/api';
-import { lerToken } from '@/lib/sessao';
+import { ehAdminPlataforma, lerToken } from '@/lib/sessao';
+import { comoFoto, imagemDoSlide, imagensPendentes, type ImagemBiblioteca } from '@/lib/bibliotecaImagens';
 
 type Aba = 'slides' | 'ficha' | 'roteiro' | 'prova';
 
@@ -55,7 +56,12 @@ export default function PaginaMaterial() {
     fotosMaterial.listar(codigo).then(setFotos).catch(() => setFotos([]));
   }, [codigo, liberado]);
   useEffect(() => { setLogado(!!lerToken()); carregarFotos(); }, [carregarFotos]);
-  const foto = fotos.find((f) => f.slide === n);
+  // A foto da própria consultoria vale primeiro; sem ela, entra a imagem aprovada da biblioteca do Safety Nexo.
+  const imagemAprovada = m ? imagemDoSlide(m.codigo, n) : undefined;
+  const foto = fotos.find((f) => f.slide === n) ?? (imagemAprovada ? comoFoto(imagemAprovada, n) : undefined);
+  // Prévia de imagens novas (só o ADM da plataforma, com ?previa=imagens no endereço): original x proposta, lado a lado.
+  const [previa, setPrevia] = useState(false);
+  useEffect(() => { setPrevia(new URLSearchParams(window.location.search).get('previa') === 'imagens' && ehAdminPlataforma()); }, []);
   const total = m ? (liberado ? m.slides.length : 1) : 0;
   const ir = useCallback((d: number) => setN((x) => Math.max(0, Math.min(total - 1, x + d))), [total]);
   const arrastar = useArrastar(ir);
@@ -70,7 +76,7 @@ export default function PaginaMaterial() {
     return () => window.removeEventListener('keydown', tecla);
   }, [aba, ir]);
 
-  if (!m) return <Lista />;
+  if (!m) return <Lista previa={previa} />;
 
   return (
     <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6 print:max-w-none print:p-0">
@@ -114,7 +120,8 @@ export default function PaginaMaterial() {
           </div>
           <p className="text-center text-xs text-text/50 print:hidden sm:hidden">Dica: arraste o slide para o lado com o dedo para passar.</p>
           {liberado && <p className="rounded-card bg-background p-3 text-sm print:hidden"><strong>O que falar:</strong> {m.slides[n].fala}</p>}
-          {liberado && logado && <FotoDoSlide material={m.codigo} n={n} foto={foto} mudou={carregarFotos} />}
+          {liberado && logado && <FotoDoSlide material={m.codigo} n={n} foto={foto?.id.startsWith('biblioteca:') ? undefined : foto} mudou={carregarFotos} />}
+          {previa && <PreviaImagens m={m} n={n} foto={foto} irPara={setN} />}
         </div>
       )}
 
@@ -620,7 +627,7 @@ function Enfeite({ claro = false }: { claro?: boolean }) {
   );
 }
 
-function Lista() {
+function Lista({ previa }: { previa: boolean }) {
   const [busca, setBusca] = useState('');
   const [norma, setNorma] = useState('');
   const [tipo, setTipo] = useState<'' | 'obrigatorio' | 'complementar'>('');
@@ -669,6 +676,7 @@ function Lista() {
           {filtrando && <button type="button" onClick={() => { setBusca(''); setNorma(''); setTipo(''); setPublico(''); }} className="ml-2 min-h-[44px] font-semibold text-primary underline">Limpar filtros</button>}
         </p>
       </div>
+      {previa && <PendentesDaBiblioteca />}
       {lista.length === 0 && <p className="rounded-card border border-dashed border-border p-6 text-center text-sm text-text/60">Nenhum treinamento com esses filtros. Tente outra palavra ou limpe os filtros.</p>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {lista.map((m) => (
@@ -685,5 +693,66 @@ function Lista() {
       </ul>
       <p className="text-xs text-text/50">Obrigatório: a NR pede o treinamento. Complementar: o assunto vem das normas, mas nenhuma fixa um curso com esse nome. Palestra: a NR pede que o trabalhador seja informado, sem carga fixa. Todo material é uma base: revise e adapte à empresa antes de aplicar.</p>
     </main>
+  );
+}
+
+// Prévia para aprovar imagem nova da biblioteca: o slide como está hoje e o mesmo slide com a imagem proposta.
+// Nada muda para os clientes enquanto a imagem não estiver "aprovada" no catálogo.
+function PreviaImagens({ m, n, foto, irPara }: { m: Material; n: number; foto?: FotoMaterial; irPara: (n: number) => void }) {
+  const pendentes = imagensPendentes().filter((i) => i.slides.some((s) => s.material === m.codigo));
+  const img = imagemDoSlide(m.codigo, n, ['aguardando-geracao', 'em-revisao']);
+  return (
+    <section className="space-y-3 rounded-card border-2 border-dashed border-warning/60 bg-warning/5 p-4 print:hidden">
+      <p className="text-sm font-bold text-primary">Prévia de imagens novas (só você vê)</p>
+      {pendentes.length === 0 && <p className="text-sm text-text/70">Nenhuma imagem deste treinamento esperando revisão.</p>}
+      {pendentes.length > 0 && (
+        <div className="flex flex-wrap gap-2 text-sm">
+          {pendentes.map((i) => i.slides.filter((s) => s.material === m.codigo).map((s) => (
+            <button key={`${i.id}-${s.slide}`} onClick={() => irPara(s.slide - 1)} className={`rounded-card border px-3 py-2 font-semibold ${s.slide - 1 === n ? 'border-primary bg-primary text-white' : 'border-border bg-white text-primary'}`}>
+              Slide {s.slide}: {i.titulo} · {i.situacao === 'em-revisao' ? 'para revisar' : 'ainda não gerada'}
+            </button>
+          )))}
+        </div>
+      )}
+      {img && <ComparaSlide m={m} n={n} foto={foto} img={img} />}
+    </section>
+  );
+}
+
+function ComparaSlide({ m, n, foto, img }: { m: Material; n: number; foto?: FotoMaterial; img: ImagemBiblioteca }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-5">
+        <div><p className="mb-1 text-xs font-bold uppercase tracking-wider text-text/60">Como está hoje</p><SlideTela m={m} n={n} foto={foto} /></div>
+        <div>
+          <p className="mb-1 text-xs font-bold uppercase tracking-wider text-success">Proposta com a imagem nova</p>
+          {img.situacao === 'em-revisao'
+            ? <SlideTela m={m} n={n} foto={comoFoto(img, n)} />
+            : <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-border bg-white p-6 text-center text-sm text-text/70">A imagem ainda não foi gerada. O pedido já está escrito (abaixo) e a geração depende do Codex no seu computador.</div>}
+        </div>
+      </div>
+      <details className="rounded-card bg-white p-3 text-sm">
+        <summary className="cursor-pointer font-semibold text-primary">Pedido usado para gerar a imagem</summary>
+        <p className="mt-2 text-text/80">{img.pedido}</p>
+        {img.origem && <p className="mt-2 text-xs text-text/60">Gerada com {img.origem.ferramenta} em {img.origem.data}.</p>}
+      </details>
+      <p className="text-xs text-text/60">Para aprovar: confira se EPI, postura, máquina e sinalização estão certos pela norma. Aprovada, a imagem passa a aparecer para todos os clientes neste slide (a foto própria da consultoria continua valendo na frente dela).</p>
+    </div>
+  );
+}
+
+function PendentesDaBiblioteca() {
+  const pendentes = imagensPendentes();
+  if (!pendentes.length) return null;
+  return (
+    <div className="rounded-card border-2 border-dashed border-warning/60 bg-warning/5 p-4 text-sm">
+      <p className="font-bold text-primary">Imagens novas esperando revisão (só você vê)</p>
+      <ul className="mt-2 space-y-1">
+        {pendentes.flatMap((i) => i.slides.map((s) => {
+          const mat = MATERIAIS.find((x) => x.codigo === s.material);
+          return <li key={`${i.id}-${s.material}-${s.slide}`}><a className="font-semibold text-primary underline" href={`/material?previa=imagens#${s.material}`}>{mat ? `${mat.norma} · ${mat.nome}` : s.material}, slide {s.slide}</a>: {i.titulo} ({i.situacao === 'em-revisao' ? 'para revisar' : 'ainda não gerada'})</li>;
+        }))}
+      </ul>
+    </div>
   );
 }

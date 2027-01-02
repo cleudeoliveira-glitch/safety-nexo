@@ -1,0 +1,20 @@
+{
+  "leiaMe": "Catálogo da biblioteca de imagens. Só imagem com situacao 'aprovada' aparece para os clientes. Veja docs/biblioteca-imagens.md.",
+  "imagens": [
+    {
+      "id": "nr01-s03-riscos-padaria",
+      "arquivo": "/biblioteca/nr-01/nr01-s03-riscos-padaria.webp",
+      "titulo": "Os riscos de uma padaria",
+      "legenda": "Padaria: calor do forno, farinha no ar, sacos pesados e cilindro. Cada tipo de risco aparece na mesma cena.",
+      "textoAlternativo": "Padeiro trabalhando na área de produção de uma padaria, com forno quente, farinha suspensa no ar, sacos de farinha empilhados e cilindro de massa.",
+      "norma": "NR-01",
+      "temas": ["riscos ocupacionais", "padaria", "integração"],
+      "usos": ["treinamento", "dds", "sipat", "campanha", "cartilha", "integracao"],
+      "slides": [{ "material": "nr01", "slide": 3 }],
+      "situacao": "aguardando-geracao",
+      "pedido": "Fotografia realista, horizontal 3:2, de uma área de produção de padaria brasileira de porte médio, iluminação natural de manhã. Um padeiro adulto (uniforme branco de manga comprida, touca, avental, sapato de segurança fechado) abre a porta de um forno de lastro quente usando luva térmica longa; ao fundo, outra pessoa despeja farinha numa masseira e uma névoa leve de farinha fica visível contra a luz; à esquerda, sacos de farinha de 25 kg empilhados sobre um palete; à direita, um cilindro laminador de massa com proteção fixa. Piso limpo e antiderrapante, extintor sinalizado na parede. Estilo de foto de manual técnico de segurança do trabalho, nítida, profissional, cores neutras com toques de azul-petróleo (#0E4A5B) e verde-menta (#34D399) em detalhes do ambiente. Sem texto, sem logotipos, sem marcas d'água, rostos naturais e não identificáveis de pessoas reais, nada infantil, sem estilo cartoon.",
+      "origem": null,
+      "validacao": null
+    }
+  ]
+}
