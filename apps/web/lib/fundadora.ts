@@ -4,7 +4,7 @@
 // Rodrigo mandou a foto e a personagem em 02/01/2027. Para trocar, substitua os arquivos abaixo (mesmo nome).
 // 1. FOTO: a foto profissional original da Cleude. Salvar em apps/web/public/vitrine/fundadora.webp e trocar `foto` abaixo.
 //    Não usar foto de outra pessoa nem mexer no rosto.
-// 2. PERSONAGEM: a imagem da personagem (Cleude em 3D, capacete branco com a logo, fundo transparente).
+// 2. PERSONAGEM: a personagem 3D da Cleude (capacete branco, camisa com a logo), enviada pelo Rodrigo em 02/01/2027.
 //    Salvar em apps/web/public/vitrine/personagem-cleude.webp e trocar `personagem` abaixo.
 //    Sem ela, o botão do atendimento usa um ícone com as cores da marca.
 // 3. Confirmar os anos de experiência ("mais de 14 anos"). A seção da fundadora só vai ao ar com `publicar: true`.
