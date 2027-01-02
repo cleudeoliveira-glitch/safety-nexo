@@ -1,9 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { PDFDocument } from 'pdf-lib';
 import puppeteer, { Browser, Page } from 'puppeteer-core';
 import * as QRCode from 'qrcode';
-import { emPrevia, planoAtual, temRecurso } from '../common/plano';
+import { caixaPlano, emPrevia, planoAtual, temRecurso } from '../common/plano';
 import { WEB } from '../common/email';
 import { PrismaService } from '../prisma/prisma.service';
 import { comFaixaExemplo, emEmpresaExemplo } from '../common/exemplo';
@@ -52,6 +52,20 @@ export function novoCodigo(sigla: string): string {
   return `${prefixo}-${s.slice(0, 4)}-${s.slice(4)}`;
 }
 export const urlValidacao = (codigo: string) => `${WEB()}/validar-documento/${codigo}`;
+
+// Série do documento: o endereço que o gerou (mesma tela, mesma empresa, mesmo registro). Parâmetros que só mudam
+// o aviso (pendentes do aparelho) ficam de fora; os que mudam o conteúdo (mês do relatório) ficam.
+const IGNORAR_NA_SERIE = new Set(['pendentes']);
+export function serieDaRota(rota?: string | null): { serie: string | null; empresaId: string | null } {
+  if (!rota) return { serie: null, empresaId: null };
+  const [caminho, busca = ''] = rota.split('?');
+  const empresa = caminho.match(/^\/empresas\/([^/]+)\//);
+  if (!empresa) return { serie: null, empresaId: null };
+  const params = new URLSearchParams(busca);
+  const fica = [...params.entries()].filter(([k]) => !IGNORAR_NA_SERIE.has(k)).sort(([a], [b]) => a.localeCompare(b));
+  const q = new URLSearchParams(fica).toString();
+  return { serie: (q ? `${caminho}?${q}` : caminho).slice(0, 300), empresaId: empresa[1] };
+}
 
 const FONTE = `font-family: Inter, 'Liberation Sans', Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact;`;
 
@@ -198,10 +212,23 @@ export class PdfService {
     // Empresa de exemplo: o PDF não entra na validação pública (o QR não confirma documento fictício).
     if (emEmpresaExemplo()) return final;
     // Guarda a emissão para a página pública de validação. Se falhar, o PDF sai assim mesmo.
+    // O resumo SHA-256 do arquivo final deixa conferir se o PDF que alguém tem em mãos é o mesmo que saiu daqui.
     const paginas = (await PDFDocument.load(final)).getPageCount();
-    await this.prisma?.documentoEmitido
-      .create({ data: { codigo, titulo: config.titulo, empresa: config.empresa, consultoria: config.consultoria.nome, responsavel: config.consultoria.responsavel ?? null, paginas } })
-      .catch(() => undefined);
+    const hash = createHash('sha256').update(final).digest('hex');
+    const caixa = caixaPlano.getStore();
+    const { serie, empresaId } = serieDaRota(caixa?.rota);
+    const consultoriaId = caixa?.consultoriaId ?? null;
+    const gravado = await this.prisma?.documentoEmitido
+      .create({ data: { codigo, titulo: config.titulo, empresa: config.empresa, consultoria: config.consultoria.nome, responsavel: config.consultoria.responsavel ?? null, paginas, hash, consultoriaId, empresaId, serie } })
+      .then(() => true)
+      .catch(() => false);
+    if (gravado && caixa) caixa.codigoEmitido = codigo;
+    // A versão anterior do mesmo documento (mesma série) passa a aparecer como substituída na consulta.
+    if (gravado && serie && consultoriaId) {
+      await this.prisma?.documentoEmitido
+        .updateMany({ where: { consultoriaId, serie, codigo: { not: codigo }, substituidoPor: null }, data: { substituidoPor: codigo, substituidoEm: new Date() } })
+        .catch(() => undefined);
+    }
     return final;
   }
 }

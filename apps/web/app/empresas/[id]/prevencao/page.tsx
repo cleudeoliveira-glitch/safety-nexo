@@ -12,7 +12,7 @@ import { nivelDoRisco, PROBABILIDADES, SEVERIDADES } from '@/lib/matriz';
 import {
   guardarFotos,
   AcaoCorretiva, buscarEmpresa, Ghe, Hierarquia, listarGhes, Cat, CATEGORIAS_CAUSA, CategoriaCausa, Empresa, Esforco, ia, Investigacao,
-  listarCats, NovaAcao, prevencao, Prioridade, Relato, salvarArquivo, TIPOS_RELATO, excluir,
+  listarCats, NovaAcao, prevencao, Prioridade, Relato, salvarArquivo, TIPOS_RELATO, excluir, NOME_SITUACAO_RELATO, SituacaoRelato,
 } from '@/lib/api';
 import { BotaoExcluir } from '@/components/BotaoExcluir';
 import { ehEmpresa } from '@/lib/sessao';
@@ -26,7 +26,80 @@ const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateSt
 const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const caixa = 'w-full rounded-card border border-border bg-background px-3 py-2 text-sm';
 const Etiqueta = ({ cor, children }: { cor: string; children: React.ReactNode }) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cor}`}>{children}</span>;
-const STATUS_RELATO: Record<Relato['status'], [string, string]> = { NOVO: ['Novo', 'bg-warning text-white'], EM_ANALISE: ['Em análise', 'bg-primary text-white'], ENCERRADO: ['Encerrado', 'bg-success text-white'] };
+const STATUS_RELATO: Record<Relato['status'], [string, string]> = {
+  NOVO: ['Recebido', 'bg-warning text-white'], EM_ANALISE: ['Em análise', 'bg-primary text-white'], EM_TRATAMENTO: ['Em tratamento', 'bg-primary text-white'],
+  AGUARDANDO: ['Aguardando informações', 'bg-warning text-white'], ENCERRADO: ['Concluído', 'bg-success text-white'], ARQUIVADO: ['Arquivado', 'bg-text/50 text-white'],
+};
+const fechado = (s: Relato['status']) => s === 'ENCERRADO' || s === 'ARQUIVADO';
+const CLASSIFICACAO: Record<string, string> = { BAIXA: 'Baixa', MEDIA: 'Média', ALTA: 'Alta' };
+
+// Números do canal: o que chegou, o que está aberto, atrasado e quanto tempo leva para concluir.
+function IndicadoresRelatos({ relatos }: { relatos: Relato[] }) {
+  const agora = hoje();
+  const abertos = relatos.filter((r) => !fechado(r.status));
+  const atrasados = abertos.filter((r) => r.prazo && r.prazo.slice(0, 10) < agora);
+  const concluidos = relatos.filter((r) => r.concluidoEm);
+  const dias = concluidos.map((r) => (new Date(r.concluidoEm!).getTime() - new Date(r.criadoEm).getTime()) / 86_400_000);
+  const media = dias.length ? Math.round((dias.reduce((a, b) => a + b, 0) / dias.length) * 10) / 10 : null;
+  const porTipo = Object.entries(relatos.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.tipo]: (acc[r.tipo] ?? 0) + 1 }), {}));
+  const caixas: [string, string | number][] = [['Recebidos', relatos.length], ['Em aberto', abertos.length], ['Com prazo vencido', atrasados.length], ['Concluídos', concluidos.length], ['Dias até concluir (média)', media ?? '—']];
+  return (
+    <div className="mb-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {caixas.map(([rot, v]) => <div key={rot} className="rounded-card border border-border p-3 text-center"><strong className={`block text-lg ${rot === 'Com prazo vencido' && v ? 'text-danger' : 'text-primary'}`}>{v}</strong><span className="text-xs text-text/60">{rot}</span></div>)}
+      </div>
+      {porTipo.length > 0 && <p className="mt-2 text-xs text-text/60">{porTipo.map(([t, n]) => `${TIPOS_RELATO[t as keyof typeof TIPOS_RELATO]}: ${n}`).join(' · ')}</p>}
+    </div>
+  );
+}
+
+// Acompanhamento de um relato: situação, responsável, prazo, classificação e o histórico das tratativas.
+// Mensagem "para quem relatou" aparece na consulta pelo protocolo; o resto fica só aqui.
+function AcompanhamentoRelato({ r, empresaId, consultoria, agir }: { r: Relato; empresaId: string; consultoria: boolean; agir: (f: () => Promise<unknown>, ok?: string) => Promise<void> }) {
+  const [status, setStatus] = useState<SituacaoRelato>(r.status);
+  const [responsavel, setResponsavel] = useState(r.responsavel ?? '');
+  const [prazo, setPrazo] = useState(r.prazo?.slice(0, 10) ?? '');
+  const [classificacao, setClassificacao] = useState(r.classificacao ?? '');
+  const [texto, setTexto] = useState('');
+  const [paraAutor, setParaAutor] = useState(false);
+  return (
+    <details className="mt-3 rounded-card border border-border bg-background/60 p-3">
+      <summary className="cursor-pointer text-sm font-semibold text-primary">Acompanhamento{r.tratativas.length ? ` (${r.tratativas.length})` : ''}{r.responsavel ? ` · ${r.responsavel}` : ''}{r.prazo ? ` · prazo ${data(r.prazo)}` : ''}</summary>
+      <div className="mt-3 grid gap-3 sm:grid-cols-4">
+        <Selecao id={`rs-${r.id}`} rotulo="Situação" value={status} onChange={(e) => setStatus(e.target.value as SituacaoRelato)}>
+          {(Object.keys(NOME_SITUACAO_RELATO) as SituacaoRelato[]).map((s) => <option key={s} value={s}>{NOME_SITUACAO_RELATO[s]}</option>)}
+        </Selecao>
+        <Campo id={`rr-${r.id}`} rotulo="Responsável" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+        <Campo id={`rp-${r.id}`} type="date" rotulo="Prazo" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
+        <Selecao id={`rc-${r.id}`} rotulo="Gravidade" value={classificacao} onChange={(e) => setClassificacao(e.target.value)}>
+          <option value="">Não classificada</option>{Object.entries(CLASSIFICACAO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Selecao>
+      </div>
+      <Botao variante="secundario" className="mt-2" onClick={() => agir(() => prevencao.tratar(empresaId, r.id, { status, responsavel: responsavel || null, prazo: prazo || null, classificacao: classificacao || null }), 'Acompanhamento salvo.')}>Salvar acompanhamento</Botao>
+
+      <p className="mt-4 text-sm font-semibold">Histórico</p>
+      {r.tratativas.length ? (
+        <ul className="mt-1 space-y-2">
+          {r.tratativas.map((t) => (
+            <li key={t.id} className={`rounded-card border px-3 py-2 text-sm ${t.paraAutor ? 'border-primary/40 bg-primary/5' : 'border-border bg-white'}`}>
+              <p className="whitespace-pre-wrap">{t.texto}</p>
+              <p className="mt-1 flex flex-wrap gap-2 text-xs text-text/60">
+                <span>{dataHora(t.criadoEm)} · {t.autorNome}</span>
+                {t.paraAutor && <span className="font-semibold text-primary">enviada para quem relatou</span>}
+                {consultoria && <button className="text-danger underline" onClick={() => { if (window.confirm('Excluir este registro do histórico?')) agir(() => prevencao.removerTratativa(empresaId, r.id, t.id), 'Registro excluído.'); }}>Excluir</button>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-xs text-text/60">Nada registrado ainda.</p>}
+      <textarea aria-label="Nova anotação" rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} className={`${caixa} mt-3`} placeholder={paraAutor ? 'Mensagem para quem relatou (sem nomes nem detalhes internos)' : 'O que foi feito, quem foi ouvido, próximo passo'} />
+      {r.protocolo ? (
+        <label className="mt-2 flex min-h-[36px] items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={paraAutor} onChange={(e) => setParaAutor(e.target.checked)} />Enviar para quem relatou (aparece na consulta pelo protocolo {r.protocolo})</label>
+      ) : <p className="mt-2 text-xs text-text/60">Este relato chegou antes do protocolo, então quem relatou não consegue ler mensagens.</p>}
+      <Botao variante="secundario" className="mt-2" disabled={texto.trim().length < 2} onClick={() => agir(async () => { await prevencao.tratativa(empresaId, r.id, { texto, paraAutor }); setTexto(''); setParaAutor(false); }, paraAutor ? 'Mensagem enviada para quem relatou.' : 'Anotação registrada.')}>{paraAutor ? 'Enviar mensagem' : 'Registrar anotação'}</Botao>
+    </details>
+  );
+}
 const PRIORIDADE: Record<Prioridade, string> = { ALTA: 'Alta', MEDIA: 'Média', BAIXA: 'Baixa' };
 const ESFORCO: Record<Esforco, string> = { RAPIDO: 'Rápido de fazer', MEDIO: 'Médio', DEMORADO: 'Demorado' };
 type Coluna = AcaoCorretiva['status'];
@@ -66,6 +139,7 @@ function AbaRelatos({ empresaId, empresa, consultoria, iaLigada, avisar, irParaI
   }
 
   function criarAcao(r: Relato) {
+    if (r.tipo === 'DENUNCIA' && !window.confirm('A ação vai para o plano de ação da empresa, que a empresa vê e que sai no PGR. A origem aparece só como "Canal de denúncia (sigiloso)". Escreva a ação sem nada que identifique quem denunciou ou o caso. Continuar?')) return;
     const descricao = window.prompt('O que vai ser feito para resolver?', r.tipo === 'SUGESTAO' ? r.descricao : '');
     if (!descricao?.trim()) return;
     agir(async () => {
@@ -83,10 +157,10 @@ function AbaRelatos({ empresaId, empresa, consultoria, iaLigada, avisar, irParaI
   function encerrar(r: Relato) {
     const resposta = window.prompt('O que foi feito? (fica registrado no relato)', r.resposta ?? '');
     if (resposta === null) return;
-    agir(() => prevencao.tratar(empresaId, r.id, { status: 'ENCERRADO', resposta }), 'Relato encerrado.');
+    agir(() => prevencao.tratar(empresaId, r.id, { status: 'ENCERRADO', resposta }), 'Relato concluído.');
   }
 
-  const lista = (relatos ?? []).filter((r) => filtro === 'todos' || r.status !== 'ENCERRADO');
+  const lista = (relatos ?? []).filter((r) => filtro === 'todos' || !fechado(r.status));
   const mensagem = qr ? `Viu algum perigo na ${empresa.razaoSocial}? Conte pelo link, sem se identificar: ${qr.link}` : '';
 
   return (
@@ -112,6 +186,7 @@ function AbaRelatos({ empresaId, empresa, consultoria, iaLigada, avisar, irParaI
         <div className="flex gap-1 text-sm">
           {(['abertos', 'todos'] as const).map((f) => <button key={f} onClick={() => setFiltro(f)} className={`rounded-full px-3 py-1 ${filtro === f ? 'bg-primary text-white' : 'border border-border'}`}>{f === 'abertos' ? 'Em aberto' : 'Todos'}</button>)}
         </div>}>
+        {relatos && relatos.length > 0 && <IndicadoresRelatos relatos={relatos} />}
         {relatos === null ? <p className="text-sm text-text/60">Carregando…</p> : lista.length === 0 ? (
           <p className="text-sm text-text/60">{relatos.length ? 'Nenhum relato em aberto.' : 'Nenhum relato ainda. Imprima o cartaz e cole nos lugares de passagem.'}</p>
         ) : (
@@ -122,17 +197,19 @@ function AbaRelatos({ empresaId, empresa, consultoria, iaLigada, avisar, irParaI
                   <strong>Nº {r.numero}</strong>
                   <Etiqueta cor={STATUS_RELATO[r.status][1]}>{STATUS_RELATO[r.status][0]}</Etiqueta>
                   <Etiqueta cor={r.tipo === 'DENUNCIA' ? 'bg-danger text-white' : 'bg-background'}>{TIPOS_RELATO[r.tipo]}{r.tipo === 'DENUNCIA' ? ' · só a consultoria vê' : ''}</Etiqueta>
-                  <span className="text-text/60">{dataHora(r.criadoEm)} · {r.local || 'local não informado'} · {r.nome || 'anônimo'}</span>
+                  {r.classificacao && <Etiqueta cor={r.classificacao === 'ALTA' ? 'bg-danger/15 text-danger' : 'bg-background'}>Gravidade {CLASSIFICACAO[r.classificacao].toLowerCase()}</Etiqueta>}
+                  <span className="text-text/60">{dataHora(r.criadoEm)} · {r.local || 'local não informado'} · {r.nome || 'anônimo'}{r.protocolo ? ` · protocolo ${r.protocolo}` : ''}</span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap">{r.descricao}</p>
                 {r.temFoto && <div className="mt-1"><FotoProtegida carregar={() => prevencao.fotoRelato(empresaId, r.id)} /></div>}
                 {r.resposta && <p className="mt-2 rounded-card bg-background px-3 py-2"><strong>O que foi feito:</strong> {r.resposta}</p>}
                 {r.analiseIa && <div className="mt-3"><ResultadoIa analise={r.analiseIa} criarAcoes={(l) => acoesDaIa(r, l)} /></div>}
+                <AcompanhamentoRelato key={`${r.id}-${r.atualizadoEm ?? ''}`} r={r} empresaId={empresaId} consultoria={consultoria} agir={agir} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Botao variante="secundario" onClick={() => criarAcao(r)}>Criar ação</Botao>
                   {consultoria && r.temFoto && iaLigada && !r.analiseIa && <Botao variante="secundario" disabled={analisando === r.id} onClick={() => analisar(r)}>{analisando === r.id ? 'A IA está olhando a foto…' : '✨ Analisar a foto com IA'}</Botao>}
                   {consultoria && r.tipo !== 'SUGESTAO' && <Botao variante="secundario" onClick={() => irParaInvestigacao(r)}>Investigar</Botao>}
-                  {r.status !== 'ENCERRADO' ? <Botao variante="secundario" onClick={() => encerrar(r)}>Encerrar</Botao>
+                  {!fechado(r.status) ? <Botao variante="secundario" onClick={() => encerrar(r)}>Concluir</Botao>
                     : <Botao variante="secundario" onClick={() => agir(() => prevencao.tratar(empresaId, r.id, { status: 'EM_ANALISE', resposta: r.resposta ?? undefined }))}>Reabrir</Botao>}
                   {r.acoes && <span className="self-center text-xs text-success">✓ tem ação no plano</span>}
                   {consultoria && <BotaoExcluir pergunta={`Excluir o relato nº ${r.numero}${r.temFoto ? ' e a foto dele' : ''}?${r.acoes ? ' As ações que já estão no plano continuam lá.' : ''}`}

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Ditado, EscolherFoto } from '@/components/Foto';
 import { Botao } from '@/components/ui';
@@ -19,6 +20,7 @@ export default function RelatarPage({ params }: { params: { token: string } }) {
   const [foto, setFoto] = useState<Blob | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [numero, setNumero] = useState<number | null>(null);
+  const [protocolo, setProtocolo] = useState<string | null>(null);
 
   useEffect(() => { relatoPublico.dados(params.token).then(setDados).catch((e: Error) => setErro(e.message)); }, [params.token]);
 
@@ -27,11 +29,21 @@ export default function RelatarPage({ params }: { params: { token: string } }) {
     setEnviando(true); setErro('');
     try {
       const r = await relatoPublico.enviar(params.token, { tipo, descricao, local, nome: tipo === 'DENUNCIA' ? '' : nome }, foto);
-      setNumero(r.numero); window.scrollTo(0, 0);
+      setNumero(r.numero); setProtocolo(r.protocolo); window.scrollTo(0, 0);
     } catch (e) { setErro((e as Error).message); } finally { setEnviando(false); }
   }
 
-  function outro() { setTipo(null); setDescricao(''); setLocal(''); setFoto(null); setNumero(null); }
+  function outro() { setTipo(null); setDescricao(''); setLocal(''); setFoto(null); setNumero(null); setProtocolo(null); }
+
+  // Comprovante simples, em texto: fica no celular de quem relatou e não leva o que foi contado.
+  function baixarComprovante() {
+    if (!protocolo || !dados) return;
+    const link = `${window.location.origin}/relato/acompanhar?p=${protocolo}`;
+    const texto = `Comprovante de relato\n\nEmpresa: ${dados.empresa}\nProtocolo: ${protocolo}\nEnviado em: ${new Date().toLocaleString('pt-BR')}\n\nPara acompanhar, abra: ${link}\n\nGuarde este protocolo. Ele é a única forma de acompanhar o relato sem se identificar.\n`;
+    const url = URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = `Protocolo-${protocolo}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
 
   return (
     <main className="mx-auto max-w-lg p-4 sm:p-6">
@@ -43,7 +55,19 @@ export default function RelatarPage({ params }: { params: { token: string } }) {
           <div className="space-y-4 text-center">
             <p className="text-5xl">✅</p>
             <h1 className="text-xl font-semibold text-primary">Obrigado! Seu relato chegou.</h1>
-            <p className="text-sm text-text/70">Ele é o nº {numero}. A segurança do trabalho vai olhar e tomar as providências. Cuidar uns dos outros é o que evita acidente.</p>
+            <p className="text-sm text-text/70">A segurança do trabalho vai olhar e tomar as providências. Cuidar uns dos outros é o que evita acidente.</p>
+            {protocolo && (
+              <div className="rounded-card border border-primary/30 bg-primary/5 p-4 text-left">
+                <p className="text-sm font-semibold text-primary">Seu protocolo de acompanhamento</p>
+                <p className="mt-1 select-all break-all font-mono text-xl font-semibold tracking-wide">{protocolo}</p>
+                <p className="mt-2 text-xs text-text/70">Anote, tire um print ou baixe o comprovante. Com ele você vê o andamento e as respostas, sem se identificar. Quem perde o protocolo não consegue recuperar, porque o sistema não sabe quem enviou.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Botao variante="secundario" onClick={baixarComprovante}>Baixar comprovante</Botao>
+                  <Botao variante="secundario" onClick={() => navigator.clipboard?.writeText(protocolo)}>Copiar</Botao>
+                  <Link href={`/relato/acompanhar?p=${protocolo}`} className="inline-flex min-h-[44px] items-center rounded-card border border-border bg-white px-4 text-sm font-semibold text-primary">Acompanhar</Link>
+                </div>
+              </div>
+            )}
             <Botao variante="secundario" className="w-full" onClick={outro}>Relatar outra coisa</Botao>
           </div>
         )}
@@ -88,7 +112,8 @@ export default function RelatarPage({ params }: { params: { token: string } }) {
               {enviando ? 'Enviando…' : descricao.trim().length < 5 ? 'Escreva o que viu' : tipo === 'DENUNCIA' ? 'Enviar denúncia anônima' : 'Enviar relato'}
             </Botao>
           </>)}
-          <p className="mt-6 text-center text-xs text-text/50">Segurança do trabalho: {dados.consultoria}</p>
+          <p className="mt-6 text-center text-sm"><Link href="/relato/acompanhar" className="font-semibold text-primary underline">Já relatou? Acompanhe pelo protocolo</Link></p>
+          <p className="mt-3 text-center text-xs text-text/50">Segurança do trabalho: {dados.consultoria}</p>
         </>)}
       </section>
     </main>

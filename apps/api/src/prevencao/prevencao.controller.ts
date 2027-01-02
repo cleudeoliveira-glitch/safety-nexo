@@ -8,7 +8,7 @@ import { Sessao, SessaoUsuario } from '../common/sessao.decorator';
 import { DocumentosModule } from '../documentos/documentos.module';
 import { enviarPdf } from '../documentos/documentos.controller';
 import { PrismaService } from '../prisma/prisma.service';
-import { AcaoDto, AtualizarAcaoDto, EficaciaDto, InvestigacaoDto, RelatoPublicoDto, TratarRelatoDto } from './dto';
+import { AcaoDto, AtualizarAcaoDto, EficaciaDto, InvestigacaoDto, RelatoPublicoDto, TratarRelatoDto, TratativaDto } from './dto';
 import { PrevencaoService } from './prevencao.service';
 
 const FOTO = FileInterceptor('foto', { limits: { fileSize: 10_000_000 } });
@@ -19,6 +19,7 @@ const enviarImagem = (res: Response, img: { dados: Buffer; tipo: string }) => { 
 @Controller('relato')
 export class RelatoPublicoController {
   constructor(private readonly p: PrevencaoService) {}
+  @Get('acompanhar/:protocolo') acompanhar(@Param('protocolo') p: string, @Ip() ip: string) { return this.p.acompanhar(p, ip); }
   @Get(':token') dados(@Param('token') t: string) { return this.p.publico(t); }
   @Post(':token') @UseInterceptors(FOTO)
   relatar(@Param('token') t: string, @Ip() ip: string, @Body() d: RelatoPublicoDto, @UploadedFile() f?: Express.Multer.File) { return this.p.relatar(t, ip, d, f); }
@@ -34,7 +35,13 @@ export class PrevencaoEmpresaController {
   @Post('relatos/cartaz') async cartaz(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Res() res: Response) { enviarPdf(res, await this.p.cartaz(c, e), 'Cartaz-QR-relato.pdf'); }
   @Get('relatos') relatos(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Sessao() s: SessaoUsuario) { return this.p.relatos(c, e, s.papel === 'EMPRESA'); }
   @Get('relatos/:id/foto') async fotoRelato(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string, @Sessao() s: SessaoUsuario, @Res() res: Response) { enviarImagem(res, await this.p.fotoRelato(c, e, id, s.papel === 'EMPRESA')); }
-  @Put('relatos/:id') tratar(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string, @Body() d: TratarRelatoDto, @Sessao() s: SessaoUsuario) { return this.p.tratar(c, e, id, d, s.papel === 'EMPRESA'); }
+  @Put('relatos/:id') async tratar(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string, @Body() d: TratarRelatoDto, @Sessao() s: SessaoUsuario) {
+    return this.p.tratar(c, e, id, d, s.papel === 'EMPRESA', await this.nome(s));
+  }
+  @Post('relatos/:id/tratativas') async tratativa(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string, @Body() d: TratativaDto, @Sessao() s: SessaoUsuario) {
+    return this.p.novaTratativa(c, e, id, d, s.papel === 'EMPRESA', await this.nome(s));
+  }
+  private async nome(s: SessaoUsuario) { return (await this.prisma.usuario.findUnique({ where: { id: s.sub }, select: { nome: true } }))?.nome ?? '—'; }
 
   @Get('acoes') acoes(@ConsultoriaId() c: string, @Param('empresaId') e: string) { return this.p.acoes(c, e); }
   @Post('acoes') criar(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Body() d: AcaoDto) { return this.p.criarAcao(c, e, d); }
@@ -60,6 +67,7 @@ export class PrevencaoConsultoriaController {
     return this.p.eficacia(s.consultoriaId, e, id, u?.nome ?? '—', d);
   }
   @Post('acoes/dos-riscos') dosRiscos(@ConsultoriaId() c: string, @Param('empresaId') e: string) { return this.p.acoesDosRiscos(c, e); }
+  @Delete('relatos/:id/tratativas/:tid') removerTratativa(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string, @Param('tid') tid: string) { return this.p.removerTratativa(c, e, id, tid); }
   @Delete('relatos/:id') removerRelato(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string) { return this.p.removerRelato(c, e, id); }
   @Delete('acoes/:id') remover(@ConsultoriaId() c: string, @Param('empresaId') e: string, @Param('id') id: string) { return this.p.removerAcao(c, e, id); }
   @Get('investigacoes') investigacoes(@ConsultoriaId() c: string, @Param('empresaId') e: string) { return this.p.investigacoes(c, e); }
