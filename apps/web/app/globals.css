@@ -115,3 +115,8 @@ html.luva-sol main textarea { border-width: 3px; border-color: #000000; }
 .fonte-titulo {
   font-family: var(--fonte-titulo, inherit);
 }
+
+/* Entrada suave do balão e do menu do atendimento da página inicial. Sem movimento para quem pediu menos animação. */
+@keyframes entrada-suave { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animar-entrada { animation: entrada-suave 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .animar-entrada { animation: none; } }
