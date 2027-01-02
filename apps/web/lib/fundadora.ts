@@ -1,18 +1,18 @@
 // Tudo sobre a fundadora num lugar só: a apresentação na página inicial e a personagem do atendimento.
 // Pedido de 15/12 (itens 9 e 10 da avaliação). Nada aqui é inventado: o texto é o que a Cleude mandou.
 //
-// O que falta o Rodrigo mandar (enquanto não vem, nada aparece vazio no site):
+// Rodrigo mandou a foto e a personagem em 02/01/2027. Para trocar, substitua os arquivos abaixo (mesmo nome).
 // 1. FOTO: a foto profissional original da Cleude. Salvar em apps/web/public/vitrine/fundadora.webp e trocar `foto` abaixo.
 //    Não usar foto de outra pessoa nem mexer no rosto.
-// 2. PERSONAGEM: a imagem da personagem (Cleude em 3D, capacete branco com a logo, fundo transparente).
+// 2. PERSONAGEM: a personagem 3D da Cleude (capacete branco, camisa com a logo), enviada pelo Rodrigo em 02/01/2027.
 //    Salvar em apps/web/public/vitrine/personagem-cleude.webp e trocar `personagem` abaixo.
 //    Sem ela, o botão do atendimento usa um ícone com as cores da marca.
 // 3. Confirmar os anos de experiência ("mais de 14 anos"). A seção da fundadora só vai ao ar com `publicar: true`.
 
 export const FUNDADORA = {
-  publicar: false, // só ligar depois que o Rodrigo confirmar os anos de experiência (e, de preferência, mandar a foto)
-  foto: '', // ex.: '/vitrine/fundadora.webp'
-  personagem: '', // ex.: '/vitrine/personagem-cleude.webp'
+  publicar: true, // Rodrigo confirmou em 02/01/2027: "mais de 14 anos", foto da apresentação e foto de capacete para a personagem
+  foto: '/vitrine/fundadora.webp',
+  personagem: '/vitrine/personagem-cleude.webp',
   nome: 'Cleude de Oliveira Silva Soares',
   cargo: 'Engenheira Ambiental | Engenheira de Segurança do Trabalho | Fundadora do Safety Nexo',
   titulo: 'Quem está por trás do Safety Nexo?',
