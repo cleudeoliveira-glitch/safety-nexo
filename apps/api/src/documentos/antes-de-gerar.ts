@@ -1,10 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { examesPelosRiscos } from '../empresas/exames-por-risco';
 import { lerFuncoes, nomeGhe } from '../empresas/ghe-ambiente';
 import { PrismaService } from '../prisma/prisma.service';
 import { nivelRisco } from './nivel-risco';
-import { aplicarTrabalhadoresDigitados, ContagemTrabalhadores, contarTrabalhadores, ehDigitado, quantidadeDigitada } from './trabalhadores';
+import { aplicarTrabalhadoresDigitados, ContagemTrabalhadores, contarTrabalhadores, EfetivoMantido, ehDigitado, quantidadeDigitada } from './trabalhadores';
 import { ehAgenteLtcat } from './ltcat.template';
 import { compararRetratos, lerRetrato, tirarRetrato } from './retrato';
 
@@ -38,7 +38,7 @@ export function avisoDivergencia(c: ContagemTrabalhadores): AvisoAntes | null {
   return {
     tipo: 'ATENCAO',
     texto: `A empresa declarou ${c.declarados} trabalhador(es), mas o documento vai sair com ${c.total} (${partes}). A CIPA continua usando os ${c.declarados} declarados.`,
-    corrigir: 'Cadastro da empresa, aba Dados: veja o quadro "Conferência de trabalhadores" e acerte o número declarado, as quantidades das funções ou o cadastro de colaboradores.',
+    corrigir: 'Cadastro da empresa, aba Dados: no quadro "Conferência de trabalhadores", revise o número informado, cadastre os colaboradores que faltam ou escolha manter o efetivo declarado.',
   };
 }
 
@@ -64,7 +64,8 @@ export class AntesDeGerarService {
     if (!empresa) throw new NotFoundException('Empresa não encontrada');
     aplicarTrabalhadoresDigitados(empresa);
     const ativos = await this.prisma.colaborador.findMany({ where: { empresaId, dataDesligamento: null }, select: { gheId: true } });
-    const divergencia = avisoDivergencia(contarTrabalhadores(empresa, ativos));
+    const contagem = contarTrabalhadores(empresa, ativos);
+    const divergencia = avisoDivergencia(contagem);
     const avisos: AvisoAntes[] = [];
     const add = (tipo: AvisoAntes['tipo'], texto: string, corrigir: string) => avisos.push({ tipo, texto, corrigir, link: linkParaCorrigir(empresaId, corrigir, texto) });
     const ghes = empresa.ghes;
@@ -134,11 +135,24 @@ export class AntesDeGerarService {
 
     if (empresa._count.colaboradores) add('ATENCAO', `${qt(empresa._count.colaboradores, 'colaborador sem GHE entra', 'colaboradores sem GHE entram')} no total de trabalhadores, mas não aparece(m) em nenhum grupo nem no inventário de riscos.`, 'Colaboradores: ligue cada pessoa ao seu grupo.');
     if (divergencia) avisos.push({ ...divergencia, link: `/empresas/${empresaId}#dados` });
+    else if (contagem.mantido) add('INFO', `O documento sai com os ${contagem.declarados} trabalhadores informados no cadastro da empresa (você decidiu manter esse número; há ${contagem.contados} no cadastro). O quadro por função mostra só os cadastrados.`, 'Para voltar a usar o cadastro, veja o quadro "Conferência de trabalhadores" na aba Dados.');
     const ordem = { FALTA: 0, ATENCAO: 1, INFO: 2 };
     return avisos.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
   }
 
   // Conferência: declarados x cadastrados x digitados, e o número que sai nos documentos.
+  // "Manter efetivo declarado": guarda os números de agora. Não mexe no cadastro nem no número informado.
+  async manterEfetivo(consultoriaId: string, empresaId: string, manter: boolean, por: string | null): Promise<ConferenciaTrabalhadores> {
+    const atual = await this.conferenciaTrabalhadores(consultoriaId, empresaId);
+    if (manter) {
+      if (atual.declarados <= 0) throw new BadRequestException('Informe primeiro o número de funcionários no cadastro da empresa.');
+      if (atual.contados >= atual.declarados) throw new BadRequestException('O cadastro já chegou ao número informado. Não há o que manter.');
+    }
+    const valor: EfetivoMantido | null = manter ? { declarados: atual.declarados, contados: atual.contados, em: new Date().toISOString(), por } : null;
+    await this.prisma.empresa.update({ where: { id: empresaId }, data: { efetivoMantido: valor ?? Prisma.DbNull } });
+    return this.conferenciaTrabalhadores(consultoriaId, empresaId);
+  }
+
   async conferenciaTrabalhadores(consultoriaId: string, empresaId: string): Promise<ConferenciaTrabalhadores> {
     const empresa = await this.prisma.empresa.findFirst({
       where: { id: empresaId, consultoriaId },

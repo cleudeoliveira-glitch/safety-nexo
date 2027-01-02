@@ -78,6 +78,7 @@ export const GUIAS: GuiaTela[] = [
     paraQue: 'É a base de tudo: dados da empresa, grupos de exposição (GHE), riscos, exames, colaboradores e os documentos em PDF.',
     partes: [
       { titulo: '1. Dados da empresa', aba: 'dados', passos: ['Confira CNAE, grau de risco e número de funcionários.', 'Envie a logo da empresa cliente (sai no cabeçalho dos PDFs).', 'Preencha o responsável técnico, o registro profissional e o representante legal.', 'Clique em salvar.'] },
+      { titulo: 'Conferência de trabalhadores', aba: 'dados', passos: ['O quadro mostra o número informado, os colaboradores cadastrados e o número que sai nos documentos.', 'Se não baterem, escolha: Revisar cadastro (o número informado está velho), Cadastrar colaboradores (faltam pessoas) ou Manter efetivo declarado (o informado está certo e o cadastro é parcial).', 'Manter faz os documentos saírem com o número informado. O aviso só volta se esse número mudar ou se o cadastro chegar a ele. Dá para desfazer.', 'Nada é bloqueado: você pode gerar os documentos com qualquer escolha.'] },
       {
         titulo: '2. Grupos (GHE), riscos e exames',
         aba: 'ghes',

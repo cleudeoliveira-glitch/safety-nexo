@@ -2,14 +2,17 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { buscarConferenciaTrabalhadores, type ConferenciaTrabalhadores as Conferencia } from '@/lib/api';
+import { buscarConferenciaTrabalhadores, manterEfetivoDeclarado, type ConferenciaTrabalhadores as Conferencia } from '@/lib/api';
 
 const ORIGEM: Record<Conferencia['origem'], string> = {
   CADASTRO: 'pelo cadastro de colaboradores',
   DIGITADO: 'pelas quantidades digitadas nas funções dos GHEs',
   MISTO: 'cadastro de colaboradores + quantidades digitadas nos GHEs sem cadastro',
   DECLARADO: 'pelo número informado acima (ainda não há colaboradores nem quantidades nos GHEs)',
+  MANTIDO: 'pelo número informado acima, porque você decidiu manter o efetivo declarado',
 };
+
+const dataBr = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 // Mostra de onde vem o número de trabalhadores dos documentos e onde ele não bate com o declarado.
 // Não obriga nada: quem só recebe o documento pode continuar digitando as quantidades no GHE.
@@ -17,6 +20,15 @@ const ORIGEM: Record<Conferencia['origem'], string> = {
 export function ConferenciaTrabalhadores({ empresaId, atualizar }: { empresaId: string; atualizar: unknown }) {
   const [c, setC] = useState<Conferencia | null>(null);
   const [erro, setErro] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [falhaSalvar, setFalhaSalvar] = useState('');
+
+  async function manter(sim: boolean) {
+    setSalvando(true); setFalhaSalvar('');
+    try { setC(await manterEfetivoDeclarado(empresaId, sim)); }
+    catch (e) { setFalhaSalvar(e instanceof Error ? e.message : 'Não deu para salvar agora. Tente de novo.'); }
+    finally { setSalvando(false); }
+  }
 
   useEffect(() => {
     let vivo = true;
@@ -61,16 +73,44 @@ export function ConferenciaTrabalhadores({ empresaId, atualizar }: { empresaId: 
         </ul>
       )}
 
-      {(c.divergente || c.cadastradosSemGhe > 0 || c.funcoesSemQuantidade > 0) && (
+      {c.divergente && (
+        <div className="mt-3 rounded border border-warning bg-warning/5 p-3 text-xs">
+          <p className="font-semibold">O número informado ({c.declarados}) é diferente do que está no sistema ({c.total})</p>
+          <p className="mt-1 text-text/80">Nada fica travado: os documentos podem ser gerados assim mesmo. Escolha o que fazer:</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <a href="#numFuncionarios" className="rounded-card border border-border bg-white px-3 py-1.5 font-semibold text-primary hover:bg-background" onClick={() => setTimeout(() => document.getElementById('numFuncionarios')?.focus(), 50)}>Revisar cadastro</a>
+            <Link href={`/empresas/${empresaId}/colaboradores?novo=1`} className="rounded-card border border-border bg-white px-3 py-1.5 font-semibold text-primary hover:bg-background">Cadastrar colaboradores</Link>
+            {c.contados < c.declarados && (
+              <button type="button" disabled={salvando} onClick={() => manter(true)} className="rounded-card border border-border bg-white px-3 py-1.5 font-semibold text-primary hover:bg-background disabled:opacity-60">
+                {salvando ? 'Salvando…' : 'Manter efetivo declarado'}
+              </button>
+            )}
+          </div>
+          <ul className="mt-2 list-disc space-y-0.5 pl-4 text-text/70">
+            <li><strong>Revisar cadastro:</strong> se o número informado estiver desatualizado, troque o campo Funcionários e salve.</li>
+            <li><strong>Cadastrar colaboradores:</strong> se faltam pessoas no cadastro (ou digite as quantidades nas funções dos GHEs).</li>
+            {c.contados < c.declarados && <li><strong>Manter efetivo declarado:</strong> se o informado está certo e o cadastro é parcial. Os documentos passam a sair com {c.declarados}, e este aviso não volta, a não ser que o número informado mude ou o cadastro chegue a ele.</li>}
+          </ul>
+          {falhaSalvar && <p className="mt-2 text-danger">{falhaSalvar}</p>}
+        </div>
+      )}
+
+      {c.mantido && (
+        <div className="mt-3 rounded border border-border bg-background p-3 text-xs">
+          <p>Efetivo declarado mantido em {dataBr(c.mantido.em)}{c.mantido.por ? ` por ${c.mantido.por}` : ''}: os documentos saem com <strong>{c.declarados}</strong>. No cadastro há {c.contados}; o quadro por função dos documentos mostra só esses.</p>
+          <button type="button" disabled={salvando} onClick={() => manter(false)} className="mt-2 font-semibold text-primary hover:underline disabled:opacity-60">{salvando ? 'Salvando…' : 'Voltar a usar o número do cadastro'}</button>
+          {falhaSalvar && <p className="mt-2 text-danger">{falhaSalvar}</p>}
+        </div>
+      )}
+
+      {(c.cadastradosSemGhe > 0 || c.funcoesSemQuantidade > 0) && (
         <div className="mt-3 rounded border border-warning p-3 text-xs">
           <p className="font-semibold">O que acertar</p>
           <ul className="mt-1 list-disc space-y-1 pl-4">
-            {c.divergente && <li>O número informado ({c.declarados}) não bate com o dos documentos ({c.total}). Se o informado estiver certo, faltam pessoas no cadastro ou nas quantidades dos GHEs. Se estiver desatualizado, troque o campo Funcionários acima e salve.</li>}
             {c.cadastradosSemGhe > 0 && <li>{c.cadastradosSemGhe} colaborador(es) sem GHE: contam no total, mas não aparecem em nenhum grupo nem no inventário de riscos.</li>}
             {c.funcoesSemQuantidade > 0 && <li>{c.funcoesSemQuantidade} função(ões) de GHE sem a quantidade de trabalhadores.</li>}
           </ul>
           <div className="mt-2 flex flex-wrap gap-3 font-semibold">
-            {c.divergente && <a href="#numFuncionarios" className="text-primary hover:underline" onClick={() => setTimeout(() => document.getElementById('numFuncionarios')?.focus(), 50)}>Corrigir o número informado</a>}
             <a href="#ghes" className="text-primary hover:underline">Quantidades nos GHEs</a>
             <Link href={`/empresas/${empresaId}/colaboradores`} className="text-primary hover:underline">Colaboradores</Link>
           </div>
