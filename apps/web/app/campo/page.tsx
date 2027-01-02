@@ -134,6 +134,11 @@ export default function CampoPage() {
           <option value="">Escolha</option>{base.empresas.map((e) => <option key={e.id} value={e.id}>{e.razaoSocial}</option>)}
         </Selecao>
         {online && empresaId && <MeuDia empresaId={empresaId} />}
+        {online && empresaId && (
+          <Link href={`/empresas/${empresaId}/diario-campo`} className="card-total flex items-center justify-between rounded-card p-4 text-sm font-semibold text-primary">
+            <span>Gerar relatório do dia <span className="block text-xs font-normal text-text/60">Diário de Campo SST com o que você já registrou hoje</span></span> <span aria-hidden>→</span>
+          </Link>
+        )}
         <ListasGuardadas empresaId={empresaId} />
         <a href="/material" className="card-total flex items-center justify-between rounded-card p-4 text-sm font-semibold text-primary">
           Slides dos treinamentos (abrem sem internet) <span aria-hidden>→</span>

@@ -70,7 +70,10 @@ export const MENU: GrupoMenu[] = [
         { nome: 'Registrar DDS', rota: '/operacao#dds' },
         { nome: 'Biblioteca (150 temas)', rota: '/dds', geral: true },
       ]),
-      { nome: 'Inspeções', icone: 'lista', rota: '/operacao#checklist' },
+      assunto('Inspeções e diário', 'lista', [
+        { nome: 'Inspeções', rota: '/operacao#checklist' },
+        { nome: 'Diário de Campo SST', rota: '/diario-campo' },
+      ]),
       { nome: 'EPI e almoxarifado', icone: 'caixa', rota: '/almoxarifado' },
     ],
   },

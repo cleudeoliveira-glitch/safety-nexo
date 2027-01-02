@@ -174,6 +174,18 @@ export const GUIAS: GuiaTela[] = [
     ],
   },
   {
+    id: 'diario-campo',
+    endereco: rota('/diario-campo'),
+    titulo: 'Diário de Campo SST',
+    paraQue: 'Gera o relatório do dia (ou de um período) com o que você já registrou no sistema: DDS, APR, PT, inspeções, desvios, entregas de EPI, treinamentos e plano de ação. Você só completa o que o sistema não tem como saber.',
+    partes: [
+      { titulo: 'Como gerar', passos: ['Escolha a data (ou um período de até 31 dias), a unidade ou local se quiser filtrar e o profissional responsável.', 'Toque em "Buscar registros do dia". O sistema mostra quantos registros achou em cada parte.', 'Desmarque o que não quiser no PDF.', 'Marque as fotos das inspeções que vão para o relatório e ajuste a legenda. Se precisar, tire fotos só para o diário.', 'Complete efetivo, condições do local, atividades, paralisações, orientações, ocorrências, observações, recomendações e pendências para o próximo dia.', 'Toque em "Revisar e emitir PDF", confira a prévia e autorize.'] },
+      { titulo: 'O que vem pronto', passos: ['DDS, APR, PT, inspeções e treinamentos do período, com local e quem fez.', 'Desvios: os itens "não conforme" das inspeções.', 'EPIs entregues, somados por item e com o nome de quem recebeu.', 'Ações do plano abertas e concluídas no período e as pendências com prazo vencendo.', 'Não entram: relatos e denúncias dos trabalhadores, dados de saúde (ASO, atestado) e fotos de rosto.'] },
+      { titulo: 'Rascunho, versões e histórico', passos: ['"Salvar rascunho" guarda tudo para terminar depois.', 'Depois de emitido, dá para corrigir e emitir uma nova versão. Os PDFs anteriores continuam no Arquivo da empresa, em Operação diária.', 'Em "Diários anteriores", filtre por período e responsável. Cada diário tem Abrir e Excluir.'] },
+      { titulo: 'Registros feitos sem internet', passos: ['Se o aparelho ainda tem registros do Modo campo para enviar, aparece um aviso no alto.', 'Envie antes de emitir. Se emitir assim mesmo, o PDF sai com o aviso de que havia registros pendentes.'] },
+    ],
+  },
+  {
     id: 'saude',
     endereco: rota('/saude'),
     titulo: 'Ergonomia, acidentes e afastamentos',

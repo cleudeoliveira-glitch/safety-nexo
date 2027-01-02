@@ -144,6 +144,7 @@ model Empresa {
   emailCobranca  String?  // e-mail que recebe as cobranças e os avisos de vencimento
   toxicologicos  Toxicologico[]
   relatos        Relato[]
+  diariosCampo   DiarioCampo[]
   acoesCorretivas AcaoCorretiva[]
   investigacoes  Investigacao[]
 
@@ -1570,4 +1571,29 @@ model ArquivoReserva {
   conteudo  Bytes
   mime      String
   createdAt DateTime @default(now())
+}
+
+// Diário de Campo SST: relatório do dia (ou período) montado com o que já foi registrado no sistema
+// (DDS, APR, PT, inspeções, EPI, treinamentos, plano de ação) mais o que o profissional completa.
+// Cada emissão vira um PDF guardado no Arquivo da empresa; as versões anteriores continuam lá.
+model DiarioCampo {
+  id            String    @id @default(cuid())
+  empresaId     String
+  empresa       Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  data          DateTime  @db.Date
+  dataFim       DateTime? @db.Date   // vazio = só um dia
+  local         String?              // unidade ou local; vazio = a empresa toda
+  responsavel   String
+  soDoResponsavel Boolean @default(false) // só os registros feitos por esse responsável
+  incluir       String[]  @default([]) // DDS, APR, PT, INSPECAO, DESVIOS, EPI, TREINAMENTO, ACOES, PENDENCIAS
+  complementos  Json      @default("{}") // efetivo, condições do local, paralisações, ocorrências, observações...
+  fotos         Json      @default("[]") // [{ origem: INSPECAO, inspecaoId, n, legenda } | { origem: DIARIO, caminho, tipo, legenda }]
+  versao        Int       @default(0)    // quantas vezes foi emitido
+  emitidoEm     DateTime?
+  pendentesNaEmissao Int?            // registros do aparelho ainda não enviados na hora da última emissão
+  criadoPorNome String?
+  criadoEm      DateTime  @default(now())
+  atualizadoEm  DateTime  @updatedAt
+
+  @@index([empresaId, data])
 }

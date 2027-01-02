@@ -18,7 +18,7 @@ const CATEGORIAS: [RegExp, string][] = [
   [/^(ASO|Ficha-EPI|PPP|Comprovante-facial)/i, 'Funcionários'],
   [/^(AET|CAT)/i, 'Saúde ocupacional'],
   [/CIPA|Mapa-de-risco|Edital|Ata|Cedula|Ficha-de-inscricao|Certificado/i, 'CIPA'],
-  [/^(APR|Permissao|DDS|Inspecao|Ordem)/i, 'Operação diária'],
+  [/^(APR|Permissao|DDS|Inspecao|Ordem|Diario-de-campo)/i, 'Operação diária'],
   [/^SIPAT|^Auditoria-5S/i, 'Pessoas e cultura'],
   [/Lista-de-presenca|Certificados/i, 'Treinamentos'],
   [/emergencia|Brigada/i, 'Emergência'],
