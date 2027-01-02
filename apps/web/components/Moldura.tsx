@@ -10,6 +10,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AjudaDaTela, BotaoAjudaTopo } from '@/components/AjudaDaTela';
 import { WhatsAppDuvidas } from '@/components/WhatsAppDuvidas';
+import { AtendimentoInterno, TELAS_COM_ATENDIMENTO } from '@/components/AtendimentoInterno';
 import { libera, planoMinimo, usePlano } from '@/lib/plano';
 import { Icone } from '@/components/Icone';
 import type { Empresa } from '@/lib/api';
@@ -53,7 +54,8 @@ export function Moldura({ children }: { children: React.ReactNode }) {
         <OQueFalta />
         <DitadoVoz />
       </div>
-      <WhatsAppDuvidas caminho={caminho} />
+      {/* Painel e telas de consulta: a personagem da Cleude (já leva ao WhatsApp). Nas demais, o WhatsApp de sempre onde ele já aparecia. */}
+      {TELAS_COM_ATENDIMENTO.includes(caminho) ? <AtendimentoInterno caminho={caminho} /> : <WhatsAppDuvidas caminho={caminho} />}
     </div>
   );
 }
