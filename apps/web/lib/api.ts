@@ -1477,6 +1477,24 @@ export const fotosMaterial = {
   excluir: (material: string, slide: number) => chamar<{ ok: boolean }>('DELETE', `/material-fotos/${encodeURIComponent(material)}/${slide}`),
 };
 
+// Biblioteca de imagens dos treinamentos (da plataforma). Clientes leem só as aprovadas; o ADM importa e revisa.
+export type ImagemBiblioteca = { id: string; material: string; slide: number; situacao: 'em-revisao' | 'aprovada' | 'recusada'; legenda: string | null; nomeOriginal: string; criadoEm: string; imagem: string };
+export const bibliotecaImagens = {
+  aprovadas: (material: string) => chamar<ImagemBiblioteca[]>('GET', `/biblioteca-imagens/aprovadas/${encodeURIComponent(material)}`),
+  revisao: (material?: string) => chamar<ImagemBiblioteca[]>('GET', `/biblioteca-imagens/revisao${material ? `?material=${encodeURIComponent(material)}` : ''}`),
+  resumo: () => chamar<{ material: string; situacao: string; total: number }[]>('GET', '/biblioteca-imagens/resumo'),
+  importar: (material: string, slide: number, arquivo: Blob, nome: string) => {
+    const f = new FormData();
+    f.append('arquivo', arquivo, `${material}-s${slide}.webp`);
+    f.append('nome', nome);
+    return chamar<{ id: string }>('PUT', `/biblioteca-imagens/${encodeURIComponent(material)}/${slide}`, f);
+  },
+  aprovar: (id: string, legenda?: string) => chamar<{ ok: boolean }>('POST', `/biblioteca-imagens/${encodeURIComponent(id)}/aprovar`, { legenda }),
+  recusar: (id: string) => chamar<{ ok: boolean }>('POST', `/biblioteca-imagens/${encodeURIComponent(id)}/recusar`, {}),
+  mudarSlide: (id: string, material: string, slide: number) => chamar<{ ok: boolean }>('POST', `/biblioteca-imagens/${encodeURIComponent(id)}/slide`, { material, slide }),
+  excluir: (id: string) => chamar<{ ok: boolean }>('DELETE', `/biblioteca-imagens/${encodeURIComponent(id)}`),
+};
+
 // Carteirinha digital do colaborador (cadastro + treinamentos). O QR abre /carteirinha/<código>, sem CPF nem dados de saúde.
 export type SituacaoCapacitacao = 'VIGENTE' | 'VENCENDO' | 'VENCIDO' | 'SEM_VALIDADE';
 export type Capacitacao = { nome: string; norma: string | null; realizadoEm: string; validade: string | null; situacao: SituacaoCapacitacao };

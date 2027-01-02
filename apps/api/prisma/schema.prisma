@@ -1636,3 +1636,21 @@ model DiarioCampo {
 
   @@index([empresaId, data])
 }
+
+// Imagem da biblioteca do Safety Nexo num slide de treinamento (vale para todas as consultorias).
+// Entra "em-revisao" pela importação do ZIP do ADM; só "aprovada" aparece para os clientes.
+// Pode haver várias versões do mesmo slide; só uma fica aprovada por vez.
+model ImagemBiblioteca {
+  id           String    @id @default(cuid())
+  material     String
+  slide        Int // número como aparece na tela (o primeiro é 1)
+  caminho      String
+  nomeOriginal String
+  situacao     String    @default("em-revisao") // em-revisao | aprovada | recusada
+  legenda      String?
+  criadoEm     DateTime  @default(now())
+  revisadoEm   DateTime?
+  revisadoPor  String?
+
+  @@index([material, situacao])
+}
