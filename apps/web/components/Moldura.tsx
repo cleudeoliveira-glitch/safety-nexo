@@ -18,7 +18,7 @@ import { enderecoDoItem, ItemMenu, MENU, TELAS_DO_MENU } from '@/lib/menu';
 import { lerToken, lerUsuario, sair, Usuario } from '@/lib/sessao';
 
 // Telas abertas por quem não entrou no sistema (ou de tela cheia) ficam sem o menu.
-const SEM_MENU = [/^\/relato\//, /^\/proposta\//, /^\/votar\//, /^\/meu\//, /^\/entrar/, /^\/cadastro/, /^\/esqueci-senha/, /^\/redefinir-senha/, /^\/planos/, /^\/assinar\//, /^\/assinatura\//, /^\/validar/, /^\/psicossocial\//, /^\/campo/, /\/lista\//];
+const SEM_MENU = [/^\/relato\//, /^\/carteirinha\//, /^\/proposta\//, /^\/votar\//, /^\/meu\//, /^\/entrar/, /^\/cadastro/, /^\/esqueci-senha/, /^\/redefinir-senha/, /^\/planos/, /^\/assinar\//, /^\/assinatura\//, /^\/validar/, /^\/psicossocial\//, /^\/campo/, /\/lista\//];
 
 const CHAVE_FECHADOS = 'safety-nexo:menu-fechados';
 
