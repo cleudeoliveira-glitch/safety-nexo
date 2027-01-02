@@ -14,6 +14,7 @@ import { buscarEmissoes, carregarPainel, conta, Emissoes, Empresa, NumerosPainel
 import { aoMudarFoco, empresasDaConta, escolherFoco, salvarFoco } from '@/lib/empresaFoco';
 import { ehEmpresa, lerToken, lerUsuario } from '@/lib/sessao';
 import { resolverEm } from '@/lib/menu';
+import { agruparPendencias, IdCategoria } from '@/lib/rotinaCategorias';
 
 const passosTour: PassoTour[] = [
   { alvo: 'empresa', titulo: 'Escolha a empresa', texto: 'Cada empresa tem seus dados e documentos. Troque aqui para ver outra. Todos os módulos ficam no menu da esquerda.' },
@@ -127,109 +128,13 @@ function PainelInicial() {
         <BoasVindas cliente={empresaCliente} />
       ) : (
         <>
-          <section className="fundo-destaque relative overflow-hidden rounded-3xl p-4 text-white shadow-lg shadow-primary/20 sm:p-6 md:p-8">
-            {/* No celular o cartão fica mais baixo: título menor, botões lado a lado e o percentual numa faixa fina. */}
-            <div className="relative flex flex-wrap items-center justify-between gap-4 sm:gap-6">
-              <div className="min-w-0 w-full sm:w-auto">
-                <p className="text-xs font-medium uppercase tracking-wider text-white/70 sm:text-sm">Empresa em foco</p>
-                <h1 className="mt-1 break-words text-lg font-bold leading-snug sm:text-2xl md:text-3xl">{painel?.empresa.razaoSocial ?? (empresas ? 'Carregando empresa…' : 'Carregando…')}</h1>
-                <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
-                  {painel
-                    ? percentual === 100
-                      ? 'Tudo preenchido. Os documentos já podem sair em PDF.'
-                      : `Você completou ${percentual}% do cadastro desta empresa. Veja abaixo o que falta.`
-                    : 'Buscando os dados da empresa…'}
-                </p>
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:flex sm:flex-wrap sm:gap-3">
-                  <Link href={empresaId ? '/emitir' : '/empresas/nova'} data-tour="gerar" className="flex items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center text-sm font-semibold text-primary shadow-sm transition hover:bg-menta sm:px-5 sm:py-3 sm:text-base">
-                    Emitir documento
-                  </Link>
-                  {empresaId && (
-                    <Link href={base} className="flex items-center justify-center rounded-xl border border-white/40 px-3 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-white/10 sm:px-5 sm:py-3 sm:text-base">
-                      <span className="sm:hidden">Ver cadastro</span><span className="hidden sm:inline">Abrir cadastro da empresa</span>
-                    </Link>
-                  )}
-                </div>
-              </div>
-              <div data-tour="saude" className="flex w-full items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur sm:w-auto sm:gap-4 sm:p-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full sm:h-28 sm:w-28" style={{ background: `conic-gradient(#6CF0C2 ${percentual}%, rgba(255,255,255,0.18) 0)` }}>
-                  <div className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-primary sm:h-[88px] sm:w-[88px]">
-                    <span className="text-base font-bold sm:text-2xl">{percentual}%</span>
-                  </div>
-                </div>
-                <div>
-                  <p className="font-semibold">
-                    Cadastro completo
-                    <CampoAjuda
-                      alinhar="direita"
-                      titulo="Cadastro completo"
-                      ajuda={{
-                        oQueE: 'Percentual dos itens já preenchidos: dados da empresa, GHEs, riscos, colaboradores e PGR em dia.',
-                        exemplo: '80% quer dizer que falta um dos cinco itens. Veja qual em "Minha rotina de hoje".',
-                      }}
-                    />
-                  </p>
-                  <p className="text-sm text-white/70">Meta: 100%</p>
-                </div>
-              </div>
-            </div>
-          </section>
+          <EmpresaEmFoco painel={painel} carregando={!empresas} empresaId={empresaId} base={base} percentual={percentual} />
 
           {painel?.numeros && empresaId && <NumerosDoTopo n={painel.numeros} base={base} cliente={empresaCliente} />}
 
           <section className="mt-6 grid gap-6 lg:grid-cols-3">
-            <div id="hoje" data-tour="hoje" className="scroll-mt-20 rounded-2xl border border-border bg-white p-6 shadow-sm lg:col-span-2">
-              <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icone nome="lista" className="h-4 w-4" /></span>
-                Minha rotina de hoje
-              </h2>
-              {!painel && <Esqueleto linhas={3} />}
-              {painel && painel.pendencias.length === 0 && (
-                <p className="mt-4 rounded-xl bg-success/10 px-4 py-3 text-success">Tudo em dia nesta empresa. 🎉</p>
-              )}
-              <ul className="mt-3 divide-y divide-border">
-                {painel?.pendencias.map((pendencia) => {
-                  const tom = tonsPorNivel[pendencia.nivel];
-                  const resolver = resolverEm(pendencia.rota, empresaId, empresaCliente);
-                  return (
-                    <li key={pendencia.titulo} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tom.ponto}`} />
-                      <div className="min-w-0 flex-1 basis-[70%] sm:basis-auto">
-                        <p className="font-medium">{pendencia.titulo}</p>
-                        <p className="text-sm text-text/60">{pendencia.detalhe}</p>
-                      </div>
-                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${tom.selo}`}>{tom.rotulo}</span>
-                      {resolver && (
-                        <Link href={resolver} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary/90">
-                          Resolver
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <div id="vencimentos" className="scroll-mt-20 rounded-2xl border border-border bg-white p-6 shadow-sm">
-              <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning/15 text-[#c2410c]"><Icone nome="calendario" className="h-4 w-4" /></span>
-                Vencimentos
-              </h2>
-              {!painel && <Esqueleto linhas={2} />}
-              {painel && painel.vencimentos.length === 0 && <p className="mt-4 text-sm text-text/60">Nenhum documento emitido ainda.</p>}
-              <ul className="mt-3 space-y-2 text-sm">
-                {painel?.vencimentos.map((v) => (
-                  <li key={v.tipo} className="flex items-center justify-between rounded-lg bg-background px-3 py-2">
-                    <span className="font-medium">
-                      {v.tipo} <span className="text-text/50">v{v.versao}</span>
-                    </span>
-                    <span className={v.dias < 0 ? 'font-semibold text-danger' : v.dias <= 30 ? 'font-semibold text-[#c2410c]' : 'text-text/60'}>
-                      {new Date(v.vencimento).toLocaleDateString('pt-BR')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <RotinaDeHoje painel={painel} empresaId={empresaId} cliente={empresaCliente} />
+            <Vencimentos painel={painel} empresaId={empresaId} cliente={empresaCliente} />
           </section>
 
           {/* No celular os gráficos ficam guardados atrás de "Ver mais", para o painel não ficar comprido. */}
@@ -243,6 +148,219 @@ function PainelInicial() {
 
       {tour.aberto && !semEmpresa && <Tour passos={passosTour} onFechar={tour.fechar} />}
     </main>
+  );
+}
+
+// Cabeçalho da empresa em foco: nome e atalhos à esquerda, gráfico do cadastro à direita.
+// No celular o gráfico vira uma faixa fina embaixo, para o cartão não ficar alto.
+function EmpresaEmFoco({ painel, carregando, empresaId, base, percentual }: { painel: Painel | null; carregando: boolean; empresaId: string; base: string; percentual: number }) {
+  const cnpj = painel?.empresa.cnpj;
+  return (
+    <section className="fundo-destaque relative overflow-hidden rounded-3xl p-4 text-white shadow-lg shadow-primary/20 sm:p-5 md:px-7 md:py-6">
+      <div className="relative grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wider text-white/70 sm:text-sm">Empresa em foco</p>
+          <h1 className="mt-1 break-words text-lg font-bold leading-snug sm:text-2xl md:text-3xl">{painel?.empresa.razaoSocial ?? (carregando ? 'Carregando…' : 'Carregando empresa…')}</h1>
+          {cnpj && <p className="mt-0.5 text-xs text-white/65 sm:text-sm">CNPJ {cnpj}</p>}
+          <p className="mt-2 max-w-2xl text-sm text-white/80 sm:text-base">
+            {painel
+              ? percentual === 100
+                ? 'Tudo preenchido. Os documentos já podem sair em PDF.'
+                : `Você completou ${percentual}% do cadastro desta empresa. Veja abaixo o que falta.`
+              : 'Buscando os dados da empresa…'}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+            <Link href={empresaId ? '/emitir' : '/empresas/nova'} data-tour="gerar" className="flex items-center justify-center rounded-xl bg-white px-3 py-2.5 text-center text-sm font-semibold text-primary shadow-sm transition hover:bg-menta sm:px-5 sm:py-2.5 sm:text-base">
+              Emitir documento
+            </Link>
+            {empresaId && (
+              <Link href={base} className="flex items-center justify-center rounded-xl border border-white/40 px-3 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-white/10 sm:px-5 sm:py-2.5 sm:text-base">
+                <span className="sm:hidden">Ver cadastro</span><span className="hidden sm:inline">Abrir cadastro da empresa</span>
+              </Link>
+            )}
+            {painel && percentual < 100 && (
+              <a href="#hoje" className="hidden items-center justify-center rounded-xl px-3 py-2.5 text-sm font-semibold text-menta underline-offset-4 hover:underline sm:flex">
+                Ver o que falta
+              </a>
+            )}
+          </div>
+        </div>
+        <div data-tour="saude" className="flex items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur sm:flex-col sm:gap-2 sm:px-6 sm:py-4 sm:text-center">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full sm:h-28 sm:w-28" style={{ background: `conic-gradient(#6CF0C2 ${percentual}%, rgba(255,255,255,0.18) 0)` }}
+            role="img" aria-label={`Cadastro ${percentual}% completo`}>
+            <div className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-primary sm:h-[88px] sm:w-[88px]">
+              <span className="text-base font-bold sm:text-2xl">{percentual}%</span>
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold">
+              Cadastro completo
+              <CampoAjuda
+                alinhar="direita"
+                titulo="Cadastro completo"
+                ajuda={{
+                  oQueE: 'Percentual dos itens já preenchidos: dados da empresa, GHEs, riscos, colaboradores e PGR em dia.',
+                  exemplo: '80% quer dizer que falta um dos cinco itens. Veja qual em "Minha rotina de hoje".',
+                }}
+              />
+            </p>
+            <p className="text-sm text-white/70">Meta: 100%</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// "Minha rotina de hoje" em grupos que abrem e fecham, cada um com a quantidade.
+// Os itens e o botão "Resolver" são os mesmos de antes; só ficaram separados por assunto.
+// As mudanças nas NRs ficam fechadas e mostram no máximo 3, para não tomar o lugar do resto.
+const MAX_NORMAS = 3;
+function RotinaDeHoje({ painel, empresaId, cliente }: { painel: Painel | null; empresaId: string; cliente: boolean }) {
+  const grupos = agruparPendencias(painel?.pendencias ?? []);
+  const comItens = grupos.filter((g) => g.itens.length > 0);
+  const vazios = grupos.filter((g) => g.itens.length === 0);
+  // Abre sozinho o primeiro grupo com itens (menos as normas). Quem abre ou fecha decide dali em diante.
+  const [abertos, setAbertos] = useState<Set<IdCategoria> | null>(null);
+  const [todasNormas, setTodasNormas] = useState(false);
+  useEffect(() => { setAbertos(null); setTodasNormas(false); }, [empresaId]);
+  const primeiro = comItens.find((g) => g.id !== 'normas')?.id;
+  const estaAberto = (id: IdCategoria) => (abertos ? abertos.has(id) : id === primeiro);
+  const trocar = (id: IdCategoria) => setAbertos((atual) => {
+    const n = new Set(atual ?? (primeiro ? [primeiro] : []));
+    if (n.has(id)) n.delete(id); else n.add(id);
+    return n;
+  });
+  const total = painel?.pendencias.length ?? 0;
+
+  return (
+    <div id="hoje" data-tour="hoje" className="scroll-mt-20 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icone nome="lista" className="h-4 w-4" /></span>
+          Minha rotina de hoje
+        </h2>
+        {painel && total > 0 && <span className="text-sm text-text/60">{total} {total === 1 ? 'pendência' : 'pendências'}</span>}
+      </div>
+      {!painel && <Esqueleto linhas={3} />}
+      {painel && total === 0 && (
+        <p className="mt-4 rounded-xl bg-success/10 px-4 py-3 text-success">Tudo em dia nesta empresa. 🎉</p>
+      )}
+      {painel && total > 0 && (
+        <div className="mt-4 space-y-2">
+          {comItens.map((g) => {
+            const aberto = estaAberto(g.id);
+            const urgente = g.id === 'prioritarias';
+            const itens = g.id === 'normas' && !todasNormas ? g.itens.slice(0, MAX_NORMAS) : g.itens;
+            return (
+              <div key={g.id} className={`overflow-hidden rounded-xl border ${urgente ? 'border-danger/30' : 'border-border'}`}>
+                <button type="button" onClick={() => trocar(g.id)} aria-expanded={aberto}
+                  className={`flex min-h-[52px] w-full items-center gap-3 px-3 py-2.5 text-left transition sm:px-4 ${urgente ? 'bg-danger/5 hover:bg-danger/10' : 'bg-background/60 hover:bg-background'}`}>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${urgente ? 'bg-danger/10 text-danger' : 'bg-primary/10 text-primary'}`}><Icone nome={g.icone} className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold leading-tight">{g.nome}</span>
+                    <span className="block text-xs text-text/55">{g.explica}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-bold ${urgente ? 'bg-danger text-white' : 'bg-primary/10 text-primary'}`}>{g.itens.length}</span>
+                  <span className={`shrink-0 text-text/40 transition ${aberto ? 'rotate-180' : ''}`} aria-hidden>▾</span>
+                </button>
+                {aberto && (
+                  <ul className="divide-y divide-border px-3 sm:px-4">
+                    {itens.map((pendencia) => {
+                      const tom = tonsPorNivel[pendencia.nivel];
+                      const resolver = resolverEm(pendencia.rota, empresaId, cliente);
+                      return (
+                        <li key={pendencia.titulo} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
+                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tom.ponto}`} />
+                          <div className="min-w-0 flex-1 basis-[70%] sm:basis-auto">
+                            <p className="font-medium">{pendencia.titulo}</p>
+                            <p className="text-sm text-text/60">{pendencia.detalhe}</p>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${tom.selo}`}>{tom.rotulo}</span>
+                          {resolver && (
+                            <Link href={resolver} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary/90">
+                              Resolver
+                            </Link>
+                          )}
+                        </li>
+                      );
+                    })}
+                    {g.id === 'normas' && g.itens.length > MAX_NORMAS && (
+                      <li className="py-2.5 text-sm">
+                        <button type="button" onClick={() => setTodasNormas((t) => !t)} className="font-semibold text-primary hover:underline">
+                          {todasNormas ? 'Mostrar menos' : `Ver todas as ${g.itens.length} mudanças`}
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+          {vazios.length > 0 && (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-text/55">
+              <span className="font-semibold text-success">Em dia:</span>
+              {vazios.map((g) => <span key={g.id} className="rounded-full bg-success/10 px-2 py-0.5 text-success">{g.nome}</span>)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Vencimentos dos documentos emitidos. Regra de sempre: venceu = vermelho; até 30 dias = laranja; depois disso = em dia.
+function situacaoVencimento(dias: number) {
+  if (dias < 0) return { tipo: 'vencido' as const, texto: `Venceu há ${-dias} dia${dias === -1 ? '' : 's'}`, borda: 'border-l-danger', selo: 'bg-danger/10 text-danger' };
+  if (dias <= 30) return { tipo: 'proximo' as const, texto: dias === 0 ? 'Vence hoje' : `Vence em ${dias} dia${dias === 1 ? '' : 's'}`, borda: 'border-l-warning', selo: 'bg-warning/15 text-[#c2410c]' };
+  return { tipo: 'regular' as const, texto: 'Em dia', borda: 'border-l-success', selo: 'bg-success/10 text-success' };
+}
+
+function Vencimentos({ painel, empresaId, cliente }: { painel: Painel | null; empresaId: string; cliente: boolean }) {
+  const lista = painel?.vencimentos ?? [];
+  const sit = lista.map((v) => ({ v, s: situacaoVencimento(v.dias) }));
+  const conta = (t: 'vencido' | 'proximo' | 'regular') => sit.filter((x) => x.s.tipo === t).length;
+  return (
+    <div id="vencimentos" className="scroll-mt-20 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning/15 text-[#c2410c]"><Icone nome="calendario" className="h-4 w-4" /></span>
+        Vencimentos
+      </h2>
+      {!painel && <Esqueleto linhas={2} />}
+      {painel && lista.length === 0 && (
+        <div className="mt-4 rounded-xl bg-background px-4 py-4 text-sm">
+          <p className="font-semibold text-primary">Nenhum documento com validade por aqui ainda.</p>
+          <p className="mt-1 text-text/65">Quando você emitir o PGR, o PCMSO ou outro documento com prazo, a data de vencimento aparece aqui. O sistema avisa 30 dias antes na sua rotina.</p>
+          {!cliente && empresaId && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/emitir" className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary/90">Emitir documento</Link>
+              <Link href={`/empresas/${empresaId}/importar-pdf`} className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:border-primary">Trazer PGR antigo</Link>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-text/55">ASO, treinamentos e EPI têm prazos próprios: eles aparecem em &quot;Minha rotina de hoje&quot;.</p>
+        </div>
+      )}
+      {lista.length > 0 && (
+        <>
+          <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+            {conta('vencido') > 0 && <span className="rounded-full bg-danger/10 px-2.5 py-1 text-danger">{conta('vencido')} vencido{conta('vencido') > 1 ? 's' : ''}</span>}
+            {conta('proximo') > 0 && <span className="rounded-full bg-warning/15 px-2.5 py-1 text-[#c2410c]">{conta('proximo')} vence{conta('proximo') > 1 ? 'm' : ''} em breve</span>}
+            {conta('regular') > 0 && <span className="rounded-full bg-success/10 px-2.5 py-1 text-success">{conta('regular')} em dia</span>}
+          </div>
+          <ul className="mt-3 space-y-2 text-sm">
+            {sit.map(({ v, s }) => (
+              <li key={v.tipo} className={`flex items-center justify-between gap-2 rounded-lg border-l-4 bg-background px-3 py-2 ${s.borda}`}>
+                <span className="min-w-0">
+                  <span className="block font-medium">{v.tipo} <span className="text-text/50">v{v.versao}</span></span>
+                  <span className="block text-xs text-text/55">{new Date(v.vencimento).toLocaleDateString('pt-BR')}</span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.selo}`}>{s.texto}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -260,7 +378,7 @@ function VerMais({ children }: { children: React.ReactNode }) {
     <>
       <button type="button" onClick={trocar} aria-expanded={aberto}
         className="mt-6 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-border bg-white text-sm font-semibold text-primary shadow-sm">
-        {aberto ? 'Ver menos ▲' : 'Ver mais: indicadores e documentos emitidos ▼'}
+        {aberto ? 'Esconder indicadores ▲' : 'Ver indicadores e documentos emitidos ▼'}
       </button>
       {aberto && children}
     </>
@@ -280,7 +398,7 @@ function ResumoEmissoes({ dados, empresaId }: { dados: Emissoes | null; empresaI
           Documentos emitidos
         </h2>
         <div className="flex gap-2">
-          <Link href="/emitir" className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Emitir documento</Link>
+          {/* "Emitir documento" já fica no cartão da empresa, lá em cima: aqui só o arquivo, para não repetir botão. */}
           <Link href={`/empresas/${empresaId}/arquivo`} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:border-primary">Ver todos</Link>
         </div>
       </div>
