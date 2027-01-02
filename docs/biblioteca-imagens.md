@@ -61,4 +61,10 @@ cd C:\Claude\imagens-safety-nexo
 codex exec --sandbox workspace-write '$imagegen <pedido do catálogo>. Salve o resultado como <id>.png nesta pasta.'
 ```
 
+**Resultado do piloto (02/01/2027, notebook do Rodrigo, Codex CLI 0.180.0, login pelo ChatGPT Plus):**
+no modo automático (`codex exec`) a ferramenta de imagem não apareceu e o Codex só ofereceu o caminho com `OPENAI_API_KEY` (API paga).
+Nada foi gerado e nada foi cobrado. Sem chave de API, os caminhos sem custo extra são: testar o `codex` interativo, com o Rodrigo na frente da tela,
+ou gerar no próprio ChatGPT (site ou app, dentro do limite do Plus) e salvar o arquivo em `C:\Claude\Criação Site\imagens-safety-nexo` com o nome do `id`.
+Daí em diante o Claude pega o arquivo, roda `registrar.py` e liga ao slide.
+
 O plugin `openai/codex-plugin-cc` não é necessário para imagens: ele serve para o Codex revisar código ou assumir tarefas dentro do Claude Code.
