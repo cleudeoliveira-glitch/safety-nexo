@@ -1,54 +1,39 @@
-// Biblioteca de imagens do Safety Nexo (treinamentos, DDS, SIPAT, campanhas, cartilhas e integração).
-// As imagens ficam em public/biblioteca/<norma>/ e o catálogo em lib/biblioteca-imagens.json.
-// Regra: o cliente só vê imagem "aprovada". Antes disso ela passa pela revisão técnica da Cleude.
-// Como gerar, revisar e aprovar: docs/biblioteca-imagens.md.
+// Biblioteca de imagens dos treinamentos do Safety Nexo.
+// As imagens entram pelo ZIP que o ADM importa (Slides para aplicar > Prévia de imagens novas),
+// ficam "em revisão" e só aparecem para os clientes depois de aprovadas. A foto própria da consultoria vale na frente.
+// Nome do arquivo = treinamento + slide, como no arquivo de pedidos (docs/pedidos-imagens-treinamentos.md):
+//   nr01-s03.png  ·  nr13-caldeira-s07.jpg  ·  nr07-ps-s02 (2).webp
 
-import catalogo from './biblioteca-imagens.json';
-import type { FotoMaterial } from './api';
+import { MATERIAIS } from './materiais';
 
-export type UsoImagem = 'treinamento' | 'dds' | 'sipat' | 'campanha' | 'cartilha' | 'integracao';
-// aguardando-geracao: só o pedido escrito · em-revisao: gerada, esperando a revisão técnica
-// aprovada: liberada para os clientes · recusada: fica guardada só para histórico, não aparece
-export type SituacaoImagem = 'aguardando-geracao' | 'em-revisao' | 'aprovada' | 'recusada';
+export type Vinculo = { material: string; slide: number };
 
-export type ImagemBiblioteca = {
-  id: string;
-  arquivo: string;
-  titulo: string;
-  legenda: string;
-  textoAlternativo: string;
-  norma: string;
-  temas: string[];
-  usos: UsoImagem[];
-  // slide: número como aparece na tela (o primeiro é 1).
-  slides: { material: string; slide: number }[];
-  situacao: SituacaoImagem;
-  pedido: string;
-  origem: { ferramenta: string; data: string } | null;
-  validacao: { por: string; data: string; observacao?: string } | null;
-};
+const SO_NOME = (caminho: string) => caminho.split(/[\\/]/).pop() ?? caminho;
 
-export const IMAGENS = (catalogo.imagens as ImagemBiblioteca[]);
-
-// Imagem da biblioteca para um slide (n começa em 0, como na tela de slides).
-// Por padrão só a aprovada; a prévia de aprovação pede também a que está em revisão.
-export function imagemDoSlide(material: string, n: number, situacoes: SituacaoImagem[] = ['aprovada']): ImagemBiblioteca | undefined {
-  return IMAGENS.find((i) => situacoes.includes(i.situacao) && i.slides.some((s) => s.material === material && s.slide === n + 1));
+// Acha o treinamento e o slide pelo nome do arquivo. Tolera maiúsculas, espaço, "_" e número de cópia no fim.
+export function lerNomeArquivo(caminho: string): Vinculo | null {
+  const nome = SO_NOME(caminho).toLowerCase().replace(/\.(png|jpe?g|webp)$/, '').replace(/[_ ]+/g, '-');
+  const achou = nome.match(/^(.+?)-s(?:lide)?-?0*(\d{1,2})(?:$|[^0-9])/);
+  if (!achou) return null;
+  const [, codigo, numero] = achou;
+  const material = MATERIAIS.find((m) => m.codigo === codigo);
+  const slide = Number(numero);
+  if (!material || slide < 1 || slide > material.slides.length) return null;
+  return { material: material.codigo, slide };
 }
 
-// Mesmo formato da foto da consultoria, para o slide mostrar sem mudar o desenho da tela.
-export function comoFoto(i: ImagemBiblioteca, n: number): FotoMaterial {
-  return { id: `biblioteca:${i.id}`, slide: n, legenda: i.legenda, imagem: i.arquivo };
-}
+export const ehImagem = (caminho: string) => /\.(png|jpe?g|webp)$/i.test(caminho) && !/(^|\/)(__MACOSX|\.)/.test(caminho);
 
-// Para DDS, SIPAT, campanhas etc.: busca por uso, norma e tema. Só devolve imagens aprovadas.
-export function imagensPara(filtro: { uso?: UsoImagem; norma?: string; tema?: string } = {}): ImagemBiblioteca[] {
-  const tema = filtro.tema?.toLowerCase();
-  return IMAGENS.filter((i) => i.situacao === 'aprovada'
-    && (!filtro.uso || i.usos.includes(filtro.uso))
-    && (!filtro.norma || i.norma === filtro.norma)
-    && (!tema || i.temas.some((t) => t.toLowerCase().includes(tema))));
+// Deixa a imagem leve antes de subir: no máximo 1600 px de largura, em WebP (fica nítida na TV e abre rápido).
+export async function otimizarImagem(arquivo: Blob): Promise<Blob> {
+  const bitmap = await createImageBitmap(arquivo);
+  const escala = Math.min(1, 1600 / bitmap.width);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const webp = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/webp', 0.82));
+  if (webp && webp.type === 'image/webp') return webp;
+  return new Promise<Blob>((ok, erro) => canvas.toBlob((b) => (b ? ok(b) : erro(new Error('Não deu para ler a imagem.'))), 'image/jpeg', 0.85));
 }
-
-// Slides com imagem esperando geração ou revisão (para a prévia do ADM).
-export const imagensPendentes = () => IMAGENS.filter((i) => i.situacao === 'aguardando-geracao' || i.situacao === 'em-revisao');
