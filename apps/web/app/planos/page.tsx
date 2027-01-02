@@ -53,7 +53,7 @@ export default function PaginaPlanos() {
 
       <section className="mt-16"><InclusoEmTodos /></section>
 
-      <section className="mx-auto mb-16 mt-16 max-w-3xl"><DuvidasPlanos /></section>
+      <section id="duvidas" className="mx-auto mb-16 mt-16 max-w-3xl scroll-mt-6"><DuvidasPlanos /></section>
     </main>
   );
 }
